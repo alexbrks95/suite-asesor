@@ -8,11 +8,12 @@
   - i18n (`common/i18n.py` + `locales/es.yaml`, `en.yaml`), selector de idioma en la app, parámetro `lang` en la API.
   - Validador y generador de ISIN ficticios (`common/isin.py`), carga de YAML versionados (`common/config.py`), 3 clientes ficticios con textos en es/en (`data/examples/clients.yaml`, `common/clients.py`).
   - ADR 0000 (plantilla), 0001 (flujo integrado) y 0002 (interfaz bilingüe); esqueleto de `docs/regulatory_matrix.md`. 73 tests.
+- Sesión 1.1: cuestionario de idoneidad configurable (`config/suitability_v1.yaml`: 4 bloques, 21 preguntas en es/en, 13 reglas con id y fuente), modelos y validación interna del cuestionario (`suitability/questionnaire.py`), cálculo del perfil, detección de incoherencias y evaluación (`suitability/profile.py`), respuestas de los 3 clientes ficticios, textos de perfil en los catálogos y matriz normativa rellena con test de completitud. 151 tests (incluidas 2 propiedades con hypothesis).
 
 ## Pendiente
-- Sesión 1.1
+- Sesión 1.2
 - TODO-VERIFY: que el prefijo ficticio `ZZ` no lo use ninguna agencia de codificación (ANNA) para emitir ISIN.
-- TODO-VERIFY: referencias exactas de las directrices de ESMA en `docs/regulatory_matrix.md`.
+- TODO-VERIFY: número y versión vigente de las directrices de ESMA sobre gobernanza de producto (sesión 1.2).
 - Formato de números e importes según el idioma (1.234,56 € / €1,234.56): hacerlo cuando aparezcan los primeros importes en la interfaz (sesión 1.4 o 2.3).
 
 ## Decisiones
@@ -31,3 +32,14 @@
 - El encaje se evalúa frente al **mercado objetivo** del producto (gobernanza de producto de MiFID II), no solo frente al SRI. Las preferencias de sostenibilidad siguen el Reglamento Delegado (UE) 2021/1253.
 - Auditoría con **HMAC-SHA256** (no un hash sin clave), JSON canónico y un **ancla** con el hash de la última entrada, para detectar también el borrado de las últimas líneas.
 - Parámetros fiscales en YAML **por ejercicio**; el simulador tiene en cuenta las otras rentas del ahorro del cliente.
+- **Perfil (PRF-01)**: el perfil final es el mínimo de **tres** niveles —tolerancia, capacidad de soportar pérdidas y horizonte—, no solo de los dos que decía el plan: con un horizonte de menos de un año no tiene sentido un perfil alto. Se guarda qué dimensiones limitan el perfil (`limiting_dimensions`) para explicarlo en la interfaz.
+- Los conocimientos (nivel 1–3) no limitan el perfil: solo abren o cierran los productos complejos (KNW-01, que además exige declarar que se entienden).
+- Escalas: perfil 1–5 (Conservador, Moderado, Equilibrado, Dinámico, Agresivo); cada dimensión suma puntos y una tabla de tramos en el YAML los convierte en nivel.
+- Las preguntas de detalle de sostenibilidad son condicionales (`only_if`): solo se exigen si el cliente dice tener preferencias; si no, se ignoran.
+- Las incoherencias son reglas "todas estas condiciones a la vez" definidas en el YAML. Con cualquier incoherencia, la evaluación queda **pendiente de aclarar**, pero el perfil se calcula igualmente.
+- Los textos visibles de las reglas (descripciones y mensajes) están en el propio YAML como `{es, en}`; la lógica solo devuelve ids de regla.
+- Las reglas que son decisión de diseño de la herramienta y no exigencia literal de la norma se marcan como "Internal policy (demo)".
+- Fuentes de idoneidad verificadas el 2026-12-07 contra EUR-Lex (Directiva 2014/65/UE art. 25(2); Reglamento Delegado 2017/565 arts. 2(7), 54 y 55, con la modificación del 2021/1253) y ESMA35-43-3172. Base directa de las reglas INC: art. 54(7)(d) del 2017/565 y directriz general 4, párrafos 49 y 51.
+- **Sin autoevaluación** (ESMA35-43-3172, párr. 46–48): los conocimientos se miden con 3 preguntas tipo test con una respuesta correcta y opción "No lo sé" (diversificación, bonos y tipos, apalancamiento), en lugar de preguntar qué productos entiende el cliente. KNW-01 exige acertar la de apalancamiento. La tolerancia usa la elección entre 3 carteras con ganancias y pérdidas en euros, no una frase sobre la actitud ante el riesgo.
+- PIA en dos preguntas (clima y medio ambiente; asuntos sociales, laborales, derechos humanos y corrupción), según los dos grupos de indicadores obligatorios del Reglamento Delegado 2022/1288, anexo I, cuadro 1 (párr. 26 de ESMA). No se piden criterios cuantitativos por indicador: queda como posible mejora.
+- INC-07: el ejemplo de contradicción del párr. 51 de ESMA (sin experiencia y actitud agresiva).

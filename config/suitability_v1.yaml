@@ -1,0 +1,574 @@
+# MiFID II suitability questionnaire (demonstration version).
+#
+# Structure:
+#   blocks        -> questions grouped in the four suitability blocks. Each option scores
+#                    points towards one dimension (knowledge, capacity, tolerance, horizon).
+#                    Objective and sustainability questions are not scored.
+#   scoring       -> how the points of each dimension map to a level (one rule per dimension).
+#   profile_rules -> how the final risk profile and the complex-product gate are derived.
+#   inconsistency_rules -> combinations of answers that contradict each other.
+#
+# Every rule has an `id` (cited in the reasons shown to the user and in
+# docs/regulatory_matrix.md) and a `source`. "Internal policy (demo)" marks design choices of
+# this tool that are not literally required by the regulation.
+#
+# Sources checked on 2026-12-07 against the texts on EUR-Lex (consolidated by
+# Delegated Regulation (EU) 2021/1253) and the ESMA35-43-3172 guidelines (EN version).
+
+version: "1"
+validity:
+  valid_from: 2026-12-07
+  valid_to: null
+source:
+  - "Directive 2014/65/EU (MiFID II), art. 25(2)"
+  - "Commission Delegated Regulation (EU) 2017/565, arts. 54 and 55"
+  - "Commission Delegated Regulation (EU) 2021/1253 (sustainability preferences)"
+  - "ESMA Guidelines on certain aspects of the MiFID II suitability requirements (ESMA35-43-3172)"
+last_reviewed: 2026-12-07
+
+blocks:
+  # ---------------------------------------------------------------------------
+  - id: knowledge_experience
+    title:
+      es: "Conocimientos y experiencia"
+      en: "Knowledge and experience"
+    questions:
+      - id: k_education
+        dimension: knowledge
+        text:
+          es: "¿Qué relación tiene su formación o profesión con los mercados financieros?"
+          en: "How are your education or profession related to financial markets?"
+        options:
+          - id: none
+            points: 0
+            text: {es: "Ninguna", en: "None"}
+          - id: finance_studies
+            points: 1
+            text: {es: "Tengo estudios de economía o finanzas", en: "I studied economics or finance"}
+          - id: finance_profession
+            points: 2
+            text: {es: "Trabajo o he trabajado en el sector financiero", en: "I work or have worked in the financial sector"}
+
+      # Knowledge is tested with questions that have one right answer instead of asking
+      # which products the client understands (ESMA35-43-3172, general guideline 4,
+      # paras. 46 and 47). Each has a "don't know" option to discourage guessing.
+      - id: k_quiz_diversification
+        dimension: knowledge
+        text:
+          es: "Si invierte en un fondo con 100 empresas en lugar de comprar acciones de una sola, ¿qué suele ocurrir?"
+          en: "If you invest in a fund holding 100 companies instead of buying shares of a single one, what usually happens?"
+        options:
+          - id: same_risk
+            points: 0
+            text: {es: "El riesgo es el mismo", en: "The risk is the same"}
+          - id: lower_concentration_risk
+            points: 1
+            text: {es: "Baja el riesgo de perder mucho por los problemas de una sola empresa", en: "The risk of losing a lot because of problems at a single company falls"}
+          - id: guaranteed_return
+            points: 0
+            text: {es: "La rentabilidad queda garantizada", en: "The return becomes guaranteed"}
+          - id: dont_know
+            points: 0
+            text: {es: "No lo sé", en: "I don't know"}
+
+      - id: k_quiz_bonds
+        dimension: knowledge
+        text:
+          es: "Si los tipos de interés suben, ¿qué suele pasar con el precio de los bonos ya emitidos?"
+          en: "If interest rates rise, what usually happens to the price of bonds already issued?"
+        options:
+          - id: rises
+            points: 0
+            text: {es: "Sube", en: "It rises"}
+          - id: falls
+            points: 1
+            text: {es: "Baja", en: "It falls"}
+          - id: unchanged
+            points: 0
+            text: {es: "No cambia", en: "It does not change"}
+          - id: dont_know
+            points: 0
+            text: {es: "No lo sé", en: "I don't know"}
+
+      - id: k_quiz_leverage
+        dimension: knowledge
+        text:
+          es: "Invierte 1.000 € en un producto apalancado 5 veces sobre un índice. Si el índice cae un 10 %, ¿cuánto perdería aproximadamente?"
+          en: "You invest €1,000 in a product leveraged 5 times on an index. If the index falls by 10%, roughly how much would you lose?"
+        options:
+          - id: lose_100
+            points: 0
+            text: {es: "Unos 100 €", en: "About €100"}
+          - id: lose_500
+            points: 1
+            text: {es: "Unos 500 €", en: "About €500"}
+          - id: nothing
+            points: 0
+            text: {es: "Nada: el capital está protegido", en: "Nothing: the capital is protected"}
+          - id: dont_know
+            points: 0
+            text: {es: "No lo sé", en: "I don't know"}
+
+      - id: k_experience
+        dimension: knowledge
+        text:
+          es: "En los últimos 3 años, ¿cuántas operaciones ha hecho con acciones o fondos de inversión?"
+          en: "In the last 3 years, how many transactions have you made in shares or investment funds?"
+        options:
+          - id: none
+            points: 0
+            text: {es: "Ninguna", en: "None"}
+          - id: few
+            points: 1
+            text: {es: "Entre 1 y 10", en: "Between 1 and 10"}
+          - id: frequent
+            points: 2
+            text: {es: "Más de 10", en: "More than 10"}
+
+      - id: k_derivatives
+        dimension: knowledge
+        text:
+          es: "En los últimos 3 años, ¿con qué frecuencia ha operado con derivados, estructurados o productos apalancados?"
+          en: "In the last 3 years, how often have you traded derivatives, structured or leveraged products?"
+        options:
+          - id: never
+            points: 0
+            text: {es: "Nunca", en: "Never"}
+          - id: occasionally
+            points: 1
+            text: {es: "Alguna vez", en: "Occasionally"}
+          - id: often
+            points: 2
+            text: {es: "A menudo", en: "Often"}
+
+  # ---------------------------------------------------------------------------
+  - id: financial_situation
+    title:
+      es: "Situación financiera y capacidad de soportar pérdidas"
+      en: "Financial situation and ability to bear losses"
+    questions:
+      - id: c_income_stability
+        dimension: capacity
+        text:
+          es: "¿Cómo de estables son sus ingresos?"
+          en: "How stable is your income?"
+        options:
+          - id: unstable
+            points: 0
+            text: {es: "Inestables o inexistentes", en: "Unstable or none"}
+          - id: variable
+            points: 1
+            text: {es: "Variables, pero recurrentes", en: "Variable but recurring"}
+          - id: stable
+            points: 2
+            text: {es: "Estables (nómina, pensión)", en: "Stable (salary, pension)"}
+
+      - id: c_emergency_fund
+        dimension: capacity
+        text:
+          es: "Aparte de lo que va a invertir, ¿tiene ahorros para imprevistos?"
+          en: "Apart from what you are going to invest, do you have savings for emergencies?"
+        options:
+          - id: none
+            points: 0
+            text: {es: "No", en: "No"}
+          - id: under_6_months
+            points: 1
+            text: {es: "Sí, menos de 6 meses de gastos", en: "Yes, less than 6 months of expenses"}
+          - id: six_months_or_more
+            points: 2
+            text: {es: "Sí, 6 meses de gastos o más", en: "Yes, 6 months of expenses or more"}
+
+      - id: c_share_invested
+        dimension: capacity
+        text:
+          es: "¿Qué parte de su patrimonio financiero representa esta inversión?"
+          en: "What share of your financial assets does this investment represent?"
+        options:
+          - id: over_75
+            points: 0
+            text: {es: "Más del 75 %", en: "More than 75%"}
+          - id: from_25_to_75
+            points: 1
+            text: {es: "Entre el 25 % y el 75 %", en: "Between 25% and 75%"}
+          - id: under_25
+            points: 2
+            text: {es: "Menos del 25 %", en: "Less than 25%"}
+
+      - id: c_debt
+        dimension: capacity
+        text:
+          es: "¿Qué parte de sus ingresos dedica a pagar deudas (hipoteca, préstamos)?"
+          en: "What share of your income goes to debt repayments (mortgage, loans)?"
+        options:
+          - id: high
+            points: 0
+            text: {es: "Más del 35 %", en: "More than 35%"}
+          - id: moderate
+            points: 1
+            text: {es: "Entre el 10 % y el 35 %", en: "Between 10% and 35%"}
+          - id: low_or_none
+            points: 2
+            text: {es: "Menos del 10 % o nada", en: "Less than 10% or nothing"}
+
+      - id: c_loss_impact
+        dimension: capacity
+        text:
+          es: "Si esta inversión perdiera un 25 % de su valor, ¿cómo afectaría a su nivel de vida?"
+          en: "If this investment lost 25% of its value, how would it affect your standard of living?"
+        options:
+          - id: serious
+            points: 0
+            text: {es: "Mucho: tendría que cambiar mis planes o mis gastos", en: "A lot: I would have to change my plans or spending"}
+          - id: noticeable
+            points: 1
+            text: {es: "Lo notaría, pero sin cambios importantes", en: "I would notice it, but without major changes"}
+          - id: none
+            points: 2
+            text: {es: "No lo afectaría", en: "It would not affect it"}
+
+  # ---------------------------------------------------------------------------
+  - id: objectives
+    title:
+      es: "Objetivos de inversión, horizonte y tolerancia al riesgo"
+      en: "Investment objectives, time horizon and risk tolerance"
+    questions:
+      - id: o_purpose
+        dimension: objective
+        text:
+          es: "¿Cuál es el objetivo principal de esta inversión?"
+          en: "What is the main purpose of this investment?"
+        options:
+          - id: preserve_capital
+            text: {es: "Conservar el capital", en: "Preserve capital"}
+          - id: regular_income
+            text: {es: "Obtener rentas periódicas", en: "Earn regular income"}
+          - id: retirement
+            text: {es: "Ahorrar para la jubilación", en: "Save for retirement"}
+          - id: home_purchase
+            text: {es: "Comprar una vivienda u otro gasto previsto", en: "Buy a home or another planned expense"}
+          - id: wealth_growth
+            text: {es: "Hacer crecer el patrimonio a largo plazo", en: "Grow wealth over the long term"}
+          - id: short_term_speculation
+            text: {es: "Obtener rentabilidades altas en poco tiempo", en: "Achieve high returns in a short time"}
+
+      - id: h_horizon
+        dimension: horizon
+        text:
+          es: "¿Durante cuánto tiempo piensa mantener la inversión?"
+          en: "How long do you intend to hold the investment?"
+        options:
+          - id: under_1
+            points: 0
+            text: {es: "Menos de 1 año", en: "Less than 1 year"}
+          - id: from_1_to_3
+            points: 1
+            text: {es: "Entre 1 y 3 años", en: "Between 1 and 3 years"}
+          - id: from_3_to_5
+            points: 2
+            text: {es: "Entre 3 y 5 años", en: "Between 3 and 5 years"}
+          - id: from_5_to_10
+            points: 3
+            text: {es: "Entre 5 y 10 años", en: "Between 5 and 10 years"}
+          - id: over_10
+            points: 4
+            text: {es: "Más de 10 años", en: "More than 10 years"}
+
+      - id: t_drop_reaction
+        dimension: tolerance
+        text:
+          es: "Si su inversión cayera un 20 % en pocos meses, ¿qué haría?"
+          en: "If your investment fell by 20% within a few months, what would you do?"
+        options:
+          - id: sell_all
+            points: 0
+            text: {es: "Vendería todo", en: "Sell everything"}
+          - id: sell_part
+            points: 1
+            text: {es: "Vendería una parte", en: "Sell part of it"}
+          - id: hold
+            points: 2
+            text: {es: "Mantendría la inversión", en: "Hold the investment"}
+          - id: buy_more
+            points: 3
+            text: {es: "Aprovecharía para invertir más", en: "Take the opportunity to invest more"}
+
+      - id: t_max_loss
+        dimension: tolerance
+        text:
+          es: "¿Qué pérdida máxima en un año estaría dispuesto a asumir a cambio de una mayor rentabilidad esperada?"
+          en: "What maximum loss in one year would you accept in exchange for a higher expected return?"
+        options:
+          - id: up_to_2
+            points: 0
+            text: {es: "Hasta un 2 %", en: "Up to 2%"}
+          - id: up_to_5
+            points: 1
+            text: {es: "Hasta un 5 %", en: "Up to 5%"}
+          - id: up_to_10
+            points: 2
+            text: {es: "Hasta un 10 %", en: "Up to 10%"}
+          - id: up_to_20
+            points: 3
+            text: {es: "Hasta un 20 %", en: "Up to 20%"}
+          - id: over_20
+            points: 4
+            text: {es: "Más de un 20 %", en: "More than 20%"}
+
+      # A choice between concrete outcomes instead of a self-assessment of the client's
+      # attitude to risk (ESMA35-43-3172, general guideline 4, paras. 46 and 48).
+      - id: t_portfolio_choice
+        dimension: tolerance
+        text:
+          es: "Invierte 10.000 € durante un año. ¿Qué cartera elegiría, según lo que podría ganar en un año bueno y perder en uno malo?"
+          en: "You invest €10,000 for one year. Which portfolio would you choose, given what it could gain in a good year and lose in a bad one?"
+        options:
+          - id: portfolio_a
+            points: 0
+            text: {es: "A: ganar hasta 300 € o perder hasta 100 €", en: "A: gain up to €300 or lose up to €100"}
+          - id: portfolio_b
+            points: 1
+            text: {es: "B: ganar hasta 1.000 € o perder hasta 800 €", en: "B: gain up to €1,000 or lose up to €800"}
+          - id: portfolio_c
+            points: 2
+            text: {es: "C: ganar hasta 2.500 € o perder hasta 2.000 €", en: "C: gain up to €2,500 or lose up to €2,000"}
+
+  # ---------------------------------------------------------------------------
+  # Sustainability preferences: Delegated Regulation (EU) 2017/565, art. 2(7) and 54(2)(a)/(5),
+  # as amended by Delegated Regulation (EU) 2021/1253; ESMA35-43-3172, para. 26.
+  # They are not scored: they are matched against products in session 1.2.
+  - id: sustainability
+    title:
+      es: "Preferencias de sostenibilidad"
+      en: "Sustainability preferences"
+    questions:
+      - id: s_has_preferences
+        dimension: sustainability
+        field: has_preferences
+        text:
+          es: "¿Quiere que sus inversiones tengan en cuenta criterios de sostenibilidad?"
+          en: "Do you want your investments to take sustainability criteria into account?"
+        options:
+          - id: "no"
+            value: false
+            text: {es: "No", en: "No"}
+          - id: "yes"
+            value: true
+            text: {es: "Sí", en: "Yes"}
+
+      - id: s_min_taxonomy
+        dimension: sustainability
+        field: min_taxonomy_pct
+        only_if: {question: s_has_preferences, in: ["yes"]}
+        text:
+          es: "¿Qué proporción mínima de inversiones medioambientalmente sostenibles según la Taxonomía de la UE desea?"
+          en: "What minimum proportion of environmentally sustainable investments under the EU Taxonomy do you want?"
+        options:
+          - id: pct_0
+            value: 0
+            text: {es: "Ninguna en particular", en: "No particular minimum"}
+          - id: pct_5
+            value: 5
+            text: {es: "Al menos un 5 %", en: "At least 5%"}
+          - id: pct_15
+            value: 15
+            text: {es: "Al menos un 15 %", en: "At least 15%"}
+          - id: pct_30
+            value: 30
+            text: {es: "Al menos un 30 %", en: "At least 30%"}
+
+      - id: s_min_sustainable
+        dimension: sustainability
+        field: min_sustainable_pct
+        only_if: {question: s_has_preferences, in: ["yes"]}
+        text:
+          es: "¿Qué proporción mínima de inversiones sostenibles según el Reglamento SFDR desea?"
+          en: "What minimum proportion of sustainable investments under the SFDR do you want?"
+        options:
+          - id: pct_0
+            value: 0
+            text: {es: "Ninguna en particular", en: "No particular minimum"}
+          - id: pct_10
+            value: 10
+            text: {es: "Al menos un 10 %", en: "At least 10%"}
+          - id: pct_25
+            value: 25
+            text: {es: "Al menos un 25 %", en: "At least 25%"}
+          - id: pct_50
+            value: 50
+            text: {es: "Al menos un 50 %", en: "At least 50%"}
+
+      # Which principal adverse impacts (PAI) to consider (ESMA35-43-3172, para. 26), using
+      # the two groups of mandatory PAI indicators of Delegated Regulation (EU) 2022/1288,
+      # Annex I, Table 1.
+      - id: s_pai_environment
+        dimension: sustainability
+        field: pai_environment
+        only_if: {question: s_has_preferences, in: ["yes"]}
+        text:
+          es: "¿Quiere que los productos tengan en cuenta sus principales incidencias adversas sobre el clima y el medio ambiente (por ejemplo, emisiones de gases de efecto invernadero o biodiversidad)?"
+          en: "Do you want products to consider their principal adverse impacts on the climate and the environment (for example, greenhouse gas emissions or biodiversity)?"
+        options:
+          - id: "no"
+            value: false
+            text: {es: "No", en: "No"}
+          - id: "yes"
+            value: true
+            text: {es: "Sí", en: "Yes"}
+
+      - id: s_pai_social
+        dimension: sustainability
+        field: pai_social
+        only_if: {question: s_has_preferences, in: ["yes"]}
+        text:
+          es: "¿Quiere que los productos tengan en cuenta sus principales incidencias adversas en asuntos sociales y laborales, derechos humanos y lucha contra la corrupción y el soborno?"
+          en: "Do you want products to consider their principal adverse impacts on social and employee matters, human rights, and anti-corruption and anti-bribery matters?"
+        options:
+          - id: "no"
+            value: false
+            text: {es: "No", en: "No"}
+          - id: "yes"
+            value: true
+            text: {es: "Sí", en: "Yes"}
+
+# -----------------------------------------------------------------------------
+# Points per dimension -> level. Bands are ordered by `min_points`; a score gets the level
+# of the last band whose `min_points` it reaches.
+scoring:
+  - id: SCO-KNW
+    dimension: knowledge
+    source: "Delegated Regulation (EU) 2017/565, art. 55(1)(a)-(c)"
+    description:
+      es: "Nivel de conocimientos y experiencia (1 básico, 2 intermedio, 3 avanzado) a partir de la formación, tres preguntas de conocimientos y las operaciones realizadas."
+      en: "Knowledge and experience level (1 basic, 2 intermediate, 3 advanced) from education, three knowledge questions and past transactions."
+    bands:
+      - {min_points: 0, level: 1}
+      - {min_points: 3, level: 2}
+      - {min_points: 6, level: 3}
+
+  - id: SCO-CAP
+    dimension: capacity
+    source: "Directive 2014/65/EU, art. 25(2); Delegated Regulation (EU) 2017/565, art. 54(2)(b) and 54(4); ESMA35-43-3172, general guideline 4, para. 46"
+    description:
+      es: "Capacidad de soportar pérdidas (1 a 5) a partir de los ingresos, el colchón de ahorro, el peso de la inversión, las deudas y el impacto de una pérdida."
+      en: "Ability to bear losses (1 to 5) from income, emergency savings, weight of the investment, debt and the impact of a loss."
+    bands:
+      - {min_points: 0, level: 1}
+      - {min_points: 3, level: 2}
+      - {min_points: 5, level: 3}
+      - {min_points: 7, level: 4}
+      - {min_points: 9, level: 5}
+
+  - id: SCO-TOL
+    dimension: tolerance
+    source: "Directive 2014/65/EU, art. 25(2); Delegated Regulation (EU) 2017/565, art. 54(2)(a) and 54(5); ESMA35-43-3172, general guideline 4, paras. 46 and 48"
+    description:
+      es: "Tolerancia al riesgo (1 a 5) a partir de la reacción ante caídas, la pérdida máxima aceptable y la elección entre carteras con resultados concretos."
+      en: "Risk tolerance (1 to 5) from the reaction to falls, the maximum acceptable loss and the choice between portfolios with concrete outcomes."
+    bands:
+      - {min_points: 0, level: 1}
+      - {min_points: 2, level: 2}
+      - {min_points: 4, level: 3}
+      - {min_points: 6, level: 4}
+      - {min_points: 8, level: 5}
+
+  - id: SCO-HOR
+    dimension: horizon
+    source: "Delegated Regulation (EU) 2017/565, art. 54(5)"
+    description:
+      es: "Horizonte temporal (1 a 5): cuanto más corto, menos riesgo es razonable asumir."
+      en: "Time horizon (1 to 5): the shorter it is, the less risk is reasonable."
+    bands:
+      - {min_points: 0, level: 1}
+      - {min_points: 1, level: 2}
+      - {min_points: 2, level: 3}
+      - {min_points: 3, level: 4}
+      - {min_points: 4, level: 5}
+
+# -----------------------------------------------------------------------------
+profile_rules:
+  final_profile:
+    id: PRF-01
+    source: "Internal policy (demo) based on Directive 2014/65/EU, art. 25(2) (recommendations in accordance with risk tolerance and ability to bear losses) and Delegated Regulation (EU) 2017/565, art. 54(5) (holding period)"
+    description:
+      es: "El perfil final es el mínimo entre la tolerancia al riesgo, la capacidad de soportar pérdidas y el horizonte: nunca supera lo que el cliente puede soportar."
+      en: "The final profile is the lowest of risk tolerance, ability to bear losses and time horizon: it never exceeds what the client can bear."
+  complex_products:
+    id: KNW-01
+    source: "Internal policy (demo) based on Delegated Regulation (EU) 2017/565, arts. 54(2)(c) and 55(1); ESMA35-43-3172, general guideline 3, para. 36"
+    description:
+      es: "Solo se admiten productos complejos con un nivel de conocimientos avanzado y si el cliente responde bien a la pregunta sobre el apalancamiento."
+      en: "Complex products are only allowed with an advanced knowledge level and if the client answers the leverage question correctly."
+    min_knowledge_level: 3
+    requires:
+      - {question: k_quiz_leverage, in: [lose_500]}
+
+# -----------------------------------------------------------------------------
+# A rule fires when ALL its conditions hold. An assessment with any inconsistency is
+# marked as pending clarification.
+inconsistency_rules:
+  - id: INC-01
+    source: "Delegated Regulation (EU) 2017/565, art. 54(7)(d); ESMA35-43-3172, general guideline 4, paras. 49 and 51"
+    when:
+      - {question: k_quiz_leverage, in: [lose_100, nothing, dont_know]}
+      - {question: k_derivatives, in: [often]}
+    message:
+      es: "Dice operar a menudo con derivados o productos apalancados, pero no responde bien a la pregunta sobre el apalancamiento."
+      en: "Says they often trade derivatives or leveraged products, but does not answer the leverage question correctly."
+
+  - id: INC-02
+    source: "Delegated Regulation (EU) 2017/565, art. 54(7)(d); ESMA35-43-3172, general guideline 4, paras. 49 and 51"
+    when:
+      - {question: k_experience, in: [none]}
+      - {question: k_derivatives, in: [often]}
+    message:
+      es: "No ha operado con acciones ni fondos en 3 años, pero dice operar a menudo con derivados o productos apalancados."
+      en: "Has not traded shares or funds in 3 years, but says they often trade derivatives or leveraged products."
+
+  - id: INC-03
+    source: "Delegated Regulation (EU) 2017/565, art. 54(7)(d); ESMA35-43-3172, general guideline 4, paras. 49 and 51"
+    when:
+      - {question: o_purpose, in: [retirement]}
+      - {question: h_horizon, in: [under_1]}
+    message:
+      es: "El objetivo es ahorrar para la jubilación, pero el horizonte es inferior a un año."
+      en: "The purpose is saving for retirement, but the time horizon is under one year."
+
+  - id: INC-04
+    source: "Delegated Regulation (EU) 2017/565, art. 54(7)(d); ESMA35-43-3172, general guideline 4, paras. 49 and 51"
+    when:
+      - {question: o_purpose, in: [preserve_capital]}
+      - {question: t_max_loss, in: [up_to_20, over_20]}
+    message:
+      es: "El objetivo es conservar el capital, pero acepta perder más de un 10 % en un año."
+      en: "The purpose is to preserve capital, but they accept losing more than 10% in a year."
+
+  - id: INC-05
+    source: "Delegated Regulation (EU) 2017/565, art. 54(7)(d); ESMA35-43-3172, general guideline 4, paras. 49 and 51"
+    when:
+      - {question: c_emergency_fund, in: [none]}
+      - {question: c_loss_impact, in: [none]}
+    message:
+      es: "No tiene ahorros para imprevistos, pero dice que perder un 25 % no afectaría a su nivel de vida."
+      en: "Has no emergency savings, but says losing 25% would not affect their standard of living."
+
+  - id: INC-06
+    source: "Delegated Regulation (EU) 2017/565, art. 54(7)(d); ESMA35-43-3172, general guideline 4, paras. 49 and 51"
+    when:
+      - {question: o_purpose, in: [short_term_speculation]}
+      - {question: t_drop_reaction, in: [sell_all]}
+    message:
+      es: "Busca rentabilidades altas a corto plazo, pero vendería todo ante una caída del 20 %."
+      en: "Seeks high short-term returns, but would sell everything after a 20% fall."
+
+  # The example given in ESMA35-43-3172, para. 51: little knowledge or experience and an
+  # aggressive attitude to risk.
+  - id: INC-07
+    source: "Delegated Regulation (EU) 2017/565, art. 54(7)(d); ESMA35-43-3172, general guideline 4, paras. 49 and 51"
+    when:
+      - {question: k_experience, in: [none]}
+      - {question: k_derivatives, in: [never]}
+      - {question: t_max_loss, in: [over_20]}
+    message:
+      es: "No ha hecho ninguna inversión en los últimos 3 años, pero acepta perder más de un 20 % en un año."
+      en: "Has made no investments in the last 3 years, but accepts losing more than 20% in a year."

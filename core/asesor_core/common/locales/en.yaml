@@ -28,3 +28,23 @@ nav:
 
 common:
   under_construction: "Under construction: implemented in sessions {sessions}."
+
+suitability:
+  profile_level:
+    "1": "Conservative"
+    "2": "Moderate"
+    "3": "Balanced"
+    "4": "Dynamic"
+    "5": "Aggressive"
+  knowledge_level:
+    "1": "Basic"
+    "2": "Intermediate"
+    "3": "Advanced"
+  dimension:
+    knowledge: "Knowledge and experience"
+    capacity: "Ability to bear losses"
+    tolerance: "Risk tolerance"
+    horizon: "Time horizon"
+  status:
+    complete: "Assessment complete"
+    pending_clarification: "Pending clarification: some answers are inconsistent"

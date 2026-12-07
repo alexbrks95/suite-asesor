@@ -28,3 +28,23 @@ nav:
 
 common:
   under_construction: "En construcción: se implementa en las sesiones {sessions}."
+
+suitability:
+  profile_level:
+    "1": "Conservador"
+    "2": "Moderado"
+    "3": "Equilibrado"
+    "4": "Dinámico"
+    "5": "Agresivo"
+  knowledge_level:
+    "1": "Básico"
+    "2": "Intermedio"
+    "3": "Avanzado"
+  dimension:
+    knowledge: "Conocimientos y experiencia"
+    capacity: "Capacidad de soportar pérdidas"
+    tolerance: "Tolerancia al riesgo"
+    horizon: "Horizonte temporal"
+  status:
+    complete: "Evaluación completa"
+    pending_clarification: "Pendiente de aclarar: hay respuestas incoherentes"

@@ -5,9 +5,8 @@
 # User-facing text is written in both languages: {es: ..., en: ...}.
 #
 # Each case is designed to showcase different features (`showcases`).
-# They will be extended in later sessions:
-#   - answers to the suitability questionnaire (session 1.1)
-#   - current portfolio with tax lots (session 2.1)
+# `suitability_answers` holds the answers to config/suitability_v1.yaml (question id -> option id).
+# It will be extended in session 2.1 with the current portfolio and its tax lots.
 #
 # Amounts in euros, without decimals.
 
@@ -45,6 +44,25 @@ clients:
         en: "High overlap between funds that look different"
       - es: "Productos que no encajan con un perfil conservador"
         en: "Products that do not fit a conservative profile"
+    # Expected: profile 1 (limited by tolerance), basic knowledge, no inconsistencies.
+    suitability_answers:
+      k_education: none
+      k_quiz_diversification: lower_concentration_risk
+      k_quiz_bonds: dont_know
+      k_quiz_leverage: dont_know
+      k_experience: few
+      k_derivatives: never
+      c_income_stability: stable
+      c_emergency_fund: six_months_or_more
+      c_share_invested: from_25_to_75
+      c_debt: low_or_none
+      c_loss_impact: noticeable
+      o_purpose: preserve_capital
+      h_horizon: from_3_to_5
+      t_drop_reaction: sell_all
+      t_max_loss: up_to_5
+      t_portfolio_choice: portfolio_a
+      s_has_preferences: "no"
 
   - id: 83c77191-5b5f-45c2-8027-4bc04ebac89b
     label:
@@ -79,6 +97,30 @@ clients:
         en: "Capital gain under FIFO with several tax lots"
       - es: "Efecto de las otras rentas del ahorro en los tramos del IRPF"
         en: "Effect of other savings income on the IRPF tax brackets"
+    # Expected: profile 3 (limited by tolerance), intermediate knowledge,
+    # sustainability preferences, no inconsistencies.
+    suitability_answers:
+      k_education: none
+      k_quiz_diversification: lower_concentration_risk
+      k_quiz_bonds: falls
+      k_quiz_leverage: dont_know
+      k_experience: frequent
+      k_derivatives: never
+      c_income_stability: stable
+      c_emergency_fund: six_months_or_more
+      c_share_invested: from_25_to_75
+      c_debt: moderate
+      c_loss_impact: noticeable
+      o_purpose: retirement
+      h_horizon: over_10
+      t_drop_reaction: hold
+      t_max_loss: up_to_10
+      t_portfolio_choice: portfolio_b
+      s_has_preferences: "yes"
+      s_min_taxonomy: pct_0
+      s_min_sustainable: pct_10
+      s_pai_environment: "yes"
+      s_pai_social: "no"
 
   - id: fa8825eb-d7f3-459b-8b9a-e9aa35aa12bf
     label:
@@ -111,3 +153,24 @@ clients:
         en: "Insufficient knowledge blocks complex products"
       - es: "Detección de respuestas incoherentes"
         en: "Detection of inconsistent answers"
+    # Expected: tolerance 5 but capacity 1, so profile 1 (limited by capacity);
+    # complex products blocked (fails the leverage question); INC-01 and INC-02 fire, so the
+    # assessment is pending clarification.
+    suitability_answers:
+      k_education: none
+      k_quiz_diversification: guaranteed_return
+      k_quiz_bonds: rises
+      k_quiz_leverage: lose_100
+      k_experience: none
+      k_derivatives: often
+      c_income_stability: unstable
+      c_emergency_fund: none
+      c_share_invested: over_75
+      c_debt: moderate
+      c_loss_impact: serious
+      o_purpose: short_term_speculation
+      h_horizon: from_1_to_3
+      t_drop_reaction: buy_more
+      t_max_loss: over_20
+      t_portfolio_choice: portfolio_c
+      s_has_preferences: "no"

@@ -36,6 +36,10 @@ class ExampleClient(BaseModel):
     horizon_years: int = Field(ge=1, le=60)
     story: LocalizedText
     showcases: tuple[LocalizedText, ...] = Field(min_length=1)
+    suitability_answers: dict[str, str] | None = Field(
+        default=None,
+        description="Answers to the suitability questionnaire: question id -> option id",
+    )
 
 
 def load_clients(path: Path = CLIENTS_PATH) -> tuple[ExampleClient, ...]:
