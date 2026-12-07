@@ -3,6 +3,7 @@ name: CI
 on:
   push:
   pull_request:
+  workflow_dispatch: # manual runs, e.g. when a push run fails to start
 
 jobs:
   quality:
