@@ -1,0 +1,74 @@
+[project]
+name = "suite-asesor"
+version = "0.1.0"
+description = "Suite del Asesor: idoneidad MiFID II, análisis de cartera y fiscalidad de fondos en España (demostración)."
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "streamlit>=1.40",
+    "plotly>=5.24",
+    "pydantic>=2.9",
+    "pyyaml>=6.0",
+    "pandas>=2.2",
+    "fpdf2>=2.8",
+    "fastapi>=0.115",
+    "uvicorn>=0.32",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "pytest-cov>=6.0",
+    "hypothesis>=6.115",
+    "httpx2>=2.18",
+    "ruff>=0.8",
+    "pyright>=1.1.390",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["core/asesor_core"]
+
+# --- Tests ---------------------------------------------------------------
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# La raíz en el path para poder importar el paquete `api` en los tests.
+pythonpath = ["."]
+addopts = "-ra"
+
+[tool.coverage.run]
+source = ["asesor_core"]
+branch = true
+
+[tool.coverage.report]
+fail_under = 85
+show_missing = true
+skip_empty = true
+
+# --- Linter y formato ----------------------------------------------------
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "UP", "B", "SIM", "RUF"]
+# Textos en español con comillas tipográficas y guiones: no son errores.
+ignore = ["RUF001", "RUF002", "RUF003"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["asesor_core", "api"]
+
+# --- Tipos ---------------------------------------------------------------
+
+[tool.pyright]
+include = ["core", "app", "api", "tests"]
+pythonVersion = "3.12"
+typeCheckingMode = "basic"
+venvPath = "."
+venv = ".venv"
+extraPaths = ["."]

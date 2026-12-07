@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# Entornos y herramientas
+.venv/
+.pytest_cache/
+.ruff_cache/
+.hypothesis/
+.coverage
+coverage.xml
+htmlcov/
+
+# Secretos: solo .env.example va al repositorio
+.env
+.env.*
+!.env.example
+
+# Registros de auditoría generados al usar la app o la API
+/var/
+*.jsonl
+
+# Streamlit (secrets locales)
+.streamlit/secrets.toml
+
+# Ajustes locales de Claude Code
+.claude/settings.local.json
+
+# Sistema operativo y editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
