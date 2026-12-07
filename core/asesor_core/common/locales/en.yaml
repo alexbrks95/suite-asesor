@@ -29,7 +29,59 @@ nav:
 common:
   under_construction: "Under construction: implemented in sessions {sessions}."
 
+client:
+  selector: "Client"
+  new: "New client (blank)"
+  pseudonym: "Pseudonym: {id}"
+  new_help: "New client: identified only by a pseudonym, with a blank questionnaire."
+
+case:
+  title: "Save or open a case"
+  help: "The JSON file holds the client's pseudonym and their answers, even if incomplete. When it is imported, the result is computed again."
+  export: "Export case (JSON)"
+  import: "Import case (JSON)"
+  imported: "Case imported with {answers} answers."
+  import_error: "The file could not be imported: it is not a valid case for this version of the questionnaire."
+
 suitability:
+  page:
+    step: "Step {step} of {total}: {block}"
+    previous: "Back"
+    next: "Next"
+    see_result: "See result"
+    answer_all: "{count} questions in this step are still unanswered."
+    done: "Questionnaire completed"
+    edit: "Change answers"
+    incomplete: "Some answers are missing: go back to the questionnaire to complete it."
+  result:
+    title: "Client profile"
+    profile: "Risk profile"
+    profile_value: "{level} · {name}"
+    column:
+      dimension: "Dimension"
+      level: "Level"
+      effect: "Effect on the profile"
+    effect:
+      limits: "Caps the final profile"
+      none: "Does not cap it"
+      knowledge: "Does not cap the profile: decides access to complex products"
+    level_of: "{level} of 5"
+    limited_by: "Here it is limited by: {dimensions}."
+    complex_allowed: "Can access complex products."
+    complex_not_allowed: "Cannot access complex products: this requires advanced knowledge and the right answer to the leverage question."
+    clarify_help: "With inconsistent answers no conclusion is reached on any product: they must be clarified with the client and the answers corrected."
+    sustainability_title: "Sustainability preferences"
+    sustainability_neutral: "No sustainability preferences: the client is neutral and products are not filtered on this ground."
+    sustainability_no_minimum: "Has preferences but sets no specific minimum."
+    min_taxonomy: "Taxonomy-aligned investment: at least {pct}%"
+    min_sustainable: "Sustainable investment under the SFDR: at least {pct}%"
+    pai_environment: "Principal adverse impacts on climate and the environment considered"
+    pai_social: "Principal adverse impacts on social and employee matters, human rights and corruption considered"
+  record:
+    title: "Audit log"
+    help: "Stores the result (not the answers, only their HMAC signature) in the chained log, with the date and the questionnaire version."
+    button: "Record the assessment"
+    saved: "Assessment recorded as no. {seq}. Signature: {hash}…"
   profile_level:
     "1": "Conservative"
     "2": "Moderate"
@@ -62,6 +114,20 @@ suitability:
     leveraged_etp: "Leveraged exchange-traded product"
   sfdr_article: "SFDR Article {article}"
   fit:
+    title: "Fit with the example products"
+    intro: "Fictitious products assessed against their target market, the firm's policy and the sustainability preferences. Illustrative example: not a recommendation of any product."
+    details: "{isin} · {type} · SRI {sri} · recommended holding period {years} years · {sfdr}"
+    complex: "Complex product"
+    passed: "Met"
+    failed: "Not met"
+    column:
+      product: "Product"
+      isin: "ISIN"
+      outcome: "Outcome"
+      failed_rules: "Rules not met"
+      stage: "Check"
+      rule: "Rule"
+      result: "Result"
     outcome:
       suitable: "Suitable"
       suitable_if_preferences_adapted: "Suitable only if the client adapts their sustainability preferences"
@@ -74,6 +140,22 @@ suitability:
       sustainability: "Sustainability preferences"
 
 audit:
+  key_missing: "The log key (AUDIT_HMAC_KEY) is missing: copy .env.example to .env or set it in the deployment secrets."
+  write_refused: "Cannot record: the log and its anchor disagree. Verify the integrity on the Audit page."
+  page:
+    intro: "Each recorded assessment stores the result and the HMAC signature of the answers, chained to the previous one. Verifying the integrity detects any modified, deleted, reordered or duplicated line."
+    files: "Files: {log} and its anchor {anchor}."
+    empty: "No assessments have been recorded yet."
+    verify: "Verify integrity"
+    other_client: "Client {id}"
+    column:
+      seq: "No."
+      timestamp: "Date (UTC)"
+      client: "Client"
+      profile: "Profile"
+      status: "Status"
+      inconsistencies: "Inconsistencies"
+      hash: "Signature"
   valid: "Log intact: {entries} assessments verified."
   invalid: "The log has been altered: {problems} problems found."
   problem:

@@ -13,6 +13,7 @@ dependencies = [
     "fpdf2>=2.8",
     "fastapi>=0.115",
     "uvicorn>=0.32",
+    "python-dotenv>=1.0",
 ]
 
 [dependency-groups]
@@ -61,8 +62,8 @@ select = ["E", "W", "F", "I", "UP", "B", "SIM", "RUF"]
 ignore = ["RUF001", "RUF002", "RUF003"]
 
 [tool.ruff.lint.isort]
-# `state` is app/state.py, imported as a top-level module by the Streamlit pages.
-known-first-party = ["asesor_core", "api", "state"]
+# `state` and `loaders` live in app/ and are imported as top-level modules by the pages.
+known-first-party = ["asesor_core", "api", "state", "loaders"]
 
 # --- Type checking -------------------------------------------------------
 

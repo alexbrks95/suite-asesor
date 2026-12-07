@@ -254,6 +254,18 @@ def test_lookups() -> None:
         questionnaire.question("h_horizon").option("forever")
     with pytest.raises(KeyError):
         questionnaire.scoring_rule(Dimension.OBJECTIVE)
+    assert questionnaire.inconsistency_rule("INC-01").id == "INC-01"
+    with pytest.raises(KeyError):
+        questionnaire.inconsistency_rule("INC-99")
+
+
+def test_unanswered_questions_of_a_block_follow_the_conditions() -> None:
+    block = next(b for b in load_questionnaire().blocks if b.id == "sustainability")
+    conditional = [q.id for q in block.questions if q.only_if is not None]
+
+    assert [q.id for q in block.unanswered({})] == ["s_has_preferences"]
+    assert block.unanswered({"s_has_preferences": "no"}) == ()
+    assert [q.id for q in block.unanswered({"s_has_preferences": "yes"})] == conditional
 
 
 def test_every_rule_is_in_the_regulatory_matrix() -> None:

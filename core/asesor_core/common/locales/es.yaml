@@ -29,7 +29,59 @@ nav:
 common:
   under_construction: "En construcción: se implementa en las sesiones {sessions}."
 
+client:
+  selector: "Cliente"
+  new: "Cliente nuevo (en blanco)"
+  pseudonym: "Seudónimo: {id}"
+  new_help: "Cliente nuevo: solo se identifica con un seudónimo y empieza el cuestionario en blanco."
+
+case:
+  title: "Guardar o abrir un caso"
+  help: "El fichero JSON contiene el seudónimo del cliente y sus respuestas, aunque estén incompletas. Al importarlo, el resultado se vuelve a calcular."
+  export: "Exportar caso (JSON)"
+  import: "Importar caso (JSON)"
+  imported: "Caso importado con {answers} respuestas."
+  import_error: "No se ha podido importar el fichero: no es un caso válido para esta versión del cuestionario."
+
 suitability:
+  page:
+    step: "Paso {step} de {total}: {block}"
+    previous: "Anterior"
+    next: "Siguiente"
+    see_result: "Ver resultado"
+    answer_all: "Faltan {count} preguntas por responder en este paso."
+    done: "Cuestionario completado"
+    edit: "Modificar respuestas"
+    incomplete: "Faltan respuestas: vuelve al cuestionario para completarlo."
+  result:
+    title: "Perfil del cliente"
+    profile: "Perfil de riesgo"
+    profile_value: "{level} · {name}"
+    column:
+      dimension: "Dimensión"
+      level: "Nivel"
+      effect: "Efecto en el perfil"
+    effect:
+      limits: "Limita el perfil final"
+      none: "No limita"
+      knowledge: "No limita el perfil: decide el acceso a productos complejos"
+    level_of: "{level} de 5"
+    limited_by: "En este caso lo limita: {dimensions}."
+    complex_allowed: "Puede acceder a productos complejos."
+    complex_not_allowed: "No puede acceder a productos complejos: hace falta un nivel de conocimientos avanzado y acertar la pregunta sobre apalancamiento."
+    clarify_help: "Con respuestas incoherentes no se concluye sobre ningún producto: hay que aclararlas con el cliente y corregir las respuestas."
+    sustainability_title: "Preferencias de sostenibilidad"
+    sustainability_neutral: "Sin preferencias de sostenibilidad: el cliente es neutral y los productos no se filtran por este motivo."
+    sustainability_no_minimum: "Tiene preferencias, pero no fija ningún mínimo concreto."
+    min_taxonomy: "Inversión alineada con la taxonomía: al menos un {pct} %"
+    min_sustainable: "Inversión sostenible según el SFDR: al menos un {pct} %"
+    pai_environment: "Que se tengan en cuenta las principales incidencias adversas de clima y medio ambiente"
+    pai_social: "Que se tengan en cuenta las principales incidencias adversas sociales, laborales, de derechos humanos y de corrupción"
+  record:
+    title: "Registro de auditoría"
+    help: "Guarda el resultado (no las respuestas, solo su firma HMAC) en el registro encadenado, con la fecha y la versión del cuestionario."
+    button: "Registrar la evaluación"
+    saved: "Evaluación registrada con el n.º {seq}. Firma: {hash}…"
   profile_level:
     "1": "Conservador"
     "2": "Moderado"
@@ -62,6 +114,20 @@ suitability:
     leveraged_etp: "Producto cotizado apalancado"
   sfdr_article: "Artículo {article} del SFDR"
   fit:
+    title: "Encaje con los productos de ejemplo"
+    intro: "Productos ficticios evaluados frente a su mercado objetivo, la política de la entidad y las preferencias de sostenibilidad. Ejemplo ilustrativo: no es una recomendación de ningún producto."
+    details: "{isin} · {type} · SRI {sri} · periodo recomendado {years} años · {sfdr}"
+    complex: "Producto complejo"
+    passed: "Cumple"
+    failed: "No cumple"
+    column:
+      product: "Producto"
+      isin: "ISIN"
+      outcome: "Resultado"
+      failed_rules: "Reglas no cumplidas"
+      stage: "Comprobación"
+      rule: "Regla"
+      result: "Resultado"
     outcome:
       suitable: "Adecuado"
       suitable_if_preferences_adapted: "Adecuado solo si el cliente adapta sus preferencias de sostenibilidad"
@@ -74,6 +140,22 @@ suitability:
       sustainability: "Preferencias de sostenibilidad"
 
 audit:
+  key_missing: "Falta la clave del registro (AUDIT_HMAC_KEY): copia .env.example a .env o defínela en los secrets del despliegue."
+  write_refused: "No se puede registrar: el registro y su ancla no coinciden. Verifica la integridad en la página Auditoría."
+  page:
+    intro: "Cada evaluación registrada guarda el resultado y la firma HMAC de las respuestas, encadenada con la anterior. Verificar la integridad detecta cualquier línea modificada, borrada, reordenada o duplicada."
+    files: "Ficheros: {log} y su ancla {anchor}."
+    empty: "Todavía no hay evaluaciones registradas."
+    verify: "Verificar integridad"
+    other_client: "Cliente {id}"
+    column:
+      seq: "N.º"
+      timestamp: "Fecha (UTC)"
+      client: "Cliente"
+      profile: "Perfil"
+      status: "Estado"
+      inconsistencies: "Incoherencias"
+      hash: "Firma"
   valid: "Registro íntegro: {entries} evaluaciones verificadas."
   invalid: "El registro se ha alterado: {problems} problemas detectados."
   problem:

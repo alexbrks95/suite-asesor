@@ -110,6 +110,14 @@ class Block(_Frozen):
     title: LocalizedText
     questions: tuple[Question, ...] = Field(min_length=1)
 
+    def unanswered(self, choices: dict[str, str]) -> tuple[Question, ...]:
+        """Questions of this block that apply to `choices` and still have no answer."""
+        return tuple(
+            question
+            for question in self.questions
+            if question.is_applicable(choices) and question.id not in choices
+        )
+
 
 class ScoringBand(_Frozen):
     min_points: int = Field(ge=0)
@@ -194,6 +202,12 @@ class Questionnaire(_Frozen):
             if rule.dimension is dimension:
                 return rule
         raise KeyError(f"no scoring rule for {dimension}")
+
+    def inconsistency_rule(self, rule_id: str) -> InconsistencyRule:
+        for rule in self.inconsistency_rules:
+            if rule.id == rule_id:
+                return rule
+        raise KeyError(f"unknown inconsistency rule {rule_id!r}")
 
     def rule_ids(self) -> tuple[str, ...]:
         """Every rule id defined in the questionnaire, for traceability checks."""

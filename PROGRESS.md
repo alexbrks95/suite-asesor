@@ -14,8 +14,11 @@
 
 - Sesión 1.3: registro de auditoría encadenado (`suitability/audit.py`): JSONL de solo añadir con JSON canónico, HMAC-SHA256 de las respuestas y de la cadena (subclaves separadas), ancla, `verify_chain` con 9 tipos de problema y `verify_answers`. Textos de verificación en los catálogos, ADR 0003 y requisitos de conservación en la matriz. 248 tests.
 
+- Sesión 1.4: páginas de Idoneidad (cuestionario por bloques con barra de progreso, aviso de incoherencias, perfil explicado por dimensión, encaje con los 11 productos con los motivos y el id de cada regla, botón para registrar la evaluación) y Auditoría (lista de evaluaciones y "Verificar integridad"). Selector de cliente en la barra lateral (los 3 de ejemplo o uno nuevo en blanco) y exportación e importación del caso en JSON (`asesor_core/case.py`). `app/state.py` con acceso tipado al estado. 259 tests.
+
 ## Pendiente
-- Sesión 1.4
+- Sesión 1.5
+- Añadir la cartera al estado compartido (`app/state.py`) y al fichero del caso cuando exista su modelo (sesión 2.1).
 - TODO-VERIFY: que el prefijo ficticio `ZZ` no lo use ninguna agencia de codificación (ANNA) para emitir ISIN.
 - TODO-VERIFY: correspondencia de los campos del mercado objetivo con el European MiFID Template (EMT), si algún día se conecta una fuente real.
 - Formato de números e importes según el idioma (1.234,56 € / €1,234.56): hacerlo cuando aparezcan los primeros importes en la interfaz (sesión 1.4 o 2.3).
@@ -56,4 +59,8 @@
 - **Auditoría** (ADR 0003): la cadena también es un HMAC con clave, no un SHA-256 simple; si no, cualquiera con acceso al fichero podría editar una entrada y recalcular todos los hashes y el ancla. De `AUDIT_HMAC_KEY` (mínimo 32 bytes) se derivan dos subclaves: respuestas y cadena. El HMAC de las respuestas incluye el seudónimo y la versión, para que dos clientes con las mismas respuestas no compartan valor.
 - La verificación calcula el HMAC sobre cada línea tal como está escrita, no sobre el modelo vuelto a serializar, para que los cambios futuros en los modelos no invaliden entradas antiguas.
 - **Plazo de conservación** (verificado el 2026-12-07): 5 años desde que se genera el registro, hasta 7 si lo pide la CNMV (Ley 6/2023, art. 177.3; RD 813/2023, art. 90.8). El cómputo desde el fin de la relación es de la normativa de blanqueo, no de MiFID; el contrato con el cliente se conserva al menos mientras dure la relación (2017/565, art. 73).
+- **Registrar una evaluación es un acto explícito** (botón), no algo automático al ver el resultado: así cada recarga de la página no añade entradas al registro. Se registra también una evaluación pendiente de aclarar, porque es evidencia de lo que se evaluó.
+- **El fichero del caso** guarda el seudónimo y las respuestas (pueden estar incompletas), nunca el resultado: al importarlo se vuelve a calcular, para que un fichero editado a mano no pueda imponer un perfil. Se rechaza si es de otra versión del cuestionario.
+- La clave `AUDIT_HMAC_KEY` se lee de `.env` con python-dotenv; las variables de entorno reales (secrets del despliegue) tienen prioridad. Sin clave, la app avisa y no registra ni verifica.
+- Streamlit: las respuestas viven en un diccionario propio del estado, no solo en los widgets (Streamlit borra el estado de los widgets que no se dibujan). Al cambiar de cliente, los widgets de respuesta y el selector de cliente reciben claves nuevas: si no, el navegador reenvía los valores antiguos con el siguiente clic y pisan las respuestas del cliente nuevo (se vio al probar con el caso 3). El selector de cliente tiene una clave por idioma para que el nombre del cliente elegido se traduzca.
 - Escribir con el registro y el ancla en desacuerdo está prohibido (`AuditError`): primero hay que verificar. Los registros generados van a `var/audit/` (ignorado por git).

@@ -10,7 +10,10 @@ Work in progress: the working plan is in [PLAN.md](PLAN.md) and its status in [P
 
 Requires [uv](https://docs.astral.sh/uv/).
 
+The audit log needs a secret key in `AUDIT_HMAC_KEY`. For local use, copy the example file, which holds a demo key; in a deployment, set the variable in the platform's secrets instead.
+
 ```powershell
+Copy-Item .env.example .env
 uv sync
 uv run pytest --cov=asesor_core
 uv run streamlit run app/main.py
