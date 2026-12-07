@@ -6,17 +6,22 @@ same files:
 
 - **Factors**: monthly returns of equity by region, a technology and a value style, euro
   and global bonds, short-term bonds, with fixed means, volatilities and correlations, plus
-  a few market shocks (the COVID crash of 2020, the rise in interest rates of 2022) and a
-  cash rate that follows a plausible path (negative until mid-2022, then up and back down).
+  two market episodes (the COVID crash and recovery of 2020, the fall of equities and bonds
+  with the rise in interest rates of 2022) and a cash rate that follows a plausible path
+  (negative until mid-2022, then up and back down).
 - **Benchmarks**: fixed mixes of the factors, rebalanced monthly. Their names are those of
   real indices, but the values are not: like the funds' holdings, they are illustrative.
 - **Funds**: an index fund follows its index minus its ongoing charges, with a small
   tracking error. An actively managed fund has a beta to its benchmark, a gross alpha before
   charges and a larger tracking error. Each fund's last value is its `nav` at `nav_date`.
 
-The parameters are chosen so that each fund's volatility falls in the band of its SRI, the
-two funds that track the MSCI World move almost together, and bonds and equities are only
-loosely correlated. The tests check those properties and that the files match this script.
+The random part of the factor returns has its sample mean removed in every 5-year block, so
+that 5- and 10-year returns come from the stated means and the two episodes, not from a
+lucky or unlucky draw; the episodes are added afterwards, so they really lower the years
+they happen in. The parameters are chosen so that each fund's volatility falls in the band
+of its SRI, the two funds that track the MSCI World move almost together, and bonds and
+equities are only loosely correlated. The tests check those properties and that the files
+match this script.
 
 Run it from the project root:
 
@@ -47,9 +52,9 @@ from asesor_core.portfolio.history import (
 )
 
 # The first seed (counting from 1) whose history passes `implausibilities`: a random draw
-# can give implausible years (an index up 50 %), so the seed is chosen, openly, by the
-# checks at the end of this file.
-SEED = 8
+# can give implausible years (an index up 50 %, or not falling in 2022), so the seed is
+# chosen, openly, by the checks at the end of this file.
+SEED = 123
 START = month_end(2016, 11)
 END = month_end(2026, 11)  # every fund's nav_date
 DEMEAN_MONTHS = 60
@@ -58,11 +63,11 @@ DEMEAN_MONTHS = 60
 
 # Annual mean (simple, in EUR) and volatility. Style factors are excess returns.
 FACTORS: dict[str, tuple[float, float]] = {
-    "us_equity": (0.095, 0.16),
-    "europe_equity": (0.070, 0.15),
-    "japan_equity": (0.060, 0.15),
-    "pacific_equity": (0.060, 0.17),
-    "em_equity": (0.055, 0.17),
+    "us_equity": (0.110, 0.16),
+    "europe_equity": (0.080, 0.15),
+    "japan_equity": (0.070, 0.15),
+    "pacific_equity": (0.070, 0.17),
+    "em_equity": (0.065, 0.17),
     "technology": (0.035, 0.18),
     "value": (0.000, 0.06),
     "euro_bonds": (0.015, 0.055),
@@ -89,14 +94,16 @@ CORRELATIONS: dict[tuple[str, str], float] = {
     **{(equity, "short_bonds"): 0.05 for equity in EQUITY},
 }
 
-# Added to the factor returns in given months: (year, month) -> {factor: return}.
+# Added to the factor returns in given months: (year, month) -> {factor: return}. The
+# means above include them: over 10 years they lower each factor's return.
 _EQUITY_SHOCK = {
     (2020, 2): -0.08,
     (2020, 3): -0.13,
-    (2020, 4): 0.09,
-    **{(2022, month): -0.015 for month in range(1, 10)},
+    (2020, 4): 0.10,
+    **{(2020, month): 0.035 for month in range(5, 9)},
+    **{(2022, month): -0.025 for month in range(1, 10)},
 }
-_BOND_SHOCK = {(2020, 3): -0.015, **{(2022, month): -0.012 for month in range(1, 11)}}
+_BOND_SHOCK = {(2020, 3): -0.015, **{(2022, month): -0.016 for month in range(1, 11)}}
 SHOCKS: dict[tuple[int, int], dict[str, float]] = {}
 for key, shock in _EQUITY_SHOCK.items():
     SHOCKS.setdefault(key, {}).update(dict.fromkeys(EQUITY, shock))
@@ -198,15 +205,14 @@ def factor_returns(days: list[date], seed: int = SEED) -> dict[str, np.ndarray]:
     covariance = np.outer(vols, vols) * correlation
     draws = np.random.default_rng(seed).standard_normal((len(days) - 1, len(names)))
     log_returns = draws @ np.linalg.cholesky(covariance).T
-    for month, day in enumerate(days[1:]):
-        for name, shock in SHOCKS.get((day.year, day.month), {}).items():
-            log_returns[month, names.index(name)] += math.log1p(shock)
-    # Remove the sample's mean in each 5-year block, so that each factor earns its stated
-    # mean over 5 and 10 years instead of a lucky or unlucky draw. The shocks shape the
-    # path within the block (a fall, then a recovery) without changing that mean.
+    # Remove the random part's mean in each 5-year block, so that over 5 and 10 years each
+    # factor earns its stated mean plus the episodes, not a lucky or unlucky draw.
     for block in range(0, len(log_returns), DEMEAN_MONTHS):
         rows = slice(block, block + DEMEAN_MONTHS)
         log_returns[rows] -= log_returns[rows].mean(axis=0)
+    for month, day in enumerate(days[1:]):
+        for name, shock in SHOCKS.get((day.year, day.month), {}).items():
+            log_returns[month, names.index(name)] += math.log1p(shock)
     for k, name in enumerate(names):
         mean, vol = FACTORS[name]
         log_returns[:, k] += math.log(1 + mean) / 12 - vol**2 / 24
@@ -313,7 +319,16 @@ BOND_INDICES = (
     "Bloomberg Global Aggregate (EUR hedged)",
 )
 EQUITY_YEAR_RANGE = (-0.25, 0.35)
+TECHNOLOGY_YEAR_RANGE = (-0.40, 0.60)  # about twice as volatile as the broad indices
 BOND_YEAR_RANGE = (-0.18, 0.12)
+# Any 12 months in a row of a fund, by its SRI: the riskier the fund, the wider the range.
+FUND_ROLLING_YEAR_RANGE: dict[int, tuple[float, float]] = {
+    1: (-0.02, 0.06),
+    2: (-0.10, 0.15),
+    3: (-0.25, 0.30),
+    4: (-0.40, 0.60),
+    5: (-0.55, 0.85),
+}
 
 
 def annual_volatility(history: PriceHistory, months: int = 60) -> float:
@@ -339,6 +354,12 @@ def calendar_year_returns(history: PriceHistory) -> dict[int, float]:
     }
 
 
+def rolling_year_returns(history: PriceHistory) -> list[float]:
+    """Return over every 12 months in a row."""
+    values = history.values
+    return [values[i] / values[i - 12] - 1 for i in range(12, len(values))]
+
+
 def _change(history: PriceHistory, start: date, end: date) -> float:
     values = dict(zip(history.dates, history.values, strict=True))
     return values[end] / values[start] - 1
@@ -350,8 +371,9 @@ def implausibilities(
     """What makes a generated history implausible; empty if nothing does.
 
     Each fund's volatility (5 years, or its whole history if shorter) is in the band of its
-    SRI; no calendar year of an equity or bond index is extreme; equities fall in the first
-    quarter of 2020, and equities and bonds both fall in 2022; funds that track the same
+    SRI; no calendar year of an equity or bond index, and no 12 months of a fund, are
+    extreme; equities fall in the first quarter of 2020 and end the year up; every equity
+    and bond index falls in 2022; funds that track the same
     index move together; bonds and equities are loosely correlated; developed and emerging
     equities are clearly correlated.
     """
@@ -363,8 +385,15 @@ def implausibilities(
         volatility = annual_volatility(nav[fund.isin])
         if not low <= volatility < high:
             problems.append(f"{fund.isin}: volatility {volatility:.1%} outside SRI {fund.sri}")
+        low, high = FUND_ROLLING_YEAR_RANGE[fund.sri]
+        extremes = [
+            value for value in rolling_year_returns(nav[fund.isin]) if not low <= value <= high
+        ]
+        if extremes:
+            problems.append(f"{fund.isin}: {max(extremes, key=abs):.1%} in 12 months")
     for names, (low, high) in (
-        (EQUITY_INDICES, EQUITY_YEAR_RANGE),
+        (EQUITY_INDICES[:-1], EQUITY_YEAR_RANGE),
+        (EQUITY_INDICES[-1:], TECHNOLOGY_YEAR_RANGE),
         (BOND_INDICES, BOND_YEAR_RANGE),
     ):
         for name in names:
@@ -382,8 +411,13 @@ def implausibilities(
     world, bonds = index["MSCI World"], index["Bloomberg Euro Aggregate"]
     if _change(world, month_end(2019, 12), month_end(2020, 3)) > -0.10:
         problems.append("Equities do not fall in the first quarter of 2020")
-    if calendar_year_returns(world)[2022] >= 0 or calendar_year_returns(bonds)[2022] > -0.05:
-        problems.append("Equities and bonds do not both fall in 2022")
+    if calendar_year_returns(world)[2020] <= 0:
+        problems.append("Equities do not recover in 2020")
+    for name in (*EQUITY_INDICES, *BOND_INDICES):
+        if calendar_year_returns(index[name])[2022] >= 0:
+            problems.append(f"{name} does not fall in 2022")
+    if calendar_year_returns(world)[2022] > -0.05 or calendar_year_returns(bonds)[2022] > -0.08:
+        problems.append("Equities and bonds do not both fall clearly in 2022")
     if abs(correlation(index["MSCI World"], index["Bloomberg Euro Aggregate"])) > 0.4:
         problems.append("Bonds and equities are too correlated")
     if correlation(index["MSCI World"], index["MSCI Emerging Markets"]) < 0.5:
