@@ -5,28 +5,28 @@ on:
   pull_request:
 
 jobs:
-  calidad:
+  quality:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
 
-      - name: Instalar uv
-        # setup-uv no publica etiqueta de versión mayor (v10): se fija la versión exacta.
+      - name: Install uv
+        # setup-uv does not publish a major-version tag (v10), so the exact version is pinned.
         uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: true
 
-      - name: Instalar dependencias
+      - name: Install dependencies
         run: uv sync --locked
 
       - name: Ruff (lint)
         run: uv run ruff check .
 
-      - name: Ruff (formato)
+      - name: Ruff (format)
         run: uv run ruff format --check .
 
       - name: Pyright
         run: uv run pyright
 
-      - name: Tests con cobertura
+      - name: Tests with coverage
         run: uv run pytest --cov=asesor_core --cov-report=term-missing

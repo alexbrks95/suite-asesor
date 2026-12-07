@@ -1,18 +1,18 @@
 # Suite del Asesor
 
-Herramienta para asesores e inversores en España que recorre un caso de cliente de principio a fin: **test de idoneidad MiFID II**, **análisis de la cartera actual** y **plan de migración** con su coste fiscal (traspasos e IRPF del ahorro). Incluye una app Streamlit y una API REST sobre el mismo motor.
+A tool for financial advisers and investors in Spain that follows a client case from start to finish: **MiFID II suitability assessment**, **analysis of the current portfolio** and a **migration plan** with its tax cost (fund transfers and savings income tax). It ships a Streamlit app — with the interface in Spanish and English — and a REST API on top of the same engine.
 
-> ⚠️ **Herramienta de demostración. No constituye asesoramiento financiero ni fiscal.** Todos los datos de clientes y fondos son ficticios.
+> ⚠️ **Demonstration tool. It does not constitute financial or tax advice.** All client and fund data is fictitious.
 
-Proyecto en construcción: el plan de trabajo está en [PLAN.md](PLAN.md) y el estado en [PROGRESS.md](PROGRESS.md).
+Work in progress: the working plan is in [PLAN.md](PLAN.md) and its status in [PROGRESS.md](PROGRESS.md) (both in Spanish). Design decisions are recorded in [docs/adr](docs/adr).
 
-## Ejecutar en local
+## Running locally
 
-Requiere [uv](https://docs.astral.sh/uv/).
+Requires [uv](https://docs.astral.sh/uv/).
 
 ```powershell
 uv sync
 uv run pytest --cov=asesor_core
-uv run streamlit run app/Inicio.py
+uv run streamlit run app/main.py
 uv run uvicorn api.main:app --reload
 ```

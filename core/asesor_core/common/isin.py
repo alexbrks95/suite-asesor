@@ -1,0 +1,62 @@
+"""ISIN validation (ISO 6166) and generation of fictitious ISINs for the example data.
+
+An ISIN has 12 characters: a 2-letter country prefix, 9 alphanumeric characters (the NSIN)
+and a check digit. The check digit is computed by turning each letter into a number
+(A=10 … Z=35) and applying the Luhn algorithm to the resulting string of digits.
+
+The example ISINs in this project are **fictitious but valid**: their format and check
+digit are correct, but they use a country prefix that is not assigned to any country, so
+they can never match a real instrument.
+"""
+
+import re
+
+# TODO-VERIFY: "ZZ" is reserved for private use in ISO 3166-1 and is not a country code.
+# Confirm that no national numbering agency (ANNA) uses it to issue ISINs.
+FICTITIOUS_PREFIX = "ZZ"
+
+_ISIN_PATTERN = re.compile(r"^[A-Z]{2}[A-Z0-9]{9}[0-9]$")
+_NSIN_PATTERN = re.compile(r"^[A-Z0-9]{9}$")
+
+
+def compute_check_digit(base: str) -> int:
+    """Check digit for the first 11 characters of an ISIN."""
+    if len(base) != 11 or not base.isalnum() or not base.isascii():
+        raise ValueError(f"An ISIN base must have 11 alphanumeric characters: {base!r}")
+    digits = "".join(str(int(char, 36)) for char in base.upper())
+    total = 0
+    # Luhn: double every digit in an even position counting from the right (starting at 0),
+    # because the check digit, which would be the rightmost one, is not there yet.
+    for position, char in enumerate(reversed(digits)):
+        value = int(char)
+        if position % 2 == 0:
+            value *= 2
+            if value > 9:
+                value -= 9
+        total += value
+    return (10 - total % 10) % 10
+
+
+def is_valid_isin(code: str) -> bool:
+    """Whether `code` is an ISIN with a correct format and check digit.
+
+    It does not check that the prefix is an assigned country code, so the project's
+    fictitious ISINs are accepted. Use `is_fictitious_isin` to tell them apart.
+    """
+    if not _ISIN_PATTERN.fullmatch(code):
+        return False
+    return compute_check_digit(code[:11]) == int(code[11])
+
+
+def generate_fictitious_isin(nsin: str) -> str:
+    """Build a valid fictitious ISIN from a 9-character alphanumeric NSIN."""
+    nsin = nsin.upper()
+    if not _NSIN_PATTERN.fullmatch(nsin):
+        raise ValueError(f"The NSIN must have 9 alphanumeric characters: {nsin!r}")
+    base = FICTITIOUS_PREFIX + nsin
+    return f"{base}{compute_check_digit(base)}"
+
+
+def is_fictitious_isin(code: str) -> bool:
+    """Whether `code` is a valid ISIN with the project's fictitious prefix."""
+    return is_valid_isin(code) and code.startswith(FICTITIOUS_PREFIX)

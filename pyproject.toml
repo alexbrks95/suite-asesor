@@ -1,7 +1,7 @@
 [project]
 name = "suite-asesor"
 version = "0.1.0"
-description = "Suite del Asesor: idoneidad MiFID II, análisis de cartera y fiscalidad de fondos en España (demostración)."
+description = "Suite del Asesor: MiFID II suitability, portfolio analysis and Spanish fund taxation (demo)."
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
 dependencies = [
@@ -36,7 +36,7 @@ packages = ["core/asesor_core"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-# La raíz en el path para poder importar el paquete `api` en los tests.
+# Project root on the path so the tests can import the `api` package.
 pythonpath = ["."]
 addopts = "-ra"
 
@@ -49,7 +49,7 @@ fail_under = 85
 show_missing = true
 skip_empty = true
 
-# --- Linter y formato ----------------------------------------------------
+# --- Linting and formatting ----------------------------------------------
 
 [tool.ruff]
 line-length = 100
@@ -57,13 +57,14 @@ target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E", "W", "F", "I", "UP", "B", "SIM", "RUF"]
-# Textos en español con comillas tipográficas y guiones: no son errores.
+# User-facing Spanish text contains typographic quotes and dashes: not errors.
 ignore = ["RUF001", "RUF002", "RUF003"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["asesor_core", "api"]
+# `state` is app/state.py, imported as a top-level module by the Streamlit pages.
+known-first-party = ["asesor_core", "api", "state"]
 
-# --- Tipos ---------------------------------------------------------------
+# --- Type checking -------------------------------------------------------
 
 [tool.pyright]
 include = ["core", "app", "api", "tests"]
@@ -71,4 +72,5 @@ pythonVersion = "3.12"
 typeCheckingMode = "basic"
 venvPath = "."
 venv = ".venv"
-extraPaths = ["."]
+# "app" because Streamlit runs app/main.py with app/ on sys.path (`import state`).
+extraPaths = [".", "app"]

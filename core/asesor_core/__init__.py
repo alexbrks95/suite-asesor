@@ -1,3 +1,3 @@
-"""Suite del Asesor: lógica de negocio compartida por la app Streamlit y la API."""
+"""Suite del Asesor: business logic shared by the Streamlit app and the REST API."""
 
 __version__ = "0.1.0"

@@ -1,0 +1,30 @@
+# User-facing text catalogue in English.
+# Must have exactly the same keys and {placeholders} as es.yaml.
+
+disclaimer: "Demonstration tool. It does not constitute financial or tax advice."
+
+language:
+  label: "Language"
+  es: "Español"
+  en: "English"
+
+app:
+  title: "Adviser Suite"
+  intro: "A client case from start to finish: **MiFID II suitability** → **analysis of the current portfolio** → **migration plan** with its tax cost."
+  skeleton_notice: "Initial skeleton. Pages will be completed session by session."
+  version: "Version {version}"
+
+nav:
+  home_section: "Adviser Suite"
+  home: "Home"
+  suitability_section: "Suitability"
+  suitability: "Suitability test"
+  audit: "Audit"
+  portfolio_section: "Portfolio"
+  portfolio: "Portfolio analysis"
+  tax_section: "Taxation"
+  transfer_simulator: "Fund transfer simulator"
+  migration_plan: "Migration plan"
+
+common:
+  under_construction: "Under construction: implemented in sessions {sessions}."

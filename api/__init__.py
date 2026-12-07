@@ -1,1 +1,1 @@
-"""API REST de la Suite del Asesor: adaptador fino sobre `asesor_core`."""
+"""REST API of Suite del Asesor: a thin adapter over `asesor_core`."""

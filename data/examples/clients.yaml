@@ -1,0 +1,113 @@
+# Example clients for Suite del Asesor.
+#
+# ALL DATA IS FICTITIOUS. Any resemblance to real people is coincidental.
+# Each client is identified by a pseudonym (UUID); the label is only for the demo.
+# User-facing text is written in both languages: {es: ..., en: ...}.
+#
+# Each case is designed to showcase different features (`showcases`).
+# They will be extended in later sessions:
+#   - answers to the suitability questionnaire (session 1.1)
+#   - current portfolio with tax lots (session 2.1)
+#
+# Amounts in euros, without decimals.
+
+clients:
+  - id: bc610d8b-48a4-4553-a2cc-75c97e859ed3
+    label:
+      es: "Caso 1 · Conservadora cerca de la jubilación"
+      en: "Case 1 · Conservative investor close to retirement"
+    age: 61
+    employment:
+      es: "Funcionaria, se jubila en unos 4 años"
+      en: "Civil servant, retiring in about 4 years"
+    annual_income: 38000
+    financial_assets: 180000
+    other_savings_income: 1200
+    goal:
+      es: "Preservar el capital y complementar la pensión a partir de la jubilación"
+      en: "Preserve capital and top up her pension after retirement"
+    horizon_years: 5
+    story:
+      es: >-
+        Lleva años con tres fondos que le recomendaron en su banco de siempre: dos mixtos
+        y uno de renta variable global, todos de gestión activa y con comisiones por encima
+        del 1,5 %. Cree que está diversificada, pero los tres fondos tienen casi las mismas
+        posiciones principales y, en conjunto, asumen más riesgo del que su perfil admite.
+      en: >-
+        For years she has held three funds recommended by her long-standing bank: two
+        multi-asset funds and one global equity fund, all actively managed with fees above
+        1.5%. She believes she is diversified, but the three funds share almost the same top
+        holdings and, taken together, carry more risk than her profile allows.
+    showcases:
+      - es: "Cartera cara: coste de las comisiones a 10, 20 y 30 años"
+        en: "Expensive portfolio: fee drag over 10, 20 and 30 years"
+      - es: "Solapamiento alto entre fondos que parecen distintos"
+        en: "High overlap between funds that look different"
+      - es: "Productos que no encajan con un perfil conservador"
+        en: "Products that do not fit a conservative profile"
+
+  - id: 83c77191-5b5f-45c2-8027-4bc04ebac89b
+    label:
+      es: "Caso 2 · Moderado con fondos y un ETF"
+      en: "Case 2 · Moderate investor with funds and an ETF"
+    age: 42
+    employment:
+      es: "Ingeniero por cuenta ajena, ingresos estables"
+      en: "Salaried engineer with a stable income"
+    annual_income: 62000
+    financial_assets: 95000
+    other_savings_income: 3000
+    goal:
+      es: "Hacer crecer el patrimonio a largo plazo para la jubilación"
+      en: "Grow his wealth over the long term for retirement"
+    horizon_years: 20
+    story:
+      es: >-
+        Invierte por su cuenta desde hace ocho años: tiene dos fondos indexados comprados
+        en varias aportaciones y un ETF del MSCI World en un bróker. Quiere reorganizar la
+        cartera hacia una objetivo más sencilla y no sabe qué parte puede mover sin pagar
+        impuestos.
+      en: >-
+        He has been investing on his own for eight years: two index funds bought through
+        several contributions and an MSCI World ETF held at a broker. He wants to reorganise
+        into a simpler target portfolio and does not know how much he can move without
+        paying tax.
+    showcases:
+      - es: "Traspaso sin tributar entre fondos frente a venta del ETF, que no es traspasable"
+        en: "Tax-free fund transfer versus selling the ETF, which cannot be transferred"
+      - es: "Ganancia patrimonial por FIFO con varios lotes"
+        en: "Capital gain under FIFO with several tax lots"
+      - es: "Efecto de las otras rentas del ahorro en los tramos del IRPF"
+        en: "Effect of other savings income on the IRPF tax brackets"
+
+  - id: fa8825eb-d7f3-459b-8b9a-e9aa35aa12bf
+    label:
+      es: "Caso 3 · Mucha tolerancia, poca capacidad"
+      en: "Case 3 · High tolerance, low capacity"
+    age: 29
+    employment:
+      es: "Autónomo con ingresos irregulares"
+      en: "Self-employed with an irregular income"
+    annual_income: 21000
+    financial_assets: 8000
+    other_savings_income: 0
+    goal:
+      es: "Conseguir rentabilidades altas en poco tiempo"
+      en: "Achieve high returns in a short time"
+    horizon_years: 3
+    story:
+      es: >-
+        Dice tolerar mucho riesgo y le atraen los productos complejos, pero no tiene colchón
+        de emergencia, sus ingresos varían mucho de un mes a otro y necesitará el dinero en
+        pocos años. Su capacidad real de soportar pérdidas es baja.
+      en: >-
+        He says he tolerates a lot of risk and is drawn to complex products, but he has no
+        emergency fund, his income varies a lot from month to month and he will need the
+        money within a few years. His real capacity to bear losses is low.
+    showcases:
+      - es: "El perfil final es el mínimo entre la tolerancia declarada y la capacidad de pérdidas"
+        en: "The final profile is the lower of stated risk tolerance and capacity for loss"
+      - es: "Los conocimientos insuficientes bloquean los productos complejos"
+        en: "Insufficient knowledge blocks complex products"
+      - es: "Detección de respuestas incoherentes"
+        en: "Detection of inconsistent answers"

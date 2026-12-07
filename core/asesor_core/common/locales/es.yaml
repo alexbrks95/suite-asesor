@@ -1,0 +1,30 @@
+# Catálogo de textos visibles en español (idioma por defecto).
+# Debe tener exactamente las mismas claves y los mismos {parámetros} que en.yaml.
+
+disclaimer: "Herramienta de demostración. No constituye asesoramiento financiero ni fiscal."
+
+language:
+  label: "Idioma"
+  es: "Español"
+  en: "English"
+
+app:
+  title: "Suite del Asesor"
+  intro: "Un caso de cliente de principio a fin: **idoneidad MiFID II** → **análisis de su cartera actual** → **plan de migración** con su coste fiscal."
+  skeleton_notice: "Esqueleto inicial. Las páginas se irán completando sesión a sesión."
+  version: "Versión {version}"
+
+nav:
+  home_section: "Suite del Asesor"
+  home: "Inicio"
+  suitability_section: "Idoneidad"
+  suitability: "Test de idoneidad"
+  audit: "Auditoría"
+  portfolio_section: "Cartera"
+  portfolio: "Análisis de cartera"
+  tax_section: "Fiscalidad"
+  transfer_simulator: "Simulador de traspasos"
+  migration_plan: "Plan de migración"
+
+common:
+  under_construction: "En construcción: se implementa en las sesiones {sessions}."
