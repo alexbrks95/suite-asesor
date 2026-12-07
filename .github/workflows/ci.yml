@@ -8,10 +8,11 @@ jobs:
   calidad:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Instalar uv
-        uses: astral-sh/setup-uv@v6
+        # setup-uv no publica etiqueta de versión mayor (v10): se fija la versión exacta.
+        uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: true
 
