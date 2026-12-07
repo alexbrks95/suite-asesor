@@ -1,6 +1,6 @@
 # Portfolio analysis module
 
-The second step of a client case: look at what the client already holds before proposing any change. The module shows what the portfolio costs and whether each fund earns its charges, where it is really invested, how much the funds repeat each other, whether it fits the profile from the suitability test, and what an adviser should look at first.
+The second step of a client case: look at what the client already holds before proposing any change. The module shows what the portfolio costs and whether each fund earns its charges, where it is really invested, how it has performed and with what risk, whether its funds really diversify each other, whether it fits the profile from the suitability test, and what an adviser should look at first.
 
 Code: `core/asesor_core/portfolio/`. Configuration: `config/portfolio_v1.yaml` (portfolio rules, alert thresholds, cost assumptions and reference charges by category) and `config/product_fit_v1.yaml` (the product fit rules each fund goes through). Example data: `data/examples/funds.yaml` (13 fictitious funds) and the portfolios of the three example clients in `data/examples/clients.yaml`. Every rule is listed with its source in the [regulatory matrix](regulatory_matrix.md).
 
@@ -19,7 +19,7 @@ The module makes each of these points visible and measurable, with the same trac
 
 1. **Fund data behind an interface** (`data.py`). `FundDataProvider` is a protocol with `get_fund` and `list_funds`. `LocalFundDataProvider` reads the hand-maintained example dataset; a real source (a data vendor's API, a firm's product database) can be plugged in later without touching the rest of the module. A `Fund` is a `Product` (from the suitability module) with portfolio data added: its category (money market, short-term bonds, bonds, mixed, equity, sector equity or alternatives), ongoing charges (TER), net asset value and its date, domicile, CNMV registration and number of unit holders, breakdown by region and sector, top 10 holdings and the index it tracks, if any. Every ISIN is fictitious but valid (`ZZ` prefix, correct check digit).
 2. **Portfolio held as tax lots** (`model.py`). A position is a fund and its purchases (date, units, price per unit). The portfolio stores **units, not weights**: the value of each position is units × net asset value, and the weights are derived from the values, so they always add up to 100 %. The lots are kept because the tax module needs them (FIFO on redemption; acquisition dates and cost carried over on a fund transfer).
-3. **Metrics** (`metrics.py`): value and weights, weighted TER, exposure by region and sector, the overlap between each pair of funds and the holdings repeated across funds.
+3. **Metrics** (`metrics.py`): value and weights, weighted TER, exposure by region and sector, and the holdings repeated across funds.
 4. **Performance, risk and correlation** (`performance.py`): returns by period, volatility, alpha, beta, tracking error, Sharpe ratio and drawdown for each fund and for the portfolio, and the correlation between the funds (see below).
 5. **Costs** (`fees.py`): the cumulative effect of the ongoing charges after 10, 20 and 30 years, against the same portfolio at the typical charges of its funds' categories, and whether each fund has earned its charges against its own benchmark.
 6. **Fit with the client** (`fit.py`): each fund goes through the product fit rules, and the portfolio is then judged as a whole (see below).
@@ -33,7 +33,7 @@ All amounts are `Decimal` and are rounded only when shown. Percentages are on a 
 Returns, volatility, alpha, beta, tracking error and correlation need the past of each fund. The funds are fictitious, so their past is **synthetic**: `scripts/generate_nav_history.py` builds 10 years of month-end values from a small factor model (equity by region, technology and value styles, euro, global and short-term bonds, a cash rate) with fixed means, volatilities and correlations, two market episodes (the crash and recovery of 2020, and the fall of both equities and bonds in 2022) and a fixed seed. The output is versioned in `data/examples/nav_history.csv` and `data/examples/benchmark_history.csv`, and a test checks that the script still writes exactly those files.
 
 - Each fund has a `benchmark`. An index fund follows the index it tracks minus its ongoing charges, with a small tracking error; an actively managed fund has a beta to its benchmark, a gross alpha before charges and a larger tracking error. Benchmarks carry the names of real indices, but their values are illustrative, like the funds' holdings.
-- The model removes the sample mean of the random part of each factor in every 5-year block, so that 5- and 10-year returns come from the stated means and the episodes, not from a lucky draw. The episodes are added afterwards, so the years they happen in really fall. The seed is the first one that passes explicit plausibility checks (each fund's volatility in the band of its SRI; no extreme calendar year of an index, nor 12 months of a fund; equities falling in early 2020 and ending the year up; every equity and bond index falling in 2022; funds tracking the same index moving together; bonds and equities loosely correlated), which are in the script and run as a test.
+- The technology factor is the excess return of technology over the market, correlated with US equities (0.40), because technology is a high-beta part of that market: the technology index moves with the S&P 500 with a correlation of about 0.85, as real ones do. The model removes the sample mean of the random part of each factor in every 5-year block, so that 5- and 10-year returns come from the stated means and the episodes, not from a lucky draw. The episodes are added afterwards, so the years they happen in really fall. The seed is the first one that passes explicit plausibility checks (each fund's volatility in the band of its SRI; no extreme calendar year of an index, nor 12 months of a fund; equities falling in early 2020 and ending the year up; every equity and bond index falling in 2022; funds tracking the same index moving together; bonds and equities loosely correlated; technology and US equities clearly correlated), which are in the script and run as a test.
 - One fund (the global bond index fund) was launched in January 2022: periods it does not cover have no figure, rather than a zero.
 - When loading, the provider checks that every history ends at the fund's `nav` and `nav_date` and that its benchmark covers the same months.
 
@@ -55,15 +55,15 @@ For each fund (against its benchmark), for the portfolio (against its composite 
 
 The default period is 3 years (`analysis.default_months` in the YAML), as in most fund factsheets. **A period the history does not cover has no figure** ("N/D"), never a zero: the global bond index fund, launched in January 2022, has no 5- or 10-year figures.
 
-**Correlation is the main measure of diversification.** Two funds with different names and holdings can still move together; what matters for the client is whether one fund rises when another falls. The module computes the correlation of the monthly returns of every pair of funds over the last 3 years, and the **diversification ratio**: the weighted average volatility of the funds over the volatility of the portfolio. It is 1 when the funds move together and grows as they offset each other (√2 for two equally weighted, uncorrelated funds with the same volatility).
+**Correlation is the main measure of diversification.** Two funds with different names and holdings can still move together; what matters for the client is whether one fund rises when another falls. The module computes the correlation of the monthly returns of every pair of funds over the last 3 years, and how much that lowers the portfolio's risk. The weighted average of the funds' volatilities is what the portfolio's volatility would be if every fund moved exactly with the others; the portfolio's real volatility is lower when they do not. The page and the report show both figures and the **risk reduction**, 1 − real volatility / weighted average (case 2: 15.0 % against 13.4 %, a reduction of 10 %; case 3: 21.0 % against 20.2 %, only 4 %). Their quotient is the usual **diversification ratio** (1 when the funds move together; √2 for two equally weighted, uncorrelated funds with the same volatility, a reduction of 29 %), which is left to the method notes because a percentage of risk removed is easier to read.
 
-## Exposure, overlap and repeated holdings
+## Exposure and repeated holdings
 
 **Exposure** is computed "look-through": the weight of each fund multiplied by its declared breakdown, summed over the funds. Sectors follow GICS, plus "government debt" and "cash"; corporate bonds count in the sector of their issuer.
 
-**Overlap** between two funds is the sum, over the holdings that appear in the top 10 of both, of the smaller of the two weights. It is a **lower bound**: only the top 10 holdings of each fund are known, so the true overlap can only be higher. The interface and the report say so. Two funds that track the same index (`tracked_index`) are flagged separately, because their overlap is close to total even if the top 10 shows less.
+**Repeated holdings** point to specific securities held through several funds: for each security in the top 10 of two funds or more, its weight in the whole portfolio, added up across those funds. It is a **lower bound**: only the top 10 holdings of each fund are known. The interface and the report say so. Two funds that track the same index (`tracked_index`) are flagged separately (ALR-IDX), because they share almost everything even if the top 10 shows less.
 
-**Repeated holdings** point to specific securities held through several funds: for each security in the top 10 of two funds or more, its weight in the whole portfolio, added up across those funds (again a lower bound). Overlap and repeated holdings say *which* securities are held twice; correlation says whether the funds really diversify each other.
+Repeated holdings say *which* securities are held twice; correlation says whether the funds really diversify each other. An earlier version measured the **overlap** of each pair of funds (the sum of the smaller weight of the holdings both have in their top 10). It was dropped because it understated the problem: the MSCI World index fund and the MSCI World ETF of case 2 overlapped by about 27 %, while their returns have a correlation of 1.00.
 
 ## Fit with the client's profile
 
@@ -153,7 +153,17 @@ For each pair of funds there is at most one alert: ALR-IDX replaces ALR-CORR, si
 
 The **Portfolio** page loads the active client's portfolio. The adviser can edit it in a table (fund, purchase date, units and price per unit), add or remove purchases, and apply the changes; the analysis is computed again. With an example client, the original portfolio can be restored. The portfolio is saved in the case file (JSON) together with the answers, and is checked against the fund data when the case is imported.
 
-The page shows the summary (value, TER, indicative risk, number of funds), the positions, the exposure by region and sector, the overlap as a heatmap and a table, the cumulative effect of costs as a chart and a table, the fit with the profile, and the alerts. The **PDF report** contains the same, plus the lots and some notes on the method, in the language chosen in the app.
+The page shows, in this order:
+
+1. **Summary and positions**: value, TER, indicative risk and number of funds; each position with its value, weight, TER and SRI.
+2. **Performance**: a table with the return of each fund, of the portfolio and of its composite benchmark (year to date, and annualised over 1, 3, 5 and 10 years), and a chart of their growth from a base of 100 since the first date they all share. A note says that the portfolio's series is a simulation with current weights and that every series is synthetic.
+3. **Risk against the benchmark**: volatility, maximum drawdown, Sharpe ratio, alpha, beta, tracking error and information ratio of each fund and of the portfolio, with a selector for 1, 3 or 5 years (3 by default).
+4. **Exposure** by region and sector.
+5. **Correlation and diversification**: the correlation heatmap of the funds (blue when they offset each other, red when they move together), the volatility the portfolio would have if its funds moved together against its real one and the risk reduction this gives, and the table of holdings repeated across funds.
+6. **Costs**: the cumulative effect of the charges as a chart and a table, then the table of whether each fund earns its charges (category, TER and typical TER, net alpha and its period, return against the benchmark over 3 and 5 years, information ratio and verdict) with a one-line summary.
+7. **Fit with the profile** and **alerts**.
+
+The **PDF report** contains the same in the language chosen in the app, plus the lots and some notes on the method. Charts become tables and bars drawn with fpdf2, with no images: the returns table instead of the growth chart, the risk table for the default period, and the pairs of funds from the most to the least correlated instead of the heatmap.
 
 The page describes the current portfolio. It never recommends a product: the target portfolio of the migration plan (module 3) is always an illustrative example.
 
@@ -161,7 +171,7 @@ The page describes the current portfolio. It never recommends a product: the tar
 
 - Price histories are synthetic (see above), so performance and risk figures illustrate the method, not any real fund.
 - The fund data is a small, hand-maintained, fictitious dataset. Holdings are real companies and bonds with illustrative weights, not the composition of any real index or fund.
-- Overlap uses only the top 10 holdings (a lower bound).
+- Repeated holdings use only the top 10 holdings of each fund (a lower bound).
 - The indicative risk class is an approximation from historical volatility, without credit risk; it is not the SRI of the portfolio (see above).
 - The cost projection uses fixed assumptions and counts only ongoing charges; it ignores taxes, entry and exit fees and transaction costs.
 - Whether a fund earns its charges is judged on its past (synthetic) results against its benchmark; reference charges by category are a demo policy.
