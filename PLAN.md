@@ -203,6 +203,56 @@ apps-financieras/
 
 **⏸ PARADA 2.3**: flujo: test de idoneidad → página Cartera con el mismo cliente → el encaje usa su perfil sin exportar nada. Commit: `feat(app): página de análisis de cartera e informe PDF` + `docs(analizador): documentación del módulo`.
 
+### Sesión 2.4 — Series históricas sintéticas
+Las rentabilidades, la volatilidad, alpha, beta, el tracking error y la correlación necesitan series de valor liquidativo. Los fondos son ficticios, así que las series también: **sintéticas, reproducibles y coherentes con cada fondo**.
+
+**Tareas**
+- Campo `benchmark` en cada fondo de `funds.yaml`: el índice de referencia con el que se compara (en los indexados, el mismo que `tracked_index`). Los índices son series sintéticas con nombre de índice real, igual que las posiciones.
+- `scripts/generate_nav_history.py` con semilla fija: **10 años de datos mensuales** a partir de un modelo de factores (renta variable por región, renta fija, liquidez) más un ruido propio de cada fondo. Reglas:
+  - un indexado sigue a su índice menos su TER, con un error de seguimiento pequeño;
+  - un fondo activo, a su índice con un tracking error mayor;
+  - la volatilidad anualizada de cada fondo cae en el tramo de su SRI;
+  - el último valor coincide con el `nav` y la `nav_date` del fondo.
+- Al menos un fondo con historia más corta (lanzado hace menos de 5 años), para que los periodos sin datos salgan como "N/D" y no como cero.
+- Los ficheros generados se versionan en `data/examples/` (valores liquidativos de los fondos, índices y tipo sin riesgo mensual). El script los regenera iguales.
+- `FundDataProvider` añade `get_nav_history(isin)`, `get_benchmark_history(benchmark)` y `get_risk_free_history()`, con validación al cargar: fechas de fin de mes consecutivas, valores positivos y último valor igual al `nav`.
+- **Serie de la cartera**: simulación con los **pesos actuales** reequilibrados cada mes. No es la rentabilidad que ha obtenido el cliente (para eso harían falta las fechas de sus compras y sus flujos: rentabilidad ponderada por dinero). Se dice así en la interfaz y en `docs/portfolio.md`. El **índice compuesto** de la cartera se calcula igual, con los índices de sus fondos ponderados por su peso.
+- Tests: reproducibilidad del script, coherencia volatilidad–SRI, correlación ≈ 1 entre los dos fondos que replican el MSCI World y baja entre la renta fija y la renta variable, y la serie de la cartera cuadrada a mano en un caso de 2 fondos.
+
+**⏸ PARADA 2.4**: revisar que las series son verosímiles (un gráfico rápido de cada fondo frente a su índice). Commit: `feat(portfolio): synthetic NAV and benchmark history`.
+
+### Sesión 2.5 — Rentabilidad, riesgo y correlación
+**Tareas**
+- `portfolio/performance.py`, con datos mensuales:
+  - **Rentabilidad** en lo que va de año y a 1, 3, 5 y 10 años (acumulada y anualizada a partir de 1 año), más la de cada año natural.
+  - **Volatilidad** anualizada (desviación típica mensual × √12) a 1, 3 y 5 años.
+  - **Alpha** (de Jensen, anualizada, con el tipo sin riesgo), **beta**, **tracking error** anualizado y ratio de información; también el ratio de Sharpe y la caída máxima.
+  - Cada fondo frente a su índice y la cartera frente a su índice compuesto. Por defecto, a 3 años (36 meses, lo habitual en las fichas de los fondos).
+  - Un periodo sin datos suficientes da "N/D", nunca un número.
+- **Correlación** entre cada par de fondos (rentabilidades mensuales, a 3 años por defecto) como **medida principal de la diversificación**, junto con el **ratio de diversificación** (volatilidad media ponderada de los fondos ÷ volatilidad de la cartera).
+- **Solapamiento redefinido como posiciones repetidas**: qué empresas o bonos aparecen en las 10 primeras de varios fondos, en qué fondos y con qué peso conjunto en la cartera.
+- **Riesgo orientativo con volatilidad**: la clase de riesgo de mercado que corresponde a la volatilidad de la cartera (tramos de volatilidad del SRI de PRIIPs en el YAML, `# TODO-VERIFY` del Reglamento Delegado 2017/653, anexo II; sin riesgo de crédito). Sustituye al SRI medio ponderado, y PF-RISK pasa a usarla.
+- Alertas en `portfolio_v1.yaml`:
+  - **ALR-CORR**: dos fondos con correlación ≥ 0,90 a 3 años. Por cada par de fondos sale una sola alerta: ALR-IDX tiene prioridad sobre ALR-CORR.
+  - **ALR-HLD**: una misma posición pesa ≥ 5 % de la cartera sumando varios fondos. Sustituye a ALR-OVL, que medía pares de fondos.
+  - Umbrales configurables, con su fuente ("Internal policy (demo)") y en la matriz normativa.
+- Tests: cálculos cuadrados a mano con series pequeñas; propiedades con hypothesis (beta de un fondo frente a sí mismo = 1 y TE = 0; la correlación está entre −1 y 1 y la matriz es simétrica; la volatilidad de la cartera nunca supera la media ponderada de las volatilidades).
+
+**⏸ PARADA 2.5**: revisar las métricas del caso 2 (los dos fondos del MSCI World) y del caso 1 (los mixtos que se parecen). Commit: `feat(portfolio): performance, risk, correlation and volatility-based risk class`.
+
+### Sesión 2.6 — Página Cartera e informe con rentabilidad y riesgo
+**Tareas**
+- En la página Cartera:
+  - tabla de rentabilidades por periodo (fondos, cartera e índice compuesto) y gráfico de evolución en base 100;
+  - tabla de volatilidad, alpha, beta, TE, Sharpe y caída máxima, con selector de periodo (1, 3 o 5 años);
+  - **mapa de calor de la correlación** como gráfico principal de diversificación;
+  - tabla de posiciones repetidas en lugar del mapa de calor del solapamiento;
+  - nota visible de que la serie de la cartera es una simulación con los pesos actuales y de que los datos son sintéticos.
+- El informe PDF incluye lo mismo (tablas y barras, sin imágenes de los gráficos).
+- `docs/portfolio.md`, la matriz normativa y `PROGRESS.md`.
+
+**⏸ PARADA 2.6**: con los tres casos, comprobar que la correlación explica mejor que el solapamiento la falsa diversificación del caso 2. Commit: `feat(app): performance, risk and correlation in the portfolio page and report` + `docs(portfolio): performance and risk metrics`.
+
 ---
 
 ## MÓDULO 3 — Fiscalidad y plan de migración
@@ -315,6 +365,7 @@ apps-financieras/
 | 0.1–0.2 | Esqueleto, CI, casos ficticios y base documental |
 | 1.1–1.5 | Idoneidad: perfil, coherencia, mercado objetivo, auditoría, páginas y PDF |
 | 2.1–2.3 | Cartera: datos, métricas, comisiones, encaje, alertas, página y PDF |
+| 2.4–2.6 | Cartera: series sintéticas, rentabilidad y riesgo por periodos, alpha, beta, TE, correlación, página y PDF |
 | 3.1–3.4 | Fiscalidad: IRPF, FIFO, simulador, plan de migración, páginas y PDF |
 | 4.1–4.2 | API REST: endpoints, errores, informes PDF y test de contrato |
 | F.1–F.2 | Caso completo, README, despliegue y demo |
