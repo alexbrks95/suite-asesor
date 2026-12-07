@@ -270,17 +270,38 @@ def correlation_matrix(histories: Mapping[str, PriceHistory], months: int) -> Co
     )
 
 
-def diversification_ratio(
+class Diversification(_Frozen):
+    """How much the funds offset each other, over the portfolio's last `months` months.
+
+    `weighted_volatility` is the weighted average of the funds' annualised volatilities: the
+    portfolio's volatility if every fund moved exactly with the others. `portfolio_volatility`
+    is the real one, lower when they do not.
+    """
+
+    months: int
+    weighted_volatility: float
+    portfolio_volatility: float
+
+    @property
+    def ratio(self) -> float:
+        """Diversification ratio: 1 if the funds move together, higher the more they offset
+        each other."""
+        return self.weighted_volatility / self.portfolio_volatility
+
+    @property
+    def risk_reduction(self) -> float:
+        """Share of the weighted average volatility that diversification removes (1 - 1/ratio)."""
+        return 1 - self.portfolio_volatility / self.weighted_volatility
+
+
+def diversification(
     weights: Mapping[str, Decimal],
     histories: Mapping[str, PriceHistory],
     portfolio: PriceHistory,
     months: int,
-) -> float | None:
-    """Weighted average volatility of the funds over the portfolio's volatility.
-
-    1 means no diversification (the funds move together); the higher, the more the funds
-    offset each other. All volatilities are over the portfolio's last `months` months.
-    """
+) -> Diversification | None:
+    """Both volatilities over the portfolio's last `months` months (`None` without the
+    history of every fund, or if the portfolio does not move at all)."""
     portfolio_returns = monthly_returns(portfolio, months)
     if portfolio_returns is None or _std(portfolio_returns) <= ZERO:
         return None
@@ -291,7 +312,12 @@ def diversification_ratio(
         if returns is None:
             return None
         average += float(weight) / total * _std(returns)
-    return average / _std(portfolio_returns)
+    annual = math.sqrt(MONTHS_PER_YEAR)
+    return Diversification(
+        months=months,
+        weighted_volatility=average * annual,
+        portfolio_volatility=_std(portfolio_returns) * annual,
+    )
 
 
 # --- The whole analysis ---------------------------------------------------------------------
@@ -306,7 +332,7 @@ class PerformanceAnalysis(_Frozen):
     portfolio_history: PriceHistory
     benchmark_history: PriceHistory
     correlations: CorrelationMatrix
-    diversification_ratio: float | None
+    diversification: Diversification | None
 
 
 def analyse_performance(
@@ -335,5 +361,5 @@ def analyse_performance(
         portfolio_history=portfolio,
         benchmark_history=composite,
         correlations=correlation_matrix(navs, default_months),
-        diversification_ratio=diversification_ratio(weights, navs, portfolio, default_months),
+        diversification=diversification(weights, navs, portfolio, default_months),
     )

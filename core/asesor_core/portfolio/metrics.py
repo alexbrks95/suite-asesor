@@ -1,5 +1,4 @@
-"""Base portfolio metrics: value, weights, ongoing charges, exposure, overlap and repeated
-holdings.
+"""Base portfolio metrics: value, weights, ongoing charges, exposure and repeated holdings.
 
 Every figure is a percentage (0-100) or an amount in euros, as an unrounded `Decimal`:
 rounding happens only when a result is shown.
@@ -8,21 +7,18 @@ Weights are passed as `{isin: weight_pct}`. They come either from a `Portfolio` 
 units (`portfolio_weights`) or straight from the user, e.g. a target portfolio; both go
 through `validate_weights`.
 
-**Overlap is a lower bound.** Only each fund's top 10 holdings are known, so the overlap
-between two funds is the sum, over the holdings they share in those lists, of the smaller
-of the two weights. Positions outside the top 10 may overlap too, so the true overlap can
-only be higher: two funds tracking the same index overlap almost 100%, but their top 10
-show only the weight of those ten names. The same goes for **repeated holdings**: the
-weight of a security that several funds hold, counted only where it is in their top 10.
+**Repeated holdings are a lower bound.** Only each fund's top 10 holdings are known, so
+the weight of a security that several funds hold is counted only where it is in their top
+10. Positions outside the top 10 may be repeated too: two funds tracking the same index
+share almost everything, but their top 10 show only those ten names.
 
-Overlap and repeated holdings point to specific securities held twice. Whether the funds
+Repeated holdings point to specific securities held twice. Whether the funds
 really diversify each other is measured by the correlation of their returns
 (`performance.py`).
 """
 
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Mapping
 from decimal import Decimal
-from itertools import combinations
 
 from pydantic import BaseModel, ConfigDict
 
@@ -102,36 +98,6 @@ def exposure_by_sector(
 ) -> dict[Sector, Decimal]:
     """Look-through exposure of the portfolio to each sector, in %, largest first."""
     return _exposure(weights, provider, lambda fund: fund.sectors)
-
-
-class FundOverlap(BaseModel):
-    """Overlap between two funds' top 10 holdings (a lower bound of the true overlap)."""
-
-    model_config = ConfigDict(frozen=True, extra="forbid")
-
-    isin_a: str
-    isin_b: str
-    overlap_pct: Decimal
-    common_holdings: tuple[str, ...]
-
-
-def fund_overlap(fund_a: Fund, fund_b: Fund) -> FundOverlap:
-    """Sum of the smaller weight of every holding both funds have in their top 10."""
-    weights_b = {holding.name: holding.weight_pct for holding in fund_b.top_holdings}
-    common = [h for h in fund_a.top_holdings if h.name in weights_b]
-    return FundOverlap(
-        isin_a=fund_a.isin,
-        isin_b=fund_b.isin,
-        overlap_pct=sum((min(h.weight_pct, weights_b[h.name]) for h in common), Decimal(0)),
-        common_holdings=tuple(h.name for h in common),
-    )
-
-
-def pairwise_overlaps(isins: Iterable[str], provider: FundDataProvider) -> tuple[FundOverlap, ...]:
-    """Overlap of every pair of funds, highest first."""
-    funds = [provider.get_fund(isin) for isin in dict.fromkeys(isins)]
-    overlaps = (fund_overlap(a, b) for a, b in combinations(funds, 2))
-    return tuple(sorted(overlaps, key=lambda overlap: overlap.overlap_pct, reverse=True))
 
 
 class RepeatedHolding(BaseModel):

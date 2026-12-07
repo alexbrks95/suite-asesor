@@ -5,7 +5,7 @@ from collections.abc import Sequence
 import plotly.graph_objects as go
 
 from asesor_core.portfolio.fees import FeeProjection
-from asesor_core.portfolio.metrics import FundOverlap
+from asesor_core.portfolio.history import PriceHistory
 
 ACCENT = "#3b7dd8"  # readable on light and dark themes
 REFERENCE = "#8fa8c8"
@@ -40,41 +40,71 @@ def donut(
     return figure
 
 
-def overlap_heatmap(
-    overlaps: Sequence[FundOverlap],
-    names: dict[str, str],
-    title: str,
+def correlation_heatmap(
+    labels: Sequence[str],
+    values: Sequence[Sequence[float | None]],
     separators: str,
-    percent_suffix: str,
 ) -> go.Figure:
-    """Symmetric matrix of pairwise overlaps (%), with the diagonal left blank."""
-    isins = list(names)
-    value = {(o.isin_a, o.isin_b): float(o.overlap_pct) for o in overlaps}
-    value |= {(b, a): v for (a, b), v in value.items()}
-    matrix = [[value.get((row, col)) for col in isins] for row in isins]
-    labels = [names[isin] for isin in isins]
+    """Symmetric correlation matrix, from -1 (blue, the funds offset each other) to 1 (red,
+    they move together)."""
     decimal_mark = separators[0]
     text = [
-        ["" if v is None else f"{v:.1f}".replace(".", decimal_mark) + percent_suffix for v in row]
-        for row in matrix
+        ["" if v is None else f"{v:.2f}".replace(".", decimal_mark) for v in row] for row in values
     ]
+    # Full names on the rows, numbers on the columns: long names on both axes squash the cells.
+    numbers = [str(i) for i in range(1, len(labels) + 1)]
+    names = [[(row, column) for column in labels] for row in labels]
     figure = go.Figure(
         go.Heatmap(
-            z=matrix,
-            x=labels,
-            y=labels,
-            colorscale="Blues",
-            zmin=0,
+            z=[list(row) for row in values],
+            x=numbers,
+            y=[f"{number} · {label}" for number, label in zip(numbers, labels, strict=True)],
+            colorscale="RdBu_r",
+            zmin=-1,
+            zmax=1,
             text=text,
             texttemplate="%{text}",
-            hovertemplate=f"%{{y}} · %{{x}}: %{{z:.1f}}{percent_suffix}<extra></extra>",
+            customdata=names,
+            hovertemplate="%{customdata[0]}<br>%{customdata[1]}: %{text}<extra></extra>",
             showscale=False,
+            xgap=2,
+            ygap=2,
         )
     )
-    figure.update_layout(
-        title=title, margin=MARGINS, height=120 + 70 * len(isins), separators=separators
-    )
+    figure.update_layout(margin=MARGINS, height=80 + 60 * len(labels), separators=separators)
+    figure.update_xaxes(side="top")
     figure.update_yaxes(autorange="reversed")
+    return figure
+
+
+def evolution_lines(
+    series: Sequence[tuple[str, PriceHistory, bool]],
+    y_title: str,
+    separators: str,
+) -> go.Figure:
+    """Each history rebased to 100 at the first date they all share; (label, history,
+    highlighted) per line, the highlighted ones (portfolio and benchmark) drawn thicker."""
+    start = max(history.start for _, history, _ in series)
+    figure = go.Figure()
+    for label, history, highlighted in series:
+        part = history.since(start)
+        base = part.values[0]
+        figure.add_scatter(
+            x=list(part.dates),
+            y=[100 * value / base for value in part.values],
+            name=label,
+            line={"width": 3} if highlighted else {"width": 1.2},
+            opacity=1 if highlighted else 0.7,
+        )
+    figure.update_layout(
+        margin=MARGINS,
+        height=420,
+        separators=separators,
+        yaxis_title=y_title,
+        hovermode="x unified",
+        legend={"orientation": "h", "y": -0.15},
+    )
+    figure.update_yaxes(tickformat=",.0f")
     return figure
 
 

@@ -84,6 +84,8 @@ def format_number(
     Rounding happens only here, when a figure is shown, never in intermediate steps.
     """
     rounded = Decimal(value).quantize(Decimal(1).scaleb(-decimals), rounding=ROUND_HALF_UP)
+    if rounded.is_zero():
+        rounded = abs(rounded)  # "0,0", not "-0,0", for a small negative value
     text = f"{rounded:,.{decimals}f}"
     if lang is Language.ES:
         text = text.translate(str.maketrans(",.", ".,"))

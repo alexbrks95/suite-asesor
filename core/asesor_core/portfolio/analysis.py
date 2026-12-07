@@ -1,7 +1,7 @@
 """The whole analysis of a portfolio in one result, shared by the app, the PDF and the API.
 
 `analyse_portfolio` runs every metric once: value and weights, ongoing charges, their
-cumulative effect over time and whether each fund earns them, exposure, overlap and repeated
+cumulative effect over time and whether each fund earns them, exposure, repeated
 holdings, performance, risk and correlation, the indicative risk class and alerts. The fit
 with the client is separate (`fit.assess_portfolio_fit`) because it needs a suitability
 assessment.
@@ -22,11 +22,9 @@ from asesor_core.portfolio.fees import (
 )
 from asesor_core.portfolio.fit import IndicativeRisk, indicative_risk
 from asesor_core.portfolio.metrics import (
-    FundOverlap,
     RepeatedHolding,
     exposure_by_region,
     exposure_by_sector,
-    pairwise_overlaps,
     portfolio_weights,
     position_values,
     repeated_holdings,
@@ -48,7 +46,6 @@ class PortfolioAnalysis(BaseModel):
     costs: tuple[CostJustification, ...]  # by weight, largest first
     regions: dict[Region, Decimal]
     sectors: dict[Sector, Decimal]
-    overlaps: tuple[FundOverlap, ...]
     repeated_holdings: tuple[RepeatedHolding, ...]
     performance: PerformanceAnalysis
     risk: IndicativeRisk
@@ -76,7 +73,6 @@ def analyse_portfolio(
         ),
         regions=exposure_by_region(weights, provider),
         sectors=exposure_by_sector(weights, provider),
-        overlaps=pairwise_overlaps(weights, provider),
         repeated_holdings=repeated_holdings(weights, provider),
         performance=analyse_performance(weights, provider, rules.analysis.default_months),
         risk=indicative_risk(weights, provider, rules.risk_class),

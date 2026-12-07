@@ -2,7 +2,6 @@
 
 from datetime import date
 from decimal import Decimal
-from itertools import combinations
 from typing import Any
 
 import pytest
@@ -16,11 +15,10 @@ from asesor_core.portfolio.metrics import (
     WeightsError,
     exposure_by_region,
     exposure_by_sector,
-    fund_overlap,
-    pairwise_overlaps,
     portfolio_value,
     portfolio_weights,
     position_values,
+    repeated_holdings,
     validate_weights,
     weighted_ter,
 )
@@ -137,33 +135,14 @@ def test_one_fund_portfolio_is_the_fund() -> None:
     assert weighted_ter(weights, PROVIDER) == FUND_A.ter_pct
     assert exposure_by_region(weights, PROVIDER) == FUND_A.regions
     assert exposure_by_sector(weights, PROVIDER) == FUND_A.sectors
-    assert pairwise_overlaps(ONE_FUND.isins, PROVIDER) == ()
-
-
-def test_overlap_takes_the_smaller_weight_of_shared_holdings() -> None:
-    overlap = fund_overlap(FUND_A, FUND_B)
-
-    # X: min(10, 4) + Y: min(5, 8); Z and W are not shared.
-    assert overlap.overlap_pct == 9
-    assert overlap.common_holdings == ("X", "Y")
-
-
-def test_pairwise_overlaps_highest_first() -> None:
-    overlaps = pairwise_overlaps(THREE_FUNDS.isins, PROVIDER)
-
-    assert [(o.isin_a, o.isin_b, o.overlap_pct) for o in overlaps] == [
-        (FUND_A.isin, FUND_B.isin, 9),
-        (FUND_A.isin, FUND_C.isin, 0),
-        (FUND_B.isin, FUND_C.isin, 0),
-    ]
+    assert repeated_holdings(weights, PROVIDER) == ()
 
 
 def test_case_1_funds_share_most_of_their_top_holdings() -> None:
     provider = LocalFundDataProvider()
-    overlap = fund_overlap(provider.get_fund("ZZFND0000013"), provider.get_fund("ZZFND0000039"))
+    weights = {"ZZFND0000013": Decimal(50), "ZZFND0000039": Decimal(50)}
 
-    assert overlap.overlap_pct == Decimal("19.1")
-    assert len(overlap.common_holdings) == 8
+    assert len(repeated_holdings(weights, provider)) == 8
 
 
 @pytest.mark.parametrize(
@@ -225,12 +204,3 @@ def test_property_look_through_exposure_adds_up_to_100(units: dict[str, int]) ->
     assert (
         min(ters) - Decimal("1e-20") <= weighted_ter(weights, REAL) <= max(ters) + Decimal("1e-20")
     )
-
-
-@pytest.mark.parametrize("isin_a, isin_b", list(combinations(REAL_ISINS, 2)))
-def test_overlap_is_symmetric_and_bounded(isin_a: str, isin_b: str) -> None:
-    a, b = REAL.get_fund(isin_a), REAL.get_fund(isin_b)
-    known = min(sum(h.weight_pct for h in f.top_holdings) for f in (a, b))
-
-    assert fund_overlap(a, b).overlap_pct == fund_overlap(b, a).overlap_pct
-    assert 0 <= fund_overlap(a, b).overlap_pct <= known

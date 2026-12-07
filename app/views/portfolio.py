@@ -9,7 +9,13 @@ import streamlit as st
 import charts
 import loaders
 import state
-from asesor_core.common.i18n import Language, format_amount, format_date, format_percent
+from asesor_core.common.i18n import (
+    Language,
+    format_amount,
+    format_date,
+    format_percent,
+    format_years,
+)
 from asesor_core.portfolio.analysis import PortfolioAnalysis, analyse_portfolio
 from asesor_core.portfolio.fit import (
     PortfolioCheck,
@@ -19,16 +25,26 @@ from asesor_core.portfolio.fit import (
     risk_check,
 )
 from asesor_core.portfolio.model import LotRow, LotRowError, Portfolio, portfolio_from_rows
+from asesor_core.portfolio.performance import RISK_MONTHS
 from asesor_core.portfolio.presentation import (
+    RISK_COLUMNS,
+    correlation_help,
+    cost_rows,
+    cost_summary,
+    diversification_text,
     fee_rows,
     fees_help,
     fit_shares_text,
     fund_fit_rows,
+    fund_name,
     indicative_risk_text,
-    overlap_rows,
+    performance_help,
     portfolio_outcome_text,
     position_rows,
+    repeated_holding_rows,
+    return_rows,
     risk_basis_text,
+    risk_rows,
     rule_items,
 )
 from asesor_core.portfolio.report import portfolio_report
@@ -51,6 +67,19 @@ OUTCOME_ICONS = {
 TABLE_ROW_PX = 35  # row height of st.dataframe
 FUND_SEPARATOR = " · "
 EDITOR_COLUMNS = ("fund", "date", "units", "price")
+RETURN_COLUMNS = ("series", "ytd", "y1", "y3", "y5", "y10")
+COST_COLUMNS = (
+    "fund",
+    "category",
+    "ter",
+    "typical_ter",
+    "net_alpha",
+    "window",
+    "vs_index_3y",
+    "vs_index_5y",
+    "information_ratio",
+    "covers_cost",
+)
 
 lang = state.get_language()
 provider = loaders.fund_provider()
@@ -210,22 +239,66 @@ def show_exposure(analysis: PortfolioAnalysis) -> None:
         )
 
 
-def show_overlap(analysis: PortfolioAnalysis) -> None:
-    st.subheader(t("portfolio.page.overlap_title"))
-    st.caption(t("portfolio.page.overlap_help"))
-    if not analysis.overlaps:
-        st.info(t("portfolio.page.overlap_single"))
-        return
-    names = {isin: provider.get_fund(isin).name.get(lang) for isin in analysis.weights}
+def show_performance(analysis: PortfolioAnalysis) -> None:
+    st.subheader(t("portfolio.page.performance_title"))
+    st.caption(performance_help(analysis, lang))
+    table([column(c) for c in RETURN_COLUMNS], return_rows(analysis, provider, lang))
+    st.info(t("portfolio.page.simulation_note"), icon="ℹ️")
+    performance = analysis.performance
+    series = [
+        (fund_name(isin, provider, lang), provider.get_nav_history(isin), False)
+        for isin in analysis.weights
+    ]
+    series += [
+        (t("portfolio.page.portfolio_row"), performance.portfolio_history, True),
+        (t("portfolio.page.composite_row"), performance.benchmark_history, True),
+    ]
+    st.markdown(f"**{t('portfolio.page.evolution_chart')}**")
     st.plotly_chart(
-        charts.overlap_heatmap(analysis.overlaps, names, "", SEPARATORS, PERCENT),
+        charts.evolution_lines(series, t("portfolio.page.evolution_value"), SEPARATORS),
         width="stretch",
         config={"displayModeBar": False},
     )
-    table(
-        [column(c) for c in ("fund_a", "fund_b", "overlap", "common")],
-        overlap_rows(analysis, provider, lang),
+
+
+def show_risk(analysis: PortfolioAnalysis) -> None:
+    st.subheader(t("portfolio.page.risk_title"))
+    st.caption(t("portfolio.page.risk_help"))
+    months = st.segmented_control(
+        t("portfolio.page.risk_period"),
+        options=list(RISK_MONTHS),
+        default=analysis.performance.default_months,
+        format_func=lambda months: format_years(months // 12, lang),
+        key="risk_period",
     )
+    months = months or analysis.performance.default_months
+    table(
+        [column("series"), *(column(c) for c in RISK_COLUMNS)],
+        risk_rows(analysis, provider, lang, months),
+    )
+
+
+def show_diversification(analysis: PortfolioAnalysis) -> None:
+    st.subheader(t("portfolio.page.correlation_title"))
+    correlations = analysis.performance.correlations
+    if len(correlations.isins) < 2:
+        st.info(t("portfolio.page.correlation_single"))
+    else:
+        st.caption(correlation_help(analysis, lang))
+        labels = [fund_name(isin, provider, lang) for isin in correlations.isins]
+        st.plotly_chart(
+            charts.correlation_heatmap(labels, correlations.values, SEPARATORS),
+            width="stretch",
+            config={"displayModeBar": False},
+        )
+        st.markdown(diversification_text(analysis, lang))
+    st.markdown(f"**{t('portfolio.page.repeated_title')}**")
+    st.caption(t("portfolio.page.repeated_help"))
+    rows = repeated_holding_rows(analysis, provider, lang)
+    if rows:
+        table([column(c) for c in ("holding", "holding_funds", "portfolio_share")], rows)
+    else:
+        st.info(t("portfolio.page.repeated_none"))
 
 
 def show_fees(analysis: PortfolioAnalysis) -> None:
@@ -255,6 +328,10 @@ def show_fees(analysis: PortfolioAnalysis) -> None:
     )
     if analysis.fees.cheaper_than_reference:
         st.caption(t("portfolio.page.fees_cheaper"))
+    st.markdown(f"**{t('portfolio.page.costs_title')}**")
+    st.caption(t("portfolio.page.costs_help"))
+    table([column(c) for c in COST_COLUMNS], cost_rows(analysis, provider, lang))
+    st.markdown(cost_summary(analysis, lang))
 
 
 # --- Fit ------------------------------------------------------------------------------------
@@ -385,8 +462,11 @@ if portfolio is None:
 analysis = analyse_portfolio(portfolio, provider, rules)
 show_summary(analysis)
 st.divider()
+show_performance(analysis)
+show_risk(analysis)
+st.divider()
 show_exposure(analysis)
-show_overlap(analysis)
+show_diversification(analysis)
 st.divider()
 show_fees(analysis)
 st.divider()

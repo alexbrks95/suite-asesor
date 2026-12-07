@@ -1,30 +1,47 @@
 """Portfolio analysis report in PDF.
 
 The same results the app shows, in the chosen language: summary, positions and lots,
-exposure, overlap, the cost of ongoing charges, the fit with the client and the alerts. It
-adds no logic of its own.
+performance and risk, exposure, correlation and repeated holdings, costs and whether each fund
+earns them, the fit with the client and the alerts. Charts become tables and bars (no images).
+It adds no logic of its own.
 """
 
 from datetime import UTC, datetime
 from uuid import UUID
 
-from asesor_core.common.i18n import Language, format_amount, format_date, format_percent, translate
+from asesor_core.common.i18n import (
+    Language,
+    format_amount,
+    format_date,
+    format_percent,
+    format_years,
+    translate,
+)
 from asesor_core.common.pdf import ReportPDF, format_datetime
 from asesor_core.portfolio.analysis import PortfolioAnalysis
 from asesor_core.portfolio.data import FundDataProvider
 from asesor_core.portfolio.fit import PortfolioCheck, PortfolioFit
 from asesor_core.portfolio.model import Portfolio
 from asesor_core.portfolio.presentation import (
+    RISK_COLUMNS,
+    correlation_help,
+    correlation_rows,
+    cost_rows,
+    cost_summary,
+    diversification_text,
     fee_rows,
     fees_help,
     fit_shares_text,
     fund_fit_rows,
     indicative_risk_text,
     lot_rows,
-    overlap_rows,
+    performance_help,
     portfolio_outcome_text,
     position_rows,
+    repeated_holding_rows,
+    return_rows,
     risk_basis_text,
+    risk_rows,
     rule_items,
 )
 from asesor_core.portfolio.rules import PortfolioRules
@@ -94,6 +111,26 @@ def portfolio_report(
         col_widths=(74, 32, 32, 36),
     )
 
+    # --- Performance and risk ---------------------------------------------------------------
+    pdf.heading(tr("portfolio.page.performance_title"), keep=70)
+    pdf.paragraph(performance_help(analysis, lang), muted=True)
+    pdf.data_table(
+        [column(c) for c in ("series", "ytd", "y1", "y3", "y5", "y10")],
+        return_rows(analysis, provider, lang),
+        col_widths=(54, 24, 24, 24, 24, 24),
+    )
+    pdf.paragraph(tr("portfolio.page.simulation_note"), muted=True)
+    months = analysis.performance.default_months
+    pdf.heading(
+        tr("portfolio.page.risk_period_title", period=format_years(months // 12, lang)), keep=70
+    )
+    pdf.paragraph(tr("portfolio.page.risk_help"), muted=True)
+    pdf.data_table(
+        [column("series"), *(column(c) for c in RISK_COLUMNS)],
+        risk_rows(analysis, provider, lang, months),
+        col_widths=(41, 19, 19, 19, 19, 19, 19, 19),
+    )
+
     # --- Exposure ---------------------------------------------------------------------------
     pdf.heading(tr("portfolio.page.exposure_title"))
     pdf.paragraph(tr("portfolio.page.exposure_help"), muted=True)
@@ -101,7 +138,8 @@ def portfolio_report(
         ("region_chart", analysis.regions, "region"),
         ("sector_chart", analysis.sectors, "sector"),
     ):
-        pdf.subheading(tr(f"portfolio.page.{chart}"))
+        # Keep the label with all its bars: one bar is about 6 mm high.
+        pdf.subheading(tr(f"portfolio.page.{chart}"), keep=8 + 6 * len(exposure))
         largest = float(max(exposure.values()))
         pdf.bar_rows(
             [
@@ -114,17 +152,29 @@ def portfolio_report(
             ]
         )
 
-    # --- Overlap ----------------------------------------------------------------------------
-    pdf.heading(tr("portfolio.page.overlap_title"))
-    pdf.paragraph(tr("portfolio.page.overlap_help"), muted=True)
-    if analysis.overlaps:
+    # --- Correlation and repeated holdings --------------------------------------------------
+    pdf.heading(tr("portfolio.page.correlation_title"), keep=70)
+    if len(analysis.performance.correlations.isins) < 2:
+        pdf.paragraph(tr("portfolio.page.correlation_single"))
+    else:
+        pdf.paragraph(correlation_help(analysis, lang), muted=True)
         pdf.data_table(
-            [column(c) for c in ("fund_a", "fund_b", "overlap", "common")],
-            overlap_rows(analysis, provider, lang),
-            col_widths=(62, 62, 26, 24),
+            [column(c) for c in ("fund_a", "fund_b", "correlation")],
+            correlation_rows(analysis, provider, lang),
+            col_widths=(70, 70, 34),
+        )
+        pdf.paragraph(diversification_text(analysis, lang))
+    pdf.subheading(tr("portfolio.page.repeated_title"), keep=50)
+    pdf.paragraph(tr("portfolio.page.repeated_help"), muted=True)
+    repeated = repeated_holding_rows(analysis, provider, lang)
+    if repeated:
+        pdf.data_table(
+            [column(c) for c in ("holding", "holding_funds", "portfolio_share")],
+            repeated,
+            col_widths=(44, 100, 30),
         )
     else:
-        pdf.paragraph(tr("portfolio.page.overlap_single"))
+        pdf.paragraph(tr("portfolio.page.repeated_none"))
 
     # --- Fees -------------------------------------------------------------------------------
     pdf.heading(tr("portfolio.page.fees_title"))
@@ -139,6 +189,28 @@ def portfolio_report(
     )
     if analysis.fees.cheaper_than_reference:
         pdf.paragraph(tr("portfolio.page.fees_cheaper"), muted=True)
+    pdf.subheading(tr("portfolio.page.costs_title"), keep=80)
+    pdf.paragraph(tr("portfolio.page.costs_help"), muted=True)
+    pdf.data_table(
+        [
+            column(c)
+            for c in (
+                "fund",
+                "category",
+                "ter",
+                "typical_ter",
+                "net_alpha",
+                "window",
+                "vs_index_3y",
+                "vs_index_5y",
+                "information_ratio",
+                "covers_cost",
+            )
+        ],
+        cost_rows(analysis, provider, lang),
+        col_widths=(34, 18, 14, 14, 16, 14, 17, 17, 14, 16),
+    )
+    pdf.paragraph(cost_summary(analysis, lang))
 
     # --- Fit --------------------------------------------------------------------------------
     pdf.heading(tr("portfolio.page.fit_title"))
@@ -174,7 +246,8 @@ def portfolio_report(
     pdf.bullets(
         [
             ("", tr("portfolio.report.method_values")),
-            ("", tr("portfolio.report.method_overlap")),
+            ("", tr("portfolio.report.method_repeated")),
+            ("", tr("portfolio.report.method_statistics")),
             ("", tr("portfolio.page.risk_note")),
         ]
     )

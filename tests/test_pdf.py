@@ -101,3 +101,30 @@ def test_bar_rows_clamp_shares_and_break_pages():
     reader = PdfReader(BytesIO(pdf.render()))
     assert len(reader.pages) > 1
     assert "Fila 79" in reader.pages[-1].extract_text()
+
+
+def _fill_until(pdf: ReportPDF, free_mm: float) -> None:
+    """Add short paragraphs until about `free_mm` mm are left above the footer."""
+    while pdf.page_break_trigger - pdf.get_y() > free_mm:
+        pdf.paragraph("Relleno")
+
+
+def test_heading_keeps_the_space_it_is_asked_for():
+    pdf = ReportPDF("T", Language.ES)
+    _fill_until(pdf, 50)
+    pdf.heading("Cabe con lo de siempre")
+    assert pdf.page_no() == 1
+    _fill_until(pdf, 50)
+    pdf.heading("Necesita más", keep=70)
+    assert pdf.page_no() == 2
+
+
+def test_a_bullet_is_never_split_across_pages():
+    pdf = ReportPDF("T", Language.ES)
+    _fill_until(pdf, 8)
+    long_text = "Un motivo largo que ocupa varias líneas en la página. " * 6
+    pdf.bullets([("R-01", long_text)])
+    reader = PdfReader(BytesIO(pdf.render()))
+    assert len(reader.pages) == 2
+    assert "R-01" in reader.pages[1].extract_text()
+    assert "Relleno" not in reader.pages[1].extract_text()

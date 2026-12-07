@@ -23,7 +23,7 @@ from asesor_core.portfolio.performance import (
     analyse_performance,
     calendar_year_returns,
     correlation_matrix,
-    diversification_ratio,
+    diversification,
     max_drawdown,
     monthly_returns,
     period_months,
@@ -192,8 +192,13 @@ def test_diversification_ratio_by_hand() -> None:
     weights = {"A": Decimal(50), "B": Decimal(50)}
     portfolio = rebalanced_history("portfolio", weights, {"A": a, "B": b})
 
-    ratio = diversification_ratio(weights, {"A": a, "B": b}, portfolio, 4)
-    assert ratio == pytest.approx(math.sqrt(2))
+    result = diversification(weights, {"A": a, "B": b}, portfolio, 4)
+    assert result is not None
+    assert result.ratio == pytest.approx(math.sqrt(2))
+    assert result.weighted_volatility == pytest.approx(result.portfolio_volatility * math.sqrt(2))
+    # 1 - 1/sqrt(2): diversification removes about 29 % of the risk.
+    assert result.risk_reduction == pytest.approx(1 - 1 / math.sqrt(2))
+    assert result.months == 4
 
 
 def test_a_fund_shorter_than_the_window_gives_no_diversification_ratio() -> None:
@@ -202,7 +207,7 @@ def test_a_fund_shorter_than_the_window_gives_no_diversification_ratio() -> None
     weights = {"A": Decimal(50), "B": Decimal(50)}
     portfolio = history([0.1, -0.05, 0.02, 0.01], "portfolio")
 
-    assert diversification_ratio(weights, {"A": a, "B": b}, portfolio, 4) is None
+    assert diversification(weights, {"A": a, "B": b}, portfolio, 4) is None
 
 
 def test_a_perfect_hedge_has_no_diversification_ratio() -> None:
@@ -211,7 +216,7 @@ def test_a_perfect_hedge_has_no_diversification_ratio() -> None:
     weights = {"A": Decimal(50), "B": Decimal(50)}
     portfolio = rebalanced_history("portfolio", weights, {"A": a, "B": b})
 
-    assert diversification_ratio(weights, {"A": a, "B": b}, portfolio, 3) is None
+    assert diversification(weights, {"A": a, "B": b}, portfolio, 3) is None
 
 
 # --- Properties -----------------------------------------------------------------------------
@@ -260,8 +265,9 @@ def test_portfolio_volatility_is_at_most_the_weighted_average(
     }
     portfolio = rebalanced_history("portfolio", weights, histories)
 
-    ratio = diversification_ratio(weights, histories, portfolio, months)
-    assert ratio is None or ratio >= 1 - 1e-9
+    result = diversification(weights, histories, portfolio, months)
+    assert result is None or result.ratio >= 1 - 1e-9
+    assert result is None or 0 - 1e-9 <= result.risk_reduction < 1
 
 
 # --- The demo data --------------------------------------------------------------------------
@@ -289,7 +295,10 @@ def test_case_2_performance() -> None:
         assert stats.tracking_error is not None and stats.tracking_error < 0.002
         assert stats.alpha is not None and stats.alpha < 0  # their charges
     assert perf.correlations.get("ZZFND0000047", "ZZFND0000062") == pytest.approx(1.0, abs=0.001)
-    assert perf.diversification_ratio is not None and 1 <= perf.diversification_ratio < 1.2
+    assert perf.diversification is not None and 1 <= perf.diversification.ratio < 1.2
+    assert perf.diversification.portfolio_volatility == pytest.approx(
+        perf.portfolio.risk[36].volatility
+    )
     # The portfolio follows its composite benchmark closely: mostly index funds.
     stats = perf.portfolio.risk[36]
     assert stats.beta == pytest.approx(1.0, abs=0.02)

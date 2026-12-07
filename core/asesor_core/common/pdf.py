@@ -15,7 +15,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from fpdf import FPDF, FontFace
-from fpdf.enums import TableCellFillMode, XPos, YPos
+from fpdf.enums import MethodReturnValue, TableCellFillMode, XPos, YPos
 
 from asesor_core.common.i18n import Language, translate
 
@@ -128,10 +128,16 @@ class ReportPDF(FPDF):
         self.ln(3)
         self._reset_body()
 
-    def heading(self, text: str) -> None:
-        """A section heading; starts a new page if fewer than ~4 lines are left."""
-        if self.get_y() > self.h - MARGIN - 40:
+    def ensure_space(self, height: float) -> None:
+        """Start a new page if less than `height` mm are left above the footer."""
+        if self.get_y() + height > self.page_break_trigger:
             self.add_page()
+
+    def heading(self, text: str, keep: float = 40) -> None:
+        """A section heading; starts a new page if less than `keep` mm are left below it, so
+        that a heading is not left alone at the bottom of a page (pass more for a heading
+        followed by a help text and a table)."""
+        self.ensure_space(keep)
         self.ln(4)
         self.set_font(FONT_FAMILY, "B", 12)
         self.set_text_color(*ACCENT)
@@ -142,10 +148,10 @@ class ReportPDF(FPDF):
         self.ln(2)
         self._reset_body()
 
-    def subheading(self, text: str) -> None:
-        """A sub-heading; starts a new page rather than stay alone at the bottom of one."""
-        if self.get_y() > self.h - MARGIN - 30:
-            self.add_page()
+    def subheading(self, text: str, keep: float = 30) -> None:
+        """A sub-heading; starts a new page rather than stay alone at the bottom of one (less
+        than `keep` mm left below it)."""
+        self.ensure_space(keep)
         self.ln(1)
         self.set_font(FONT_FAMILY, "B", 10)
         self.set_text_color(*INK)
@@ -166,11 +172,17 @@ class ReportPDF(FPDF):
         """
         bullet_x, text_x = MARGIN + 3, MARGIN + 7
         for label, text in items:
-            self.set_x(bullet_x)
-            self.cell(text_x - bullet_x, LINE_HEIGHT, "•")
             body = _escape_markdown(text)
             if label:
                 body = f"**{_escape_markdown(label)}** · {body}"
+            # Keep each item whole: never split one bullet across two pages.
+            height = self.multi_cell(
+                self.w - MARGIN - text_x, LINE_HEIGHT, body, markdown=True,
+                dry_run=True, output=MethodReturnValue.HEIGHT,
+            )  # fmt: skip
+            self.ensure_space(float(height))  # pyright: ignore[reportArgumentType]
+            self.set_x(bullet_x)
+            self.cell(text_x - bullet_x, LINE_HEIGHT, "•")
             self.set_left_margin(text_x)
             self.multi_cell(
                 0, LINE_HEIGHT, body, align="L", markdown=True,

@@ -8,9 +8,16 @@ import pytest
 from pypdf import PdfReader
 
 from asesor_core.common.clients import ExampleClient, load_clients
-from asesor_core.common.i18n import Language, format_amount, format_percent, translate
+from asesor_core.common.i18n import (
+    Language,
+    format_amount,
+    format_percent,
+    format_years,
+    translate,
+)
 from asesor_core.portfolio.analysis import PortfolioAnalysis, analyse_portfolio
 from asesor_core.portfolio.data import LocalFundDataProvider
+from asesor_core.portfolio.fees import CostVerdict
 from asesor_core.portfolio.fit import (
     PortfolioFit,
     PortfolioFitOutcome,
@@ -20,16 +27,29 @@ from asesor_core.portfolio.fit import (
 )
 from asesor_core.portfolio.metrics import portfolio_weights
 from asesor_core.portfolio.model import Lot, Portfolio, Position
+from asesor_core.portfolio.performance import RISK_MONTHS, Period
 from asesor_core.portfolio.presentation import (
+    RETURN_PERIODS,
+    RISK_COLUMNS,
+    correlation_rows,
+    cost_rows,
+    cost_summary,
+    diversification_text,
     fee_rows,
+    fraction_text,
     fund_fit_rows,
+    fund_name,
     indicative_risk_text,
     lot_rows,
-    overlap_rows,
+    performance_help,
     portfolio_outcome_text,
     position_rows,
+    ratio_text,
     region_rows,
+    repeated_holding_rows,
+    return_rows,
     risk_basis_text,
+    risk_rows,
     rule_items,
     sector_rows,
 )
@@ -110,13 +130,13 @@ def test_analysis_is_consistent(client: ExampleClient) -> None:
     assert sum(analysis.sectors.values()) == pytest.approx(Decimal(100))
     assert analysis.fees.initial_value == analysis.total_value
     assert analysis.rules_version == RULES.version
-    n = len(analysis.weights)
-    assert len(analysis.overlaps) == n * (n - 1) // 2
+    assert {cost.isin for cost in analysis.costs} == set(analysis.weights)
 
 
-def test_single_fund_has_no_overlap() -> None:
+def test_single_fund_has_no_pairs() -> None:
     analysis = analyse_portfolio(single_fund_portfolio(), PROVIDER, RULES)
-    assert analysis.overlaps == ()
+    assert analysis.performance.correlations.pairs() == ()
+    assert analysis.repeated_holdings == ()
     assert analysis.total_value == Decimal(10) * PROVIDER.list_funds()[0].nav
 
 
@@ -154,14 +174,13 @@ def test_lot_rows_drop_trailing_zeros_and_format_dates() -> None:
 
 
 @pytest.mark.parametrize("lang", list(Language))
-def test_exposure_overlap_and_fee_rows(lang: Language) -> None:
+def test_exposure_and_fee_rows(lang: Language) -> None:
     analysis = analysis_of(CLIENTS[0])
 
     assert [label for label, _ in region_rows(analysis, lang)] == [
         translate(f"portfolio.region.{region.value}", lang) for region in analysis.regions
     ]
     assert len(sector_rows(analysis, lang)) == len(analysis.sectors)
-    assert len(overlap_rows(analysis, PROVIDER, lang)) == len(analysis.overlaps)
     fees = fee_rows(analysis, lang)
     assert len(fees) == len(analysis.fees.horizons)
     last = analysis.fees.horizons[-1]
@@ -171,6 +190,161 @@ def test_exposure_overlap_and_fee_rows(lang: Language) -> None:
         format_amount(last.cost_vs_reference, lang),
         format_amount(last.fee_cost, lang),
     )
+
+
+def test_fraction_and_ratio_texts() -> None:
+    assert fraction_text(0.0512, Language.ES) == "5,1 %"
+    assert fraction_text(0.0512, Language.EN) == "5.1%"
+    assert fraction_text(0.0123, Language.ES, decimals=2, signed=True) == "+1,23 %"
+    assert fraction_text(-0.0123, Language.ES, decimals=2, signed=True) == "-1,23 %"
+    assert fraction_text(-0.0001, Language.ES, signed=True) == "0,0 %"
+    assert fraction_text(None, Language.ES) == "N/D"
+    assert fraction_text(None, Language.EN) == "n/a"
+    assert ratio_text(1.234, Language.ES) == "1,23"
+    assert ratio_text(None, Language.EN) == "n/a"
+
+
+@pytest.mark.parametrize("lang", list(Language))
+@pytest.mark.parametrize("client", CLIENTS, ids=lambda c: c.label.en)
+def test_return_rows(client: ExampleClient, lang: Language) -> None:
+    analysis = analysis_of(client)
+    rows = return_rows(analysis, PROVIDER, lang)
+
+    # Funds largest first, then the portfolio and the composite benchmark.
+    by_weight = sorted(analysis.weights, key=lambda isin: analysis.weights[isin], reverse=True)
+    assert [row[0] for row in rows] == [
+        *(fund_name(isin, PROVIDER, lang) for isin in by_weight),
+        translate("portfolio.page.portfolio_row", lang),
+        translate("portfolio.page.composite_row", lang),
+    ]
+    assert all(len(row) == 1 + len(RETURN_PERIODS) for row in rows)
+    portfolio = analysis.performance.portfolio
+    assert rows[-2][1] == fraction_text(portfolio.period(Period.YTD).cumulative, lang)
+    assert rows[-2][2] == fraction_text(portfolio.period(Period.Y1).annualised, lang)
+
+
+def test_return_rows_show_missing_history_as_not_available() -> None:
+    analysis = analysis_of(CLIENTS[1])
+    isin = next(iter(analysis.weights))
+    series = analysis.performance.funds[isin]
+    returns = tuple(
+        item.model_copy(update={"cumulative": None, "annualised": None})
+        if item.period is Period.Y10
+        else item
+        for item in series.returns
+    )
+    funds = {**analysis.performance.funds, isin: series.model_copy(update={"returns": returns})}
+    young = analysis.model_copy(
+        update={"performance": analysis.performance.model_copy(update={"funds": funds})}
+    )
+    rows = {row[0]: row for row in return_rows(young, PROVIDER, Language.ES)}
+    assert rows[fund_name(isin, PROVIDER, Language.ES)][-1] == "N/D"
+
+
+@pytest.mark.parametrize("months", RISK_MONTHS)
+def test_risk_rows(months: int) -> None:
+    analysis = analysis_of(CLIENTS[1])
+    rows = risk_rows(analysis, PROVIDER, Language.EN, months)
+
+    assert len(rows) == len(analysis.weights) + 2
+    assert all(len(row) == 1 + len(RISK_COLUMNS) for row in rows)
+    stats = analysis.performance.portfolio.risk[months]
+    expected = dict(zip(RISK_COLUMNS, rows[-2][1:], strict=True))
+    assert expected["volatility"] == fraction_text(stats.volatility, Language.EN)
+    assert expected["beta"] == ratio_text(stats.beta, Language.EN)
+    # The composite benchmark has no figures against an index.
+    composite = dict(zip(RISK_COLUMNS, rows[-1][1:], strict=True))
+    assert composite["beta"] == composite["tracking_error"] == "n/a"
+
+
+def test_correlation_rows_most_correlated_first() -> None:
+    # Case 2 holds an MSCI World index fund and an MSCI World ETF: the top pair.
+    analysis = analysis_of(CLIENTS[1])
+    rows = correlation_rows(analysis, PROVIDER, Language.EN)
+    n = len(analysis.weights)
+
+    assert len(rows) == n * (n - 1) // 2
+    values = [float(row[2]) for row in rows if row[2] != "n/a"]
+    assert values == sorted(values, reverse=True)
+    assert values[0] > 0.95
+
+
+def test_diversification_text_shows_both_volatilities_and_the_reduction() -> None:
+    analysis = analysis_of(CLIENTS[1])
+    result = analysis.performance.diversification
+    assert result is not None
+    text = diversification_text(analysis, Language.ES)
+
+    assert fraction_text(result.weighted_volatility, Language.ES) in text
+    assert fraction_text(result.portfolio_volatility, Language.ES) in text
+    assert f"un {fraction_text(result.risk_reduction, Language.ES, decimals=0)}" in text
+    assert 0 < result.risk_reduction < 1
+
+
+def test_diversification_text_without_history() -> None:
+    analysis = analysis_of(CLIENTS[0])
+    missing = analysis.model_copy(
+        update={"performance": analysis.performance.model_copy(update={"diversification": None})}
+    )
+    assert diversification_text(missing, Language.ES) == translate(
+        "portfolio.page.diversification_none", Language.ES
+    )
+
+
+def test_performance_help_cites_the_end_date() -> None:
+    analysis = analysis_of(CLIENTS[0])
+    end = analysis.performance.portfolio.end
+    assert end.strftime("%d/%m/%Y") in performance_help(analysis, Language.ES)
+
+
+def test_repeated_holding_rows() -> None:
+    analysis = analysis_of(CLIENTS[0])
+    rows = repeated_holding_rows(analysis, PROVIDER, Language.ES)
+
+    assert len(rows) == len(analysis.repeated_holdings) > 0
+    for row, holding in zip(rows, analysis.repeated_holdings, strict=True):
+        assert row[0] == holding.name
+        assert row[1].count(", ") == len(holding.isins) - 1
+        assert row[2] == format_percent(holding.portfolio_pct, Language.ES)
+
+
+@pytest.mark.parametrize("lang", list(Language))
+@pytest.mark.parametrize("client", CLIENTS, ids=lambda c: c.label.en)
+def test_cost_rows_and_summary(client: ExampleClient, lang: Language) -> None:
+    analysis = analysis_of(client)
+    rows = cost_rows(analysis, PROVIDER, lang)
+
+    assert len(rows) == len(analysis.costs) == len(analysis.weights)
+    for row, cost in zip(rows, analysis.costs, strict=True):
+        assert row[0] == fund_name(cost.isin, PROVIDER, lang)
+        assert row[1] == translate(f"portfolio.category.{cost.category.value}", lang)
+        assert row[-1] == translate(f"portfolio.cost_verdict.{cost.verdict.value}", lang)
+    covered = sum(cost.verdict is CostVerdict.COVERED for cost in analysis.costs)
+    unjustified = sum(cost.unjustified for cost in analysis.costs)
+    assert cost_summary(analysis, lang) == translate(
+        "portfolio.page.costs_summary",
+        lang,
+        covered=covered,
+        funds=len(analysis.costs),
+        unjustified=unjustified,
+    )
+
+
+def test_cost_rows_of_a_young_fund_say_no_data() -> None:
+    analysis = analysis_of(CLIENTS[0])
+    cost = analysis.costs[0].model_copy(
+        update={
+            "months": None,
+            "net_alpha": None,
+            "information_ratio": None,
+            "excess_return": dict.fromkeys(analysis.costs[0].excess_return),
+            "verdict": CostVerdict.NO_DATA,
+        }
+    )
+    young = analysis.model_copy(update={"costs": (cost,)})
+    [row] = cost_rows(young, PROVIDER, Language.ES)
+    assert row[4:9] == ("N/D",) * 5
+    assert row[9] == "Sin datos (menos de 3 años)"
 
 
 def test_indicative_risk_text() -> None:
@@ -329,11 +503,35 @@ def test_report_without_fit(lang: Language) -> None:
     assert translate("report.unnamed_client", lang) in text
 
 
-def test_report_of_a_single_fund_says_there_is_no_overlap() -> None:
+@pytest.mark.parametrize("lang", list(Language))
+def test_report_has_performance_risk_correlation_and_costs(lang: Language) -> None:
+    client = CLIENTS[1]
+    analysis = analysis_of(client)
+    text = text_of(report(client, lang))
+
+    for key in (
+        "performance_title",
+        "simulation_note",
+        "correlation_title",
+        "repeated_title",
+        "costs_title",
+    ):
+        assert translate(f"portfolio.page.{key}", lang) in text
+    months = analysis.performance.default_months
+    assert (
+        translate("portfolio.page.risk_period_title", lang, period=format_years(months // 12, lang))
+        in text
+    )
+    assert diversification_text(analysis, lang) in text
+    assert cost_summary(analysis, lang) in text
+
+
+def test_report_of_a_single_fund_says_there_is_nothing_to_correlate() -> None:
     portfolio = single_fund_portfolio()
     analysis = analyse_portfolio(portfolio, PROVIDER, RULES)
     text = text_of(report(CLIENTS[0], Language.ES, portfolio=portfolio, analysis=analysis))
-    assert translate("portfolio.page.overlap_single", Language.ES) in text
+    assert translate("portfolio.page.correlation_single", Language.ES) in text
+    assert translate("portfolio.page.repeated_none", Language.ES) in text
 
 
 def test_report_metadata() -> None:

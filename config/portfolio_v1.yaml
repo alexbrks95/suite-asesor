@@ -187,5 +187,5 @@ rules:
       es: "Un fondo tiene gastos por encima de los de su categoría y sus resultados netos no los han compensado frente a su índice de referencia."
       en: "A fund charges more than its category and its net results have not made up for it against its benchmark."
     message:
-      es: "{fund_isin} tiene unos gastos corrientes del {ter_pct}, por encima de la referencia de su categoría ({reference_pct}), y en los últimos {months} meses su alfa neta frente a su índice de referencia ha sido del {alpha_pct}: sus resultados no han compensado ese coste."
+      es: "{fund_isin} tiene unos gastos corrientes del {ter_pct}, por encima de la referencia de su categoría ({reference_pct}), y en los últimos {months} meses su alpha neta frente a su índice de referencia ha sido del {alpha_pct}: sus resultados no han compensado ese coste."
       en: "{fund_isin} has ongoing charges of {ter_pct}, above the reference for its category ({reference_pct}), and over the last {months} months its net alpha against its benchmark was {alpha_pct}: its results have not made up for that cost."
