@@ -1,9 +1,10 @@
 """The whole analysis of a portfolio in one result, shared by the app, the PDF and the API.
 
-`analyse_portfolio` runs every metric once: value and weights, ongoing charges, the cost of
-those charges over time, exposure, overlap and repeated holdings, performance, risk and
-correlation, the indicative risk class and alerts. The fit with the client is separate
-(`fit.assess_portfolio_fit`) because it needs a suitability assessment.
+`analyse_portfolio` runs every metric once: value and weights, ongoing charges, their
+cumulative effect over time and whether each fund earns them, exposure, overlap and repeated
+holdings, performance, risk and correlation, the indicative risk class and alerts. The fit
+with the client is separate (`fit.assess_portfolio_fit`) because it needs a suitability
+assessment.
 """
 
 from decimal import Decimal
@@ -12,7 +13,13 @@ from pydantic import BaseModel, ConfigDict
 
 from asesor_core.portfolio.alerts import Alert, portfolio_alerts
 from asesor_core.portfolio.data import FundHistoryProvider, Region, Sector
-from asesor_core.portfolio.fees import FeeProjection, project_fee_cost
+from asesor_core.portfolio.fees import (
+    CostJustification,
+    FeeProjection,
+    cost_justification,
+    project_fee_cost,
+    reference_ter,
+)
 from asesor_core.portfolio.fit import IndicativeRisk, indicative_risk
 from asesor_core.portfolio.metrics import (
     FundOverlap,
@@ -38,6 +45,7 @@ class PortfolioAnalysis(BaseModel):
     weights: dict[str, Decimal]
     ter_pct: Decimal
     fees: FeeProjection
+    costs: tuple[CostJustification, ...]  # by weight, largest first
     regions: dict[Region, Decimal]
     sectors: dict[Sector, Decimal]
     overlaps: tuple[FundOverlap, ...]
@@ -60,7 +68,12 @@ def analyse_portfolio(
         total_value=total,
         weights=weights,
         ter_pct=ter,
-        fees=project_fee_cost(total, ter, rules.fee_projection),
+        fees=project_fee_cost(
+            total, ter, reference_ter(weights, provider, rules), rules.fee_projection
+        ),
+        costs=cost_justification(
+            sorted(weights, key=lambda isin: weights[isin], reverse=True), provider, rules
+        ),
         regions=exposure_by_region(weights, provider),
         sectors=exposure_by_sector(weights, provider),
         overlaps=pairwise_overlaps(weights, provider),

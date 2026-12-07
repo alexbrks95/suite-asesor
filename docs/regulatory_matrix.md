@@ -59,7 +59,7 @@ Each fund first goes through the product fit rules above; these rules judge the 
 | ALR-REG | One region above a share of the portfolio | Internal policy (demo) | portfolio | — |
 | ALR-SEC | One sector above a share of the portfolio (government debt and cash excluded) | Internal policy (demo) | portfolio | — |
 | ALR-CONC | One fund above a share of the portfolio | Internal policy (demo) | portfolio | — |
-| ALR-TER | Portfolio ongoing charges above a threshold | Internal policy (demo) | portfolio | — |
+| ALR-TER | A fund's ongoing charges above the reference for its category, not made up for by its net alpha against its benchmark (5 years, or 3) | Internal policy (demo) based on Directive 2014/65/EU, art. 24(4) and Commission Delegated Regulation (EU) 2017/565, art. 50 | portfolio | TODO-VERIFY (reference charges by category) |
 
 ### Record keeping (`asesor_core/suitability/audit.py`)
 

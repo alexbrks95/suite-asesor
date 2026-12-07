@@ -21,7 +21,7 @@ from asesor_core.common.i18n import (
     translate,
 )
 from asesor_core.common.paths import CONFIG_DIR
-from asesor_core.portfolio.data import FundDataProvider
+from asesor_core.portfolio.data import FundCategory, FundDataProvider
 from asesor_core.suitability.fit import RuleId
 
 PORTFOLIO_RULES_PATH = CONFIG_DIR / "portfolio_v1.yaml"
@@ -61,7 +61,6 @@ class _Frozen(BaseModel):
 
 
 class FeeAssumptions(_Frozen):
-    reference_ter_pct: Decimal = Field(ge=0, le=10)
     gross_return_pct: Decimal = Field(ge=-50, le=50)
     horizons_years: tuple[int, ...] = Field(min_length=1)
 
@@ -84,6 +83,22 @@ class Diversification(_Frozen):
         if not_allowed:
             raise ValueError(f"Diversification cannot justify failing {not_allowed}")
         return rules
+
+
+class CostReference(_Frozen):
+    """Reference ongoing charges for each fund category (an internal policy, not a law)."""
+
+    ter_by_category_pct: dict[FundCategory, Decimal]
+
+    @field_validator("ter_by_category_pct")
+    @classmethod
+    def _every_category(cls, refs: dict[FundCategory, Decimal]) -> dict[FundCategory, Decimal]:
+        missing = sorted(set(FundCategory) - set(refs))
+        if missing:
+            raise ValueError(f"ter_by_category_pct has no reference for {missing}")
+        if any(not 0 <= ter <= 10 for ter in refs.values()):
+            raise ValueError("ter_by_category_pct values must be within 0..10")
+        return refs
 
 
 class AnalysisWindow(_Frozen):
@@ -113,7 +128,6 @@ class AlertThresholds(_Frozen):
     region_pct: Decimal = Field(gt=0, le=100)
     sector_pct: Decimal = Field(gt=0, le=100)
     fund_weight_pct: Decimal = Field(gt=0, le=100)
-    ter_pct: Decimal = Field(gt=0, le=10)
 
 
 class PortfolioRule(_Frozen):
@@ -127,6 +141,7 @@ class PortfolioRule(_Frozen):
 class PortfolioRules(_Frozen):
     version: str
     fee_projection: FeeAssumptions
+    cost_reference: CostReference
     diversification: Diversification
     analysis: AnalysisWindow
     risk_class: RiskClassConfig

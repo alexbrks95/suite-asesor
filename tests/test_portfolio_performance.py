@@ -268,14 +268,18 @@ def test_portfolio_volatility_is_at_most_the_weighted_average(
 
 
 def test_case_2_performance() -> None:
-    # Case 2: two MSCI World funds and an emerging markets fund.
+    # Case 2: two MSCI World funds, an emerging markets fund and an active bond fund.
     portfolio = CLIENTS[1].portfolio
     assert portfolio is not None
     weights = portfolio_weights(portfolio, PROVIDER)
     perf = analyse_performance(weights, PROVIDER, 36)
 
     assert set(perf.funds) == set(weights)
-    assert set(perf.benchmarks) == {"MSCI World", "MSCI Emerging Markets"}
+    assert set(perf.benchmarks) == {
+        "MSCI World",
+        "MSCI Emerging Markets",
+        "Bloomberg Euro Aggregate",
+    }
     assert set(perf.portfolio.risk) == {12, 36, 60}
     world, etf = perf.funds["ZZFND0000047"], perf.funds["ZZFND0000062"]
     # Index funds: beta about 1 and a tracking error of a few basis points against the index.
@@ -286,7 +290,7 @@ def test_case_2_performance() -> None:
         assert stats.alpha is not None and stats.alpha < 0  # their charges
     assert perf.correlations.get("ZZFND0000047", "ZZFND0000062") == pytest.approx(1.0, abs=0.001)
     assert perf.diversification_ratio is not None and 1 <= perf.diversification_ratio < 1.2
-    # The portfolio follows its composite benchmark closely: it holds index funds only.
+    # The portfolio follows its composite benchmark closely: mostly index funds.
     stats = perf.portfolio.risk[36]
     assert stats.beta == pytest.approx(1.0, abs=0.02)
     assert perf.portfolio.period(Period.Y10).annualised is not None

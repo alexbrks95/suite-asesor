@@ -174,8 +174,9 @@ FUND_MODEL: dict[str, tuple[float, float, float, date | None]] = {
     "ZZFND0000088": (1.00, 0.000, 0.0040, None),  # short-term bonds
     "ZZFND0000096": (1.00, 0.000, 0.0005, None),  # money market
     "ZZFND0000104": (1.00, 0.000, 0.0015, month_end(2022, 1)),  # global bonds index fund
-    "ZZFND0000112": (1.05, 0.005, 0.040, None),  # European value
+    "ZZFND0000112": (1.05, 0.030, 0.040, None),  # European value
     "ZZFND0000120": (1.05, 0.000, 0.050, None),  # global technology
+    "ZZFND0000138": (0.90, 0.020, 0.015, None),  # flexible euro bonds
 }
 
 

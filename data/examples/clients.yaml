@@ -83,8 +83,8 @@ clients:
 
   - id: 83c77191-5b5f-45c2-8027-4bc04ebac89b
     label:
-      es: "Caso 2 · Moderado con fondos y un ETF"
-      en: "Case 2 · Moderate investor with funds and an ETF"
+      es: "Caso 2 · Moderado con fondos indexados, un ETF y renta fija activa"
+      en: "Case 2 · Moderate investor with index funds, an ETF and active bonds"
     age: 42
     employment:
       es: "Ingeniero por cuenta ajena, ingresos estables"
@@ -99,12 +99,14 @@ clients:
     story:
       es: >-
         Invierte por su cuenta desde hace ocho años: tiene dos fondos indexados comprados
-        en varias aportaciones y un ETF del MSCI World en un bróker. Quiere reorganizar la
+        en varias aportaciones, un ETF del MSCI World en un bróker y un fondo de renta fija
+        flexible de gestión activa que le ofreció su banco. Quiere reorganizar la
         cartera hacia una objetivo más sencilla y no sabe qué parte puede mover sin pagar
         impuestos.
       en: >-
         He has been investing on his own for eight years: two index funds bought through
-        several contributions and an MSCI World ETF held at a broker. He wants to reorganise
+        several contributions, an MSCI World ETF held at a broker and an actively managed
+        flexible bond fund his bank offered him. He wants to reorganise
         into a simpler target portfolio and does not know how much he can move without
         paying tax.
     showcases:
@@ -138,8 +140,9 @@ clients:
       s_min_sustainable: pct_10
       s_pai_environment: "yes"
       s_pai_social: "no"
-    # Two Irish index funds bought through yearly contributions and an MSCI World ETF.
-    # The 2021 emerging markets lot is at a loss.
+    # Two Irish index funds bought through yearly contributions, an MSCI World ETF and an
+    # actively managed bond fund whose charges are above its category's reference but
+    # covered by its results. The 2021 emerging markets lot is at a loss.
     portfolio:
       positions:
         - isin: ZZFND0000047  # MSCI World index fund
@@ -156,6 +159,10 @@ clients:
           lots:
             - {purchase_date: 2022-06-20, units: "80", unit_price: "76.10"}
             - {purchase_date: 2024-03-11, units: "60", unit_price: "92.40"}
+        - isin: ZZFND0000138  # Flexible euro bond fund (active)
+          lots:
+            - {purchase_date: 2021-10-04, units: "500", unit_price: "12.28"}
+            - {purchase_date: 2022-10-24, units: "400", unit_price: "10.66"}
 
   - id: fa8825eb-d7f3-459b-8b9a-e9aa35aa12bf
     label:

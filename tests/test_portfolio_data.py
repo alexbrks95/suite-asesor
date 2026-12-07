@@ -45,7 +45,7 @@ def _write(tmp_path: Path, funds: object) -> Path:
 def test_example_funds_load() -> None:
     funds = PROVIDER.list_funds()
 
-    assert len(funds) == 12
+    assert len(funds) == 13
     assert all(is_fictitious_isin(fund.isin) for fund in funds)
     assert all(len(fund.top_holdings) == 10 for fund in funds)
     assert len({fund.nav_date for fund in funds}) == 1

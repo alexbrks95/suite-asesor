@@ -80,7 +80,7 @@ def overlap_heatmap(
 
 def fee_lines(
     projection: FeeProjection,
-    current_label: str,
+    with_label: str,
     reference_label: str,
     x_title: str,
     y_title: str,
@@ -96,8 +96,8 @@ def fee_lines(
     )
     figure.add_scatter(
         x=years,
-        y=[float(year.value_current) for year in projection.years],
-        name=current_label,
+        y=[float(year.value_with_costs) for year in projection.years],
+        name=with_label,
         line={"color": ACCENT, "width": 3},
     )
     figure.update_layout(

@@ -9,6 +9,11 @@ A pair of funds raises one alert at most: ALR-IDX if both track the same index, 
 ALR-CORR if their monthly returns are highly correlated. A security that several funds hold
 raises ALR-HLD when, added up, it weighs enough in the portfolio. Government debt and cash
 are not counted as sector concentration.
+
+ALR-TER is about each fund, not the portfolio's average: a fund whose ongoing charges are
+above the reference for its category *and* whose net alpha against its own benchmark has
+been negative over 5 years (3 if it is younger; no alert with less history). High charges
+that the results have made up for raise no alert.
 """
 
 from collections.abc import Mapping
@@ -17,13 +22,13 @@ from typing import TYPE_CHECKING
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from asesor_core.portfolio.data import Sector
+from asesor_core.portfolio.data import HUNDRED, Sector
+from asesor_core.portfolio.fees import cost_justification
 from asesor_core.portfolio.metrics import (
     exposure_by_region,
     exposure_by_sector,
     repeated_holdings,
     validate_weights,
-    weighted_ter,
 )
 from asesor_core.portfolio.performance import correlation_matrix
 from asesor_core.portfolio.rules import PortfolioRuleId, PortfolioRules
@@ -50,16 +55,24 @@ def portfolio_alerts(
     limits = rules.alert_thresholds
     alerts: list[Alert] = []
 
-    ter = weighted_ter(weights, provider)
-    if ter > limits.ter_pct:  # the message says "above"
-        alerts.append(
-            Alert(
-                rule_id=PortfolioRuleId.TER,
-                params={"ter_pct": ter, "threshold_pct": limits.ter_pct},
+    by_weight = sorted(weights, key=lambda isin: weights[isin], reverse=True)
+    for cost in cost_justification(by_weight, provider, rules):
+        if cost.unjustified and cost.net_alpha is not None and cost.months is not None:
+            alerts.append(
+                Alert(
+                    rule_id=PortfolioRuleId.TER,
+                    params={
+                        "fund_isin": cost.isin,
+                        "ter_pct": cost.ter_pct,
+                        "reference_pct": cost.reference_ter_pct,
+                        "alpha_pct": Decimal(str(cost.net_alpha)) * HUNDRED,
+                        "months": cost.months,
+                    },
+                )
             )
-        )
 
-    for isin, weight in sorted(weights.items(), key=lambda item: item[1], reverse=True):
+    for isin in by_weight:
+        weight = weights[isin]
         if weight >= limits.fund_weight_pct:
             alerts.append(
                 Alert(

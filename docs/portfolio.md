@@ -1,8 +1,8 @@
 # Portfolio analysis module
 
-The second step of a client case: look at what the client already holds before proposing any change. The module shows what the portfolio costs, where it is really invested, how much the funds repeat each other, whether it fits the profile from the suitability test, and what an adviser should look at first.
+The second step of a client case: look at what the client already holds before proposing any change. The module shows what the portfolio costs and whether each fund earns its charges, where it is really invested, how much the funds repeat each other, whether it fits the profile from the suitability test, and what an adviser should look at first.
 
-Code: `core/asesor_core/portfolio/`. Configuration: `config/portfolio_v1.yaml` (portfolio rules, alert thresholds and fee assumptions) and `config/product_fit_v1.yaml` (the product fit rules each fund goes through). Example data: `data/examples/funds.yaml` (12 fictitious funds) and the portfolios of the three example clients in `data/examples/clients.yaml`. Every rule is listed with its source in the [regulatory matrix](regulatory_matrix.md).
+Code: `core/asesor_core/portfolio/`. Configuration: `config/portfolio_v1.yaml` (portfolio rules, alert thresholds, cost assumptions and reference charges by category) and `config/product_fit_v1.yaml` (the product fit rules each fund goes through). Example data: `data/examples/funds.yaml` (13 fictitious funds) and the portfolios of the three example clients in `data/examples/clients.yaml`. Every rule is listed with its source in the [regulatory matrix](regulatory_matrix.md).
 
 ## The business problem
 
@@ -17,13 +17,13 @@ The module makes each of these points visible and measurable, with the same trac
 
 ## What the module does
 
-1. **Fund data behind an interface** (`data.py`). `FundDataProvider` is a protocol with `get_fund` and `list_funds`. `LocalFundDataProvider` reads the hand-maintained example dataset; a real source (a data vendor's API, a firm's product database) can be plugged in later without touching the rest of the module. A `Fund` is a `Product` (from the suitability module) with portfolio data added: ongoing charges (TER), net asset value and its date, domicile, CNMV registration and number of unit holders, breakdown by region and sector, top 10 holdings and the index it tracks, if any. Every ISIN is fictitious but valid (`ZZ` prefix, correct check digit).
+1. **Fund data behind an interface** (`data.py`). `FundDataProvider` is a protocol with `get_fund` and `list_funds`. `LocalFundDataProvider` reads the hand-maintained example dataset; a real source (a data vendor's API, a firm's product database) can be plugged in later without touching the rest of the module. A `Fund` is a `Product` (from the suitability module) with portfolio data added: its category (money market, short-term bonds, bonds, mixed, equity, sector equity or alternatives), ongoing charges (TER), net asset value and its date, domicile, CNMV registration and number of unit holders, breakdown by region and sector, top 10 holdings and the index it tracks, if any. Every ISIN is fictitious but valid (`ZZ` prefix, correct check digit).
 2. **Portfolio held as tax lots** (`model.py`). A position is a fund and its purchases (date, units, price per unit). The portfolio stores **units, not weights**: the value of each position is units × net asset value, and the weights are derived from the values, so they always add up to 100 %. The lots are kept because the tax module needs them (FIFO on redemption; acquisition dates and cost carried over on a fund transfer).
 3. **Metrics** (`metrics.py`): value and weights, weighted TER, exposure by region and sector, the overlap between each pair of funds and the holdings repeated across funds.
 4. **Performance, risk and correlation** (`performance.py`): returns by period, volatility, alpha, beta, tracking error, Sharpe ratio and drawdown for each fund and for the portfolio, and the correlation between the funds (see below).
-5. **Cost of ongoing charges** (`fees.py`): the value of the portfolio after 10, 20 and 30 years with its current charges, compared with the same portfolio at a reference TER.
+5. **Costs** (`fees.py`): the cumulative effect of the ongoing charges after 10, 20 and 30 years, against the same portfolio at the typical charges of its funds' categories, and whether each fund has earned its charges against its own benchmark.
 6. **Fit with the client** (`fit.py`): each fund goes through the product fit rules, and the portfolio is then judged as a whole (see below).
-7. **Alerts** (`alerts.py`): thresholds on costs, concentration, repeated holdings and correlation, read from the YAML.
+7. **Alerts** (`alerts.py`): thresholds on unjustified costs, concentration, repeated holdings and correlation, read from the YAML.
 8. **One analysis for every adapter** (`analysis.py`). `analyse_portfolio` runs every metric once and returns a `PortfolioAnalysis`, which the app page, the PDF report and (later) the API all present. `presentation.py` turns results into translated text, so the page and the PDF always say the same thing; `report.py` builds the PDF with the shared template in `common/pdf.py`.
 
 All amounts are `Decimal` and are rounded only when shown. Percentages are on a 0–100 scale, except in the performance statistics, which are floats computed from the histories, with returns as fractions (0.05 is 5 %).
@@ -93,17 +93,53 @@ The volatility covers 5 years when the portfolio has them, otherwise every month
 
 This is an approximation, and it is presented as such: PRIIPs derives the VaR-equivalent volatility from a Cornish-Fisher VaR over the recommended holding period, not from plain historical volatility, and adds credit risk, which is left out here (`# TODO-VERIFY`). The bands themselves were checked against Annex II, Part 1.
 
-## Cost of ongoing charges
+## Costs
 
-Each year, value × (1 + gross return) × (1 − TER), from the current value of the portfolio. The cost of the charges at each horizon is the value with the reference TER minus the value with the current TER; it is negative if the portfolio is already cheaper than the reference. The gross return (4 % a year) and the reference TER (0.20 %, a typical global index fund) are configurable in the YAML.
+Comparing the portfolio's charges with those of an index portfolio would assume that the alternative is always to index. That is not neutral: some actively managed funds, in bonds for example, have earned more than their charges. The module asks two separate questions instead.
 
-This is an illustration with fixed assumptions, without taxes, contributions or withdrawals. It is not a forecast, and the page and the report say so.
+### Cumulative effect of costs
+
+From the current value of the portfolio and at the same gross return, the module projects:
+
+- the portfolio **with its current charges**;
+- the same portfolio **with typical charges**: each fund at the reference TER of its category (table below). This is the comparison shown, because it is realistic and neutral: same kinds of funds at typical prices, with no assumption that the client should index. The **difference** is what the current charges cost over typical ones, and it is negative when the portfolio is cheaper than typical;
+- the **charges paid**: what the current charges take, including the return that money would have earned (the value with no charges at all minus the value with the current ones). A portfolio is never free, so the value without charges is only used to measure this; it is not shown as an alternative.
+
+Each year a value grows by (gross return − TER), so with a constant return the yearly **reduction in yield** is exactly the TER. The gross return (4 % a year) and the horizons (10, 20 and 30 years) are in the YAML. With the example cases, case 1 (1.67 % against a typical 1.43 %) pays about 22,100 € more than typical over 30 years; cases 2 and 3 are cheaper than typical.
+
+This follows the idea of the illustration of the cumulative effect of costs on return in MiFID II (Delegated Regulation (EU) 2017/565, art. 50; what exactly that article requires of the illustration is marked `# TODO-VERIFY`). Only ongoing charges are counted: the dataset has no subscription or redemption fees, transaction costs or advice fees. It is an illustration with fixed assumptions, without taxes, contributions or withdrawals; it is not a forecast, and the page and the report say so.
+
+### Whether each fund earns its charges
+
+Each fund is compared with **its own benchmark**, not with an index fund of another kind:
+
+| Figure | How |
+|---|---|
+| Reference TER | The reference ongoing charges of the fund's category, from `cost_reference` in the YAML (internal policy for the demo, `# TODO-VERIFY` against real category medians) |
+| Net alpha | Jensen's alpha against the benchmark over 5 years, or 3 if the fund is younger. It is already net of charges: positive means the results have more than covered them over the period |
+| Excess return | Annualised return of the fund minus that of its benchmark, over 3 and 5 years |
+| Information ratio | Over the same window as the alpha |
+| Verdict | *Covered* (net alpha ≥ 0), *not covered* (net alpha < 0) or *no data* (less than 3 years of history: no judgement) |
+
+For a fund compared with the cash rate itself (the money market fund, against €STR), beta cannot be estimated, so its net alpha is its annualised mean return over the benchmark.
+
+| Category | Reference TER |
+|---|---|
+| Money market | 0.30 % |
+| Short-term bonds | 0.50 % |
+| Bonds | 0.90 % |
+| Mixed | 1.40 % |
+| Equity | 1.50 % |
+| Sector equity | 1.80 % |
+| Alternatives | 1.80 % |
+
+In the demo data, the actively managed flexible bond fund (in case 2) charges more than the bond reference and has covered it; the European value fund has also covered its charges; the three funds of case 1 and the technology fund of case 3 charge more than their category and have not. Index funds trail their index by about their charges, as expected, but are below their reference. These are past, synthetic results: they say nothing certain about the future.
 
 ## Alerts
 
 | Alert | Triggers when |
 |---|---|
-| ALR-TER | The weighted TER of the portfolio is above 1.50 % a year |
+| ALR-TER | A fund's TER is above the reference for its category **and** its net alpha against its benchmark is negative over 5 years (3 if it is younger; never with less than 3 years) |
 | ALR-CONC | One fund makes up 50 % or more of the portfolio |
 | ALR-REG | One region makes up 60 % or more |
 | ALR-SEC | One sector makes up 40 % or more (government debt and cash are not counted) |
@@ -117,7 +153,7 @@ For each pair of funds there is at most one alert: ALR-IDX replaces ALR-CORR, si
 
 The **Portfolio** page loads the active client's portfolio. The adviser can edit it in a table (fund, purchase date, units and price per unit), add or remove purchases, and apply the changes; the analysis is computed again. With an example client, the original portfolio can be restored. The portfolio is saved in the case file (JSON) together with the answers, and is checked against the fund data when the case is imported.
 
-The page shows the summary (value, TER, indicative risk, number of funds), the positions, the exposure by region and sector, the overlap as a heatmap and a table, the cost of charges as a chart and a table, the fit with the profile, and the alerts. The **PDF report** contains the same, plus the lots and some notes on the method, in the language chosen in the app.
+The page shows the summary (value, TER, indicative risk, number of funds), the positions, the exposure by region and sector, the overlap as a heatmap and a table, the cumulative effect of costs as a chart and a table, the fit with the profile, and the alerts. The **PDF report** contains the same, plus the lots and some notes on the method, in the language chosen in the app.
 
 The page describes the current portfolio. It never recommends a product: the target portfolio of the migration plan (module 3) is always an illustrative example.
 
@@ -127,5 +163,6 @@ The page describes the current portfolio. It never recommends a product: the tar
 - The fund data is a small, hand-maintained, fictitious dataset. Holdings are real companies and bonds with illustrative weights, not the composition of any real index or fund.
 - Overlap uses only the top 10 holdings (a lower bound).
 - The indicative risk class is an approximation from historical volatility, without credit risk; it is not the SRI of the portfolio (see above).
-- The fee projection uses fixed assumptions and ignores taxes, transaction costs and performance differences between funds.
+- The cost projection uses fixed assumptions and counts only ongoing charges; it ignores taxes, entry and exit fees and transaction costs.
+- Whether a fund earns its charges is judged on its past (synthetic) results against its benchmark; reference charges by category are a demo policy.
 - The client is assumed to be retail.

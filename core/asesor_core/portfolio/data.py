@@ -8,9 +8,9 @@ firm's product database) can be plugged in later by implementing the same protoc
 
 A `Fund` is a `Product` (so `assess_fit` works on it unchanged) plus the data needed to
 analyse a portfolio and, in module 3, the tax treatment of a fund transfer: the index it
-replicates (for index funds and ETFs), the benchmark it is compared with, ongoing charges,
-domicile, CNMV registration, number of unitholders, net asset value, region and sector
-breakdowns and the top 10 holdings.
+replicates (for index funds and ETFs), the benchmark it is compared with, its category,
+ongoing charges, domicile, CNMV registration, number of unitholders, net asset value, region
+and sector breakdowns and the top 10 holdings.
 """
 
 from datetime import date
@@ -79,6 +79,18 @@ class Sector(StrEnum):
     CASH = "cash"
 
 
+class FundCategory(StrEnum):
+    """Broad fund category, used to compare ongoing charges with similar funds."""
+
+    MONEY_MARKET = "money_market"
+    SHORT_TERM_BONDS = "short_term_bonds"
+    BONDS = "bonds"
+    MIXED = "mixed"
+    EQUITY = "equity"
+    SECTOR_EQUITY = "sector_equity"
+    ALTERNATIVES = "alternatives"
+
+
 class Holding(BaseModel):
     """One of a fund's largest positions. Funds sharing a security use the same name."""
 
@@ -99,6 +111,7 @@ def _check_breakdown[K](breakdown: dict[K, Decimal]) -> dict[K, Decimal]:
 
 class Fund(Product):
     manager: str = Field(min_length=1, description="Fictitious management company")
+    category: FundCategory
     tracked_index: str | None = Field(
         min_length=1, description="Index the fund replicates; None if actively managed"
     )

@@ -1,4 +1,4 @@
-"""Tests for the fee projection, the portfolio fit, the alerts and their messages."""
+"""Tests for the portfolio rules, the portfolio fit, the alerts and their messages."""
 
 from decimal import Decimal
 from pathlib import Path
@@ -13,7 +13,6 @@ from asesor_core.common.i18n import Language, format_percent
 from asesor_core.common.paths import PROJECT_ROOT
 from asesor_core.portfolio.alerts import Alert, portfolio_alerts
 from asesor_core.portfolio.data import Fund, LocalFundDataProvider
-from asesor_core.portfolio.fees import project_fee_cost
 from asesor_core.portfolio.fit import (
     PortfolioFitOutcome,
     RiskBasis,
@@ -22,11 +21,9 @@ from asesor_core.portfolio.fit import (
     risk_check,
     volatility_risk_class,
 )
-from asesor_core.portfolio.history import PriceHistory
 from asesor_core.portfolio.metrics import portfolio_weights
 from asesor_core.portfolio.rules import (
     PORTFOLIO_RULES_PATH,
-    FeeAssumptions,
     PortfolioRuleId,
     load_portfolio_rules,
     portfolio_message,
@@ -136,6 +133,20 @@ def test_risk_class_settings_are_checked(
         _load(tmp_path, raw)
 
 
+def test_every_category_needs_a_reference_ter(tmp_path: Path, raw: dict[str, Any]) -> None:
+    del raw["cost_reference"]["ter_by_category_pct"]["alternatives"]
+
+    with pytest.raises(ConfigError, match="no reference"):
+        _load(tmp_path, raw)
+
+
+def test_reference_ters_must_be_plausible(tmp_path: Path, raw: dict[str, Any]) -> None:
+    raw["cost_reference"]["ter_by_category_pct"]["bonds"] = "12"
+
+    with pytest.raises(ConfigError, match=r"within 0\.\.10"):
+        _load(tmp_path, raw)
+
+
 def test_horizons_must_increase(tmp_path: Path, raw: dict[str, Any]) -> None:
     raw["fee_projection"]["horizons_years"] = [20, 10]
 
@@ -150,45 +161,6 @@ def test_unknown_rule_lookup() -> None:
 
 def test_rules_file_metadata() -> None:
     assert load_versioned_yaml(PORTFOLIO_RULES_PATH).version == RULES.version
-
-
-# --- Fee projection -----------------------------------------------------------------------
-
-
-ASSUMPTIONS = FeeAssumptions(
-    reference_ter_pct=Decimal("0.20"), gross_return_pct=Decimal("4"), horizons_years=(1, 2)
-)
-
-
-def test_fee_projection_by_hand() -> None:
-    projection = project_fee_cost(Decimal(10_000), Decimal("1.20"), ASSUMPTIONS)
-
-    # Year 1: 10,000 x 1.04 x 0.988 = 10,275.20; reference 10,000 x 1.04 x 0.998 = 10,379.20
-    assert projection.at(1).value_current == Decimal("10275.2")
-    assert projection.at(1).value_reference == Decimal("10379.2")
-    assert projection.at(1).fee_cost == Decimal("104.0")
-    # Year 2: 10,275.20 x 1.02752 = 10,557.97...; 10,379.20 x 1.03792 = 10,772.79...
-    assert projection.at(2).fee_cost == Decimal("10379.2") * Decimal("1.03792") - Decimal(
-        "10275.2"
-    ) * Decimal("1.02752")
-    assert [h.year for h in projection.horizons] == [1, 2]
-    assert projection.at(0).fee_cost == 0
-
-
-def test_same_charges_cost_nothing_and_cheaper_charges_are_negative() -> None:
-    same = project_fee_cost(Decimal(5000), Decimal("0.20"), ASSUMPTIONS)
-    cheaper = project_fee_cost(Decimal(5000), Decimal("0.10"), ASSUMPTIONS)
-
-    assert all(year.fee_cost == 0 for year in same.years)
-    assert cheaper.at(2).fee_cost < 0
-
-
-def test_fee_cost_grows_with_time_for_an_expensive_portfolio() -> None:
-    projection = project_fee_cost(Decimal(100_000), Decimal("1.7"), RULES.fee_projection)
-    costs = [year.fee_cost for year in projection.horizons]
-
-    assert len(projection.years) == 31
-    assert costs == sorted(costs) and costs[0] > 0
 
 
 # --- Indicative risk and portfolio fit ----------------------------------------------------
@@ -360,9 +332,10 @@ def _alerts(index: int) -> tuple[Alert, ...]:
 def test_case_1_alerts_on_costs_and_correlation() -> None:
     alerts = _alerts(0)
 
-    assert [a.rule_id for a in alerts] == [PortfolioRuleId.TER, PortfolioRuleId.CORRELATION]
+    # Each of the three funds charges more than its category and has not made up for it.
+    assert [a.rule_id for a in alerts] == [PortfolioRuleId.TER] * 3 + [PortfolioRuleId.CORRELATION]
     # The flexible multi-asset fund (80% equities) moves with the global equity fund.
-    correlation = alerts[1].params
+    correlation = alerts[3].params
     assert (correlation["fund_a_isin"], correlation["fund_b_isin"]) == (
         "ZZFND0000013",
         "ZZFND0000039",
@@ -384,9 +357,9 @@ def test_case_2_same_index_replaces_the_correlation_alert() -> None:
 
 
 def test_case_3_alerts_on_concentration_and_repeated_holdings() -> None:
-    # Its ongoing charges (1.29%) are below the 1.50% threshold.
     alerts = _alerts(2)
     assert {a.rule_id for a in alerts} == {
+        PortfolioRuleId.TER,  # the technology fund
         PortfolioRuleId.CONCENTRATION,
         PortfolioRuleId.REGION,
         PortfolioRuleId.SECTOR,
@@ -397,37 +370,6 @@ def test_case_3_alerts_on_concentration_and_repeated_holdings() -> None:
     assert holdings[0]["funds_isins"] == f"{TECH},ZZFND0000070"
     # 60.9% x 10.2% (technology fund) + 39.1% x 6.7% (S&P 500 fund), from the top 10.
     assert round(Decimal(holdings[0]["weight_pct"]), 2) == Decimal("8.82")
-
-
-def test_ter_alert_only_above_the_threshold() -> None:
-    limit = RULES.alert_thresholds.ter_pct
-    at_limit = Fund.model_validate(REAL.get_fund(WORLD_INDEX).model_dump() | {"ter_pct": limit})
-    above = at_limit.model_copy(update={"ter_pct": limit + Decimal("0.01")})
-
-    class OneFund:
-        def __init__(self, fund: Fund) -> None:
-            self.fund = fund
-
-        def get_fund(self, isin: str) -> Fund:
-            return self.fund
-
-        def list_funds(self) -> tuple[Fund, ...]:
-            return (self.fund,)
-
-        def get_nav_history(self, isin: str) -> PriceHistory:
-            return REAL.get_nav_history(isin)
-
-        def get_benchmark_history(self, benchmark: str) -> PriceHistory:
-            return REAL.get_benchmark_history(benchmark)
-
-        def get_risk_free_history(self) -> PriceHistory:
-            return REAL.get_risk_free_history()
-
-    w = weights(**{WORLD_INDEX: 100})
-    assert PortfolioRuleId.TER not in {
-        a.rule_id for a in portfolio_alerts(w, OneFund(at_limit), RULES)
-    }
-    assert PortfolioRuleId.TER in {a.rule_id for a in portfolio_alerts(w, OneFund(above), RULES)}
 
 
 def test_government_debt_is_not_sector_concentration() -> None:
@@ -464,7 +406,13 @@ def test_messages_in_both_languages() -> None:
 def test_every_rule_message_formats_in_both_languages() -> None:
     sample = Alert(
         rule_id=PortfolioRuleId.TER,
-        params={"ter_pct": Decimal("1.234"), "threshold_pct": Decimal(1)},
+        params={
+            "fund_isin": WORLD_INDEX,
+            "ter_pct": Decimal("1.234"),
+            "reference_pct": Decimal(1),
+            "alpha_pct": Decimal("-0.5"),
+            "months": 60,
+        },
     )
     # Ongoing charges are shown with two decimal places, as in the summary.
     assert "1,23 %" in portfolio_message(sample, RULES, REAL, Language.ES)

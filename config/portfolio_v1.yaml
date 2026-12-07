@@ -1,6 +1,9 @@
 # Rules and assumptions for analysing a client's current portfolio.
 #
-# 1. fee_projection: assumptions behind the cost of ongoing charges over time.
+# 1. Costs: fee_projection holds the assumptions behind the cumulative effect of ongoing
+#    charges (the portfolio with its charges against the same portfolio without them), and
+#    cost_reference the reference ongoing charges of each fund category, used to tell
+#    whether a fund's charges are high for what it is.
 # 2. Portfolio fit (PF-*): each fund is assessed with the product fit rules
 #    (config/product_fit_v1.yaml); these rules then decide whether the portfolio as a whole
 #    fits the client. With a portfolio approach, a fund outside its positive target market
@@ -18,7 +21,7 @@
 # `*_isin` values as the fund's name, `*_isins` as a list of fund names, and `region` and
 # `sector` as their translated labels.
 
-version: "1.1"
+version: "1.2"
 validity:
   valid_from: 2026-12-07
   valid_to: null
@@ -27,13 +30,31 @@ source:
   - "ESMA35-43-3448 Final report, Annex VI, good practice 10"
   - "Directive 2014/65/EU (MiFID II), art. 25(2)"
   - "Commission Delegated Regulation (EU) 2017/653 (PRIIPs), Annex II, Part 1 (market risk classes)"
+  - "Commission Delegated Regulation (EU) 2017/565, art. 50 (illustration of the cumulative effect of costs on return)"
 last_reviewed: 2026-12-07
 
-# Internal policy (demo): illustrative assumptions, not a forecast.
+# Internal policy (demo): illustrative assumptions, not a forecast. The same portfolio is
+# projected with its ongoing charges and without them, both at this gross return, so the
+# yearly reduction in yield equals the portfolio's TER. Only ongoing charges are counted.
+# TODO-VERIFY: what exactly art. 50 of Delegated Regulation (EU) 2017/565 requires of the
+# illustration (costs over the holding period, entry and exit costs, timing).
 fee_projection:
-  reference_ter_pct: "0.20"  # ongoing charges of a low-cost index portfolio
   gross_return_pct: "4.0"    # yearly return before charges
   horizons_years: [10, 20, 30]
+
+# Internal policy (demo): reference ongoing charges by fund category, roughly what a
+# typical fund of that category charges a retail class. A fund above its reference is not
+# a problem in itself; ALR-TER is raised only if its results have not made up for it.
+# TODO-VERIFY: replace with real category medians (e.g. from the firm's data vendor).
+cost_reference:
+  ter_by_category_pct:
+    money_market: "0.30"
+    short_term_bonds: "0.50"
+    bonds: "0.90"
+    mixed: "1.40"
+    equity: "1.50"
+    sector_equity: "1.80"
+    alternatives: "1.80"
 
 diversification:
   # Target market and policy rules whose failure a portfolio approach can justify. Client
@@ -67,7 +88,6 @@ alert_thresholds:
   region_pct: "60"
   sector_pct: "40"        # government debt and cash are not counted as concentration
   fund_weight_pct: "50"
-  ter_pct: "1.50"
 
 rules:
   - id: PF-DIV
@@ -162,10 +182,10 @@ rules:
 
   - id: ALR-TER
     stage: alert
-    source: "Internal policy (demo)"
+    source: "Internal policy (demo) based on Directive 2014/65/EU, art. 24(4) (information on costs) and Commission Delegated Regulation (EU) 2017/565, art. 50"
     description:
-      es: "Los gastos corrientes de la cartera son altos."
-      en: "The portfolio's ongoing charges are high."
+      es: "Un fondo tiene gastos por encima de los de su categoría y sus resultados netos no los han compensado frente a su índice de referencia."
+      en: "A fund charges more than its category and its net results have not made up for it against its benchmark."
     message:
-      es: "Los gastos corrientes de la cartera son del {ter_pct} al año, por encima del {threshold_pct}."
-      en: "The portfolio's ongoing charges are {ter_pct} a year, above {threshold_pct}."
+      es: "{fund_isin} tiene unos gastos corrientes del {ter_pct}, por encima de la referencia de su categoría ({reference_pct}), y en los últimos {months} meses su alfa neta frente a su índice de referencia ha sido del {alpha_pct}: sus resultados no han compensado ese coste."
+      en: "{fund_isin} has ongoing charges of {ter_pct}, above the reference for its category ({reference_pct}), and over the last {months} months its net alpha against its benchmark was {alpha_pct}: its results have not made up for that cost."

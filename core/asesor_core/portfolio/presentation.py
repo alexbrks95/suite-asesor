@@ -115,12 +115,14 @@ def overlap_rows(
 
 
 def fee_rows(analysis: PortfolioAnalysis, lang: Language) -> list[Row]:
-    """(horizon, value with current charges, value with reference charges, cost)."""
+    """(horizon, value with current charges, value with typical charges, difference, charges
+    paid)."""
     return [
         (
             format_years(year.year, lang),
-            format_amount(year.value_current, lang),
+            format_amount(year.value_with_costs, lang),
             format_amount(year.value_reference, lang),
+            format_amount(year.cost_vs_reference, lang),
             format_amount(year.fee_cost, lang),
         )
         for year in analysis.fees.horizons
@@ -131,6 +133,7 @@ def fees_help(analysis: PortfolioAnalysis, lang: Language) -> str:
     return translate(
         "portfolio.page.fees_help",
         lang,
+        ter=format_percent(analysis.fees.ter_pct, lang, decimals=2),
         reference=format_percent(analysis.fees.reference_ter_pct, lang, decimals=2),
         gross=format_percent(analysis.fees.gross_return_pct, lang),
     )

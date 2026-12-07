@@ -231,12 +231,14 @@ def show_overlap(analysis: PortfolioAnalysis) -> None:
 def show_fees(analysis: PortfolioAnalysis) -> None:
     st.subheader(t("portfolio.page.fees_title"))
     st.caption(fees_help(analysis, lang))
-    reference = format_percent(analysis.fees.reference_ter_pct, lang, decimals=2)
     st.plotly_chart(
         charts.fee_lines(
             analysis.fees,
-            t("portfolio.page.fees_current", ter=format_percent(analysis.ter_pct, lang, 2)),
-            t("portfolio.page.fees_reference", reference=reference),
+            t("portfolio.page.fees_with", ter=format_percent(analysis.ter_pct, lang, 2)),
+            t(
+                "portfolio.page.fees_reference",
+                reference=format_percent(analysis.fees.reference_ter_pct, lang, 2),
+            ),
             t("portfolio.page.fees_year"),
             t("portfolio.page.fees_value"),
             separators=SEPARATORS,
@@ -245,10 +247,13 @@ def show_fees(analysis: PortfolioAnalysis) -> None:
         config={"displayModeBar": False},
     )
     table(
-        [column(c) for c in ("horizon", "current", "reference", "cost")],
+        [
+            column(c)
+            for c in ("horizon", "with_costs", "reference_costs", "cost_vs_reference", "cost")
+        ],
         fee_rows(analysis, lang),
     )
-    if analysis.fees.horizons[-1].fee_cost < 0:
+    if analysis.fees.cheaper_than_reference:
         st.caption(t("portfolio.page.fees_cheaper"))
 
 

@@ -164,7 +164,13 @@ def test_exposure_overlap_and_fee_rows(lang: Language) -> None:
     assert len(overlap_rows(analysis, PROVIDER, lang)) == len(analysis.overlaps)
     fees = fee_rows(analysis, lang)
     assert len(fees) == len(analysis.fees.horizons)
-    assert fees[-1][3] == format_amount(analysis.fees.horizons[-1].fee_cost, lang)
+    last = analysis.fees.horizons[-1]
+    assert fees[-1][1:] == (
+        format_amount(last.value_with_costs, lang),
+        format_amount(last.value_reference, lang),
+        format_amount(last.cost_vs_reference, lang),
+        format_amount(last.fee_cost, lang),
+    )
 
 
 def test_indicative_risk_text() -> None:
@@ -217,9 +223,9 @@ def test_rule_items_cite_the_rule_id() -> None:
 
 def test_ter_alert_shows_two_decimals_like_the_summary() -> None:
     analysis = analysis_of(CLIENTS[0])
-    [ter] = [a for a in analysis.alerts if a.rule_id is PortfolioRuleId.TER]
+    ter = next(a for a in analysis.alerts if a.rule_id is PortfolioRuleId.TER)
     [(_, message)] = rule_items([ter], RULES, PROVIDER, Language.ES)
-    assert "1,50 %" in message
+    assert "1,65 %" in message and "1,40 %" in message
 
 
 def test_profile_level_label_matches_profile_label() -> None:

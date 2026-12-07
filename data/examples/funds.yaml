@@ -8,6 +8,8 @@
 # - benchmark: index the fund is compared with (alpha, beta, tracking error); for an
 #   index fund, the index it tracks. Its history, like the funds', is synthetic
 #   (nav_history.csv and benchmark_history.csv, from scripts/generate_nav_history.py).
+# - category: broad category (money_market, short_term_bonds, bonds, mixed, equity,
+#   sector_equity, alternatives), to compare the fund's charges with similar funds.
 # - ter_pct: ongoing charges, % per year.
 # - domicile, cnmv_registered and unitholders: needed to tell whether a transfer between
 #   funds defers tax (module 3). unitholders is left empty for ETFs.
@@ -25,6 +27,7 @@ funds:
   - isin: ZZFND0000013
     name: {es: "Fondo Mixto Flexible Patrimonio (demo)", en: "Flexible Wealth Multi-Asset Fund (demo)"}
     manager: "Gestora Atalaya (demo)"
+    category: mixed
     tracked_index: null
     benchmark: "80% MSCI World + 20% Bloomberg Euro Aggregate"
     product_type: mixed_fund
@@ -77,6 +80,7 @@ funds:
   - isin: ZZFND0000021
     name: {es: "Fondo Mixto Moderado Global (demo)", en: "Global Moderate Multi-Asset Fund (demo)"}
     manager: "Gestora Atalaya (demo)"
+    category: mixed
     tracked_index: null
     benchmark: "25% MSCI World + 75% Bloomberg Euro Aggregate"
     product_type: mixed_fund
@@ -128,6 +132,7 @@ funds:
   - isin: ZZFND0000039
     name: {es: "Fondo Renta Variable Global Selección (demo)", en: "Global Equity Select Fund (demo)"}
     manager: "Gestora Atalaya (demo)"
+    category: equity
     tracked_index: null
     benchmark: "MSCI World"
     product_type: equity_fund
@@ -184,6 +189,7 @@ funds:
   - isin: ZZFND0000047
     name: {es: "Fondo Índice MSCI World (demo)", en: "MSCI World Index Fund (demo)"}
     manager: "Northgate Asset Management (demo)"
+    category: equity
     tracked_index: "MSCI World"
     benchmark: "MSCI World"
     product_type: equity_fund
@@ -235,6 +241,7 @@ funds:
   - isin: ZZFND0000054
     name: {es: "Fondo Índice Mercados Emergentes (demo)", en: "Emerging Markets Index Fund (demo)"}
     manager: "Northgate Asset Management (demo)"
+    category: equity
     tracked_index: "MSCI Emerging Markets"
     benchmark: "MSCI Emerging Markets"
     product_type: equity_fund
@@ -286,6 +293,7 @@ funds:
   - isin: ZZFND0000062
     name: {es: "ETF MSCI World (demo)", en: "MSCI World ETF (demo)"}
     manager: "Lumen Investments (demo)"
+    category: equity
     tracked_index: "MSCI World"
     benchmark: "MSCI World"
     product_type: etf
@@ -327,6 +335,7 @@ funds:
   - isin: ZZFND0000070
     name: {es: "Fondo Índice S&P 500 (demo)", en: "S&P 500 Index Fund (demo)"}
     manager: "Ibérica Gestión (demo)"
+    category: equity
     tracked_index: "S&P 500"
     benchmark: "S&P 500"
     product_type: equity_fund
@@ -378,6 +387,7 @@ funds:
   - isin: ZZFND0000088
     name: {es: "Fondo Renta Fija Corto Plazo (demo)", en: "Short-Term Bond Fund (demo)"}
     manager: "Ibérica Gestión (demo)"
+    category: short_term_bonds
     tracked_index: null
     benchmark: "Bloomberg Euro Aggregate 1-3 Year"
     product_type: bond_fund
@@ -425,6 +435,7 @@ funds:
   - isin: ZZFND0000096
     name: {es: "Fondo Monetario Tesorería (demo)", en: "Treasury Money Market Fund (demo)"}
     manager: "Ibérica Gestión (demo)"
+    category: money_market
     tracked_index: null
     benchmark: "€STR"
     product_type: money_market_fund
@@ -465,6 +476,7 @@ funds:
   - isin: ZZFND0000104
     name: {es: "Fondo Índice Renta Fija Global (demo)", en: "Global Aggregate Bond Index Fund (demo)"}
     manager: "Northgate Asset Management (demo)"
+    category: bonds
     tracked_index: "Bloomberg Global Aggregate (EUR hedged)"
     benchmark: "Bloomberg Global Aggregate (EUR hedged)"
     product_type: bond_fund
@@ -522,6 +534,7 @@ funds:
   - isin: ZZFND0000112
     name: {es: "Fondo Value Europeo (demo)", en: "European Value Fund (demo)"}
     manager: "Rhine Valley Capital (demo)"
+    category: equity
     tracked_index: null
     benchmark: "MSCI Europe Value"
     product_type: equity_fund
@@ -573,6 +586,7 @@ funds:
   - isin: ZZFND0000120
     name: {es: "Fondo Tecnología Global (demo)", en: "Global Technology Fund (demo)"}
     manager: "Rhine Valley Capital (demo)"
+    category: sector_equity
     tracked_index: null
     benchmark: "MSCI World Information Technology"
     product_type: equity_fund
@@ -613,3 +627,53 @@ funds:
       - {name: "ASML", weight_pct: "3.9"}
       - {name: "Oracle", weight_pct: "3.1"}
       - {name: "AMD", weight_pct: "2.9"}
+
+  # Actively managed bond fund: charges above the index fund's and above the reference for
+  # bond funds, with results that have made up for them in the synthetic history.
+  - isin: ZZFND0000138
+    name: {es: "Fondo Renta Fija Flexible Euro (demo)", en: "Flexible Euro Bond Fund (demo)"}
+    manager: "Ibérica Gestión (demo)"
+    category: bonds
+    tracked_index: null
+    benchmark: "Bloomberg Euro Aggregate"
+    product_type: bond_fund
+    sri: 3
+    complex: false
+    recommended_holding_years: 3
+    sfdr_article: 8
+    taxonomy_pct: 0
+    sustainable_pct: 10
+    pai_environment: true
+    pai_social: false
+    target_market:
+      client_types: [retail, professional]
+      min_knowledge_level: 1
+      min_capacity_level: 2
+      min_risk_tolerance_level: 2
+      return_profiles: [preservation, income]
+    ter_pct: "1.00"
+    domicile: ES
+    cnmv_registered: true
+    unitholders: 6400
+    nav: "12.4316"
+    nav_date: 2026-11-30
+    regions: {europe: "91.0", north_america: "9.0"}
+    sectors:
+      government: "52.0"
+      financials: "20.0"
+      utilities: "9.0"
+      industrials: "6.0"
+      communication_services: "5.0"
+      energy: "3.0"
+      cash: "5.0"
+    top_holdings:
+      - {name: "Bund 2.5% 2035", weight_pct: "5.5"}
+      - {name: "SPGB 3.15% 2033", weight_pct: "5.0"}
+      - {name: "BTP 3.85% 2034", weight_pct: "4.6"}
+      - {name: "OAT 3% 2034", weight_pct: "4.2"}
+      - {name: "US Treasury 4.25% 2034", weight_pct: "3.0"}
+      - {name: "Santander 3.25% 2028", weight_pct: "2.1"}
+      - {name: "Iberdrola 2.875% 2028", weight_pct: "1.9"}
+      - {name: "BNP Paribas 3.5% 2030", weight_pct: "1.7"}
+      - {name: "Telefónica 3% 2028", weight_pct: "1.5"}
+      - {name: "Enel 3% 2028", weight_pct: "1.4"}

@@ -130,11 +130,14 @@ def portfolio_report(
     pdf.heading(tr("portfolio.page.fees_title"))
     pdf.paragraph(fees_help(analysis, lang), muted=True)
     pdf.data_table(
-        [column(c) for c in ("horizon", "current", "reference", "cost")],
+        [
+            column(c)
+            for c in ("horizon", "with_costs", "reference_costs", "cost_vs_reference", "cost")
+        ],
         fee_rows(analysis, lang),
-        col_widths=(28, 50, 50, 46),
+        col_widths=(22, 38, 38, 38, 38),
     )
-    if analysis.fees.horizons[-1].fee_cost < 0:
+    if analysis.fees.cheaper_than_reference:
         pdf.paragraph(tr("portfolio.page.fees_cheaper"), muted=True)
 
     # --- Fit --------------------------------------------------------------------------------
