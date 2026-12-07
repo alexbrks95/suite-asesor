@@ -240,18 +240,32 @@ Las rentabilidades, la volatilidad, alpha, beta, el tracking error y la correlac
 
 **⏸ PARADA 2.5**: revisar las métricas del caso 2 (los dos fondos del MSCI World) y del caso 1 (los mixtos que se parecen). Commit: `feat(portfolio): performance, risk, correlation and volatility-based risk class`.
 
-### Sesión 2.6 — Página Cartera e informe con rentabilidad y riesgo
+### Sesión 2.6 — Costes: efecto acumulado y si se justifican
+Comparar los gastos con un TER de referencia del 0,2 % supone que la alternativa es siempre una cartera indexada: penaliza la gestión activa que aporta (p. ej. en renta fija) y no es neutral. La sección se replantea en dos preguntas distintas.
+
+**Tareas**
+- **Efecto acumulado de los costes**: la cartera con sus gastos actuales frente a la misma cartera **sin gastos**, a 10, 20 y 30 años, con la misma rentabilidad bruta supuesta. En euros (coste acumulado) y como **reducción de rentabilidad** anual. Sustituye a la comparación con el TER de referencia, que desaparece del YAML. Base normativa: ilustración del efecto acumulado de los costes sobre la rentabilidad (Reglamento Delegado 2017/565, art. 50, `# TODO-VERIFY`). Se dice que solo se cuentan los gastos corrientes (TER): no las comisiones de suscripción y reembolso, los costes de transacción ni la comisión de asesoramiento.
+- **¿Se justifica el coste?**, fondo a fondo frente a **su propio índice**: TER, rentabilidad neta frente al índice a 3 y 5 años, alpha neto y ratio de información (de `performance.py`). Un fondo con alpha neto positivo cubre su TER con lo que aporta; con alpha negativo, el coste no se ve compensado en ese periodo. Siempre con el aviso de que son resultados pasados y sintéticos.
+- **TER de referencia por categoría** en `portfolio_v1.yaml` (p. ej. RF corto plazo, RF activa, mixtos, RV índice, RV activa, alternativos), como política interna de demo, con su fuente. Cada fondo de `funds.yaml` declara su categoría.
+- **ALR-TER redefinida**: un fondo con TER por encima de la referencia de su categoría **y** alpha neto negativo a 5 años (o a 3 si no tiene 5): coste alto no justificado por los resultados. Sustituye a "TER de la cartera > 1,50 %". Matriz normativa actualizada.
+- **Datos de demo**: un fondo nuevo de **renta fija de gestión activa** (ISIN ficticio, SRI 2–3, TER más alto que el indexado) y alpha bruto suficiente en uno o dos fondos activos (la RF activa y el value europeo) para que la demo enseñe los dos casos: TER alto justificado y no justificado. Regenerar las series con el script y pasar otra vez los controles de verosimilitud.
+- Tests: coste acumulado cuadrado a mano (sin gastos el coste es cero; el coste crece con el horizonte), reducción de rentabilidad igual al TER con rentabilidad fija, ALR-TER solo cuando se dan las dos condiciones, y un fondo sin 3 años de historia no activa la alerta (sin datos no se juzga).
+
+**⏸ PARADA 2.6**: revisar con los tres casos qué fondos justifican su coste y cuáles no, y que la sección no recomiende productos. Commit: `feat(portfolio): cumulative cost effect and cost justification by category`.
+
+### Sesión 2.7 — Página Cartera e informe con rentabilidad, riesgo y costes
 **Tareas**
 - En la página Cartera:
   - tabla de rentabilidades por periodo (fondos, cartera e índice compuesto) y gráfico de evolución en base 100;
   - tabla de volatilidad, alpha, beta, TE, Sharpe y caída máxima, con selector de periodo (1, 3 o 5 años);
   - **mapa de calor de la correlación** como gráfico principal de diversificación;
   - tabla de posiciones repetidas en lugar del mapa de calor del solapamiento;
+  - sección de costes nueva: gráfico y tabla del efecto acumulado, y tabla de si se justifica el coste de cada fondo (sustituye al gráfico frente al TER de referencia);
   - nota visible de que la serie de la cartera es una simulación con los pesos actuales y de que los datos son sintéticos.
 - El informe PDF incluye lo mismo (tablas y barras, sin imágenes de los gráficos).
 - `docs/portfolio.md`, la matriz normativa y `PROGRESS.md`.
 
-**⏸ PARADA 2.6**: con los tres casos, comprobar que la correlación explica mejor que el solapamiento la falsa diversificación del caso 2. Commit: `feat(app): performance, risk and correlation in the portfolio page and report` + `docs(portfolio): performance and risk metrics`.
+**⏸ PARADA 2.7**: con los tres casos, comprobar que la correlación explica mejor que el solapamiento la falsa diversificación del caso 2, y que la sección de costes se entiende sin compararla con una cartera indexada. Commit: `feat(app): performance, risk and correlation in the portfolio page and report` + `docs(portfolio): performance and risk metrics`.
 
 ---
 
@@ -365,7 +379,7 @@ Las rentabilidades, la volatilidad, alpha, beta, el tracking error y la correlac
 | 0.1–0.2 | Esqueleto, CI, casos ficticios y base documental |
 | 1.1–1.5 | Idoneidad: perfil, coherencia, mercado objetivo, auditoría, páginas y PDF |
 | 2.1–2.3 | Cartera: datos, métricas, comisiones, encaje, alertas, página y PDF |
-| 2.4–2.6 | Cartera: series sintéticas, rentabilidad y riesgo por periodos, alpha, beta, TE, correlación, página y PDF |
+| 2.4–2.7 | Cartera: series sintéticas, rentabilidad y riesgo por periodos, alpha, beta, TE, correlación, costes y si se justifican, página y PDF |
 | 3.1–3.4 | Fiscalidad: IRPF, FIFO, simulador, plan de migración, páginas y PDF |
 | 4.1–4.2 | API REST: endpoints, errores, informes PDF y test de contrato |
 | F.1–F.2 | Caso completo, README, despliegue y demo |
