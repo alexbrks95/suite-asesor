@@ -84,6 +84,23 @@ def test_knowledge_quizzes_have_one_right_answer_and_a_dont_know_option() -> Non
         assert quiz.option("dont_know").points == 0
 
 
+def test_objective_question() -> None:
+    assert load_questionnaire().objective_question.id == "o_purpose"
+
+
+@pytest.mark.parametrize("change", ["second", "conditional"])
+def test_exactly_one_unconditional_objective_question(raw: dict[str, Any], change: str) -> None:
+    if change == "second":
+        _question(raw, "h_horizon")["dimension"] = "objective"
+        for option in _question(raw, "h_horizon")["options"]:
+            option["points"] = 0
+    else:
+        _question(raw, "o_purpose")["only_if"] = {"question": "k_education", "in": ["none"]}
+
+    with pytest.raises(ValidationError, match="exactly one unconditional objective"):
+        Questionnaire.model_validate(raw)
+
+
 def test_scoring_band_lookup() -> None:
     rule = ScoringRule.model_validate(
         {

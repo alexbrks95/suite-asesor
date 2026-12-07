@@ -10,10 +10,12 @@
   - ADR 0000 (plantilla), 0001 (flujo integrado) y 0002 (interfaz bilingüe); esqueleto de `docs/regulatory_matrix.md`. 73 tests.
 - Sesión 1.1: cuestionario de idoneidad configurable (`config/suitability_v1.yaml`: 4 bloques, 21 preguntas en es/en, 13 reglas con id y fuente), modelos y validación interna del cuestionario (`suitability/questionnaire.py`), cálculo del perfil, detección de incoherencias y evaluación (`suitability/profile.py`), respuestas de los 3 clientes ficticios, textos de perfil en los catálogos y matriz normativa rellena con test de completitud. 151 tests (incluidas 2 propiedades con hypothesis).
 
+- Sesión 1.2: productos con su mercado objetivo (`suitability/products.py`, 11 productos ficticios en `data/examples/products.yaml`), reglas de encaje versionadas (`config/product_fit_v1.yaml`: 13 reglas, tablas de horizonte y SRI máximo) y `assess_fit` con 4 resultados y comprobaciones trazables (`suitability/fit.py`). El perfil guarda ahora el objetivo del cliente. Matriz normativa ampliada. 211 tests.
+
 ## Pendiente
-- Sesión 1.2
+- Sesión 1.3
 - TODO-VERIFY: que el prefijo ficticio `ZZ` no lo use ninguna agencia de codificación (ANNA) para emitir ISIN.
-- TODO-VERIFY: número y versión vigente de las directrices de ESMA sobre gobernanza de producto (sesión 1.2).
+- TODO-VERIFY: correspondencia de los campos del mercado objetivo con el European MiFID Template (EMT), si algún día se conecta una fuente real.
 - Formato de números e importes según el idioma (1.234,56 € / €1,234.56): hacerlo cuando aparezcan los primeros importes en la interfaz (sesión 1.4 o 2.3).
 
 ## Decisiones
@@ -43,3 +45,9 @@
 - **Sin autoevaluación** (ESMA35-43-3172, párr. 46–48): los conocimientos se miden con 3 preguntas tipo test con una respuesta correcta y opción "No lo sé" (diversificación, bonos y tipos, apalancamiento), en lugar de preguntar qué productos entiende el cliente. KNW-01 exige acertar la de apalancamiento. La tolerancia usa la elección entre 3 carteras con ganancias y pérdidas en euros, no una frase sobre la actitud ante el riesgo.
 - PIA en dos preguntas (clima y medio ambiente; asuntos sociales, laborales, derechos humanos y corrupción), según los dos grupos de indicadores obligatorios del Reglamento Delegado 2022/1288, anexo I, cuadro 1 (párr. 26 de ESMA). No se piden criterios cuantitativos por indicador: queda como posible mejora.
 - INC-07: el ejemplo de contradicción del párr. 51 de ESMA (sin experiencia y actitud agresiva).
+- **Encaje con 4 resultados**: adecuado / adecuado solo si el cliente adapta sus preferencias de sostenibilidad (ESMA35-43-3172, párr. 81–82: la sostenibilidad se mira en un segundo paso) / no adecuado / pendiente (con incoherencias sin aclarar no se concluye sobre ningún producto).
+- **Dos capas de control**: el mercado objetivo que define el fabricante (TM-*, las cinco categorías de ESMA35-43-3448, párr. 19, en las escalas de la herramienta) y la política de la entidad (POL-SRI, tabla perfil → SRI máximo; POL-CPX, productos complejos con KNW-01).
+- **Sostenibilidad**: el producto debe cumplir todas las preferencias que fija el cliente (política interna). Un cliente sin preferencias es "neutral" y no tiene comprobaciones de sostenibilidad (párr. 85).
+- Cada producto se evalúa solo; la excepción por diversificación con enfoque de cartera (ESMA35-43-3448, párr. 62) se deja para el análisis de cartera (módulo 2).
+- `assess_fit` devuelve todas las comprobaciones (también las superadas) con el id de la regla y los valores comparados; `fit_message` traduce las fallidas. Tipo de cliente por defecto: minorista.
+- Los productos de ejemplo usan ISIN ficticios `ZZPRD…`; el modelo rechaza cualquier ISIN que no sea ficticio.

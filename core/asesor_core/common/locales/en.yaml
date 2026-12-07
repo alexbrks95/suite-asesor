@@ -48,3 +48,27 @@ suitability:
   status:
     complete: "Assessment complete"
     pending_clarification: "Pending clarification: some answers are inconsistent"
+  client_type:
+    retail: "Retail client"
+    professional: "Professional client"
+    eligible_counterparty: "Eligible counterparty"
+  product_type:
+    money_market_fund: "Money market fund"
+    bond_fund: "Bond fund"
+    mixed_fund: "Multi-asset fund"
+    equity_fund: "Equity fund"
+    etf: "ETF"
+    structured_product: "Structured product"
+    leveraged_etp: "Leveraged exchange-traded product"
+  sfdr_article: "SFDR Article {article}"
+  fit:
+    outcome:
+      suitable: "Suitable"
+      suitable_if_preferences_adapted: "Suitable only if the client adapts their sustainability preferences"
+      not_suitable: "Not suitable"
+      pending_clarification: "Pending: the inconsistent answers must be clarified first"
+    stage:
+      clarification: "Consistency of the information"
+      target_market: "Product target market"
+      firm_policy: "Firm policy"
+      sustainability: "Sustainability preferences"

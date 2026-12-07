@@ -1,0 +1,179 @@
+# Rules for assessing whether a product fits a client's suitability assessment.
+#
+# The checks run in this order and decide one of four outcomes:
+#   1. clarification   -> FIT-PEND: with unresolved inconsistencies, no product can be
+#                         assessed (pending_clarification).
+#   2. target_market   -> TM-*: the product's target market as defined by the manufacturer
+#                         (ESMA35-43-3448, para. 19). Any failure: not_suitable.
+#   3. firm_policy     -> POL-*: the firm's own suitability policy. Any failure: not_suitable.
+#   4. sustainability  -> SUS-*: only when the client has sustainability preferences, and only
+#                         after the other criteria (ESMA35-43-3172, para. 81). If only these
+#                         fail: suitable_if_preferences_adapted (para. 82); otherwise suitable.
+#
+# Internal policy (demo):
+#   - The target market thresholds use this tool's scales (knowledge 1-3, the rest 1-5).
+#   - Each product is assessed on its own. A sale outside the positive target market for
+#     diversification or hedging with a portfolio approach (ESMA35-43-3448, para. 62) is not
+#     considered here; it belongs to the portfolio analysis.
+#   - Every sustainability preference the client sets must be met by the product.
+#
+# Messages are user-facing text with {placeholders}; the code supplies the values.
+
+version: "1"
+validity:
+  valid_from: 2026-12-07
+  valid_to: null
+source:
+  - "Directive 2014/65/EU (MiFID II), arts. 24(2) and 25(2)"
+  - "Commission Delegated Regulation (EU) 2017/565, arts. 2(7) and 54"
+  - "ESMA Guidelines on MiFID II product governance requirements (ESMA35-43-3448)"
+  - "ESMA Guidelines on certain aspects of the MiFID II suitability requirements (ESMA35-43-3172)"
+last_reviewed: 2026-12-07
+
+# Shortest holding period, in years, covered by each horizon level of the questionnaire
+# (h_horizon: under 1, 1-3, 3-5, 5-10, over 10 years).
+horizon_min_years:
+  1: 0
+  2: 1
+  3: 3
+  4: 5
+  5: 10
+
+# Highest PRIIPs summary risk indicator (SRI, 1-7) the firm allows for each risk profile.
+max_sri_by_profile:
+  1: 2
+  2: 3
+  3: 4
+  4: 5
+  5: 7
+
+rules:
+  - id: FIT-PEND
+    stage: clarification
+    source: "Internal policy (demo) based on Delegated Regulation (EU) 2017/565, art. 54(7)(d) and 54(8); ESMA35-43-3172, general guideline 4, para. 51"
+    description:
+      es: "La evaluación de idoneidad no tiene incoherencias pendientes de aclarar."
+      en: "The suitability assessment has no inconsistencies pending clarification."
+    message:
+      es: "La evaluación tiene respuestas incoherentes sin aclarar ({rules}): no se puede concluir si el producto es adecuado."
+      en: "The assessment has unresolved inconsistent answers ({rules}): no conclusion can be reached on whether the product fits."
+
+  - id: TM-TYPE
+    stage: target_market
+    source: "Directive 2014/65/EU, art. 24(2); ESMA35-43-3448, para. 19(a)"
+    description:
+      es: "El mercado objetivo incluye el tipo de cliente (minorista, profesional o contraparte elegible)."
+      en: "The target market includes the type of client (retail, professional or eligible counterparty)."
+    message:
+      es: "El mercado objetivo del producto no incluye este tipo de cliente."
+      en: "The product's target market does not include this type of client."
+
+  - id: TM-KNW
+    stage: target_market
+    source: "Directive 2014/65/EU, art. 24(2); ESMA35-43-3448, para. 19(b)"
+    description:
+      es: "Los conocimientos y la experiencia del cliente alcanzan los del mercado objetivo."
+      en: "The client's knowledge and experience reach those of the target market."
+    message:
+      es: "El mercado objetivo exige conocimientos de nivel {required_level} (de 3) y el cliente tiene nivel {client_level}."
+      en: "The target market requires knowledge level {required_level} (out of 3) and the client is at level {client_level}."
+
+  - id: TM-CAP
+    stage: target_market
+    source: "Directive 2014/65/EU, art. 24(2); ESMA35-43-3448, para. 19(c)"
+    description:
+      es: "La capacidad de soportar pérdidas del cliente alcanza la del mercado objetivo."
+      en: "The client's ability to bear losses reaches that of the target market."
+    message:
+      es: "El mercado objetivo exige una capacidad de soportar pérdidas de nivel {required_level} (de 5) y la del cliente es de nivel {client_level}."
+      en: "The target market requires an ability to bear losses of level {required_level} (out of 5) and the client's is level {client_level}."
+
+  - id: TM-TOL
+    stage: target_market
+    source: "Directive 2014/65/EU, art. 24(2); ESMA35-43-3448, para. 19(d)"
+    description:
+      es: "La tolerancia al riesgo del cliente alcanza la del mercado objetivo."
+      en: "The client's risk tolerance reaches that of the target market."
+    message:
+      es: "El mercado objetivo exige una tolerancia al riesgo de nivel {required_level} (de 5) y la del cliente es de nivel {client_level}."
+      en: "The target market requires a risk tolerance of level {required_level} (out of 5) and the client's is level {client_level}."
+
+  - id: TM-OBJ
+    stage: target_market
+    source: "Directive 2014/65/EU, art. 24(2); ESMA35-43-3448, para. 19(e)"
+    description:
+      es: "El objetivo de inversión del cliente es uno de los del mercado objetivo."
+      en: "The client's investment objective is one of those of the target market."
+    message:
+      es: "El objetivo de inversión del cliente no está entre los del mercado objetivo del producto."
+      en: "The client's investment objective is not among those of the product's target market."
+
+  - id: TM-HOR
+    stage: target_market
+    source: "Directive 2014/65/EU, art. 24(2); Delegated Regulation (EU) 2017/565, art. 54(5); ESMA35-43-3448, para. 19(e)"
+    description:
+      es: "El horizonte del cliente cubre el periodo de mantenimiento recomendado del producto."
+      en: "The client's time horizon covers the product's recommended holding period."
+    message:
+      es: "El producto recomienda mantenerlo {product_years} años y el horizonte del cliente solo garantiza {client_years}."
+      en: "The product's recommended holding period is {product_years} years and the client's horizon only ensures {client_years}."
+
+  - id: POL-SRI
+    stage: firm_policy
+    source: "Internal policy (demo) based on Directive 2014/65/EU, art. 25(2) and ESMA35-43-3448, para. 19(d) (PRIIPs summary risk indicator)"
+    description:
+      es: "El indicador de riesgo (SRI) del producto no supera el máximo de la entidad para el perfil del cliente."
+      en: "The product's summary risk indicator (SRI) does not exceed the firm's maximum for the client's profile."
+    message:
+      es: "El indicador de riesgo del producto (SRI {sri}) supera el máximo de la entidad para el perfil del cliente (SRI {max_sri})."
+      en: "The product's risk indicator (SRI {sri}) exceeds the firm's maximum for the client's profile (SRI {max_sri})."
+
+  - id: POL-CPX
+    stage: firm_policy
+    source: "Delegated Regulation (EU) 2017/565, art. 54(2)(c); ESMA35-43-3172, general guideline 7, para. 72; rule KNW-01"
+    description:
+      es: "Si el producto es complejo, el cliente cumple la regla KNW-01."
+      en: "If the product is complex, the client meets rule KNW-01."
+    message:
+      es: "Es un producto complejo y el cliente no cumple la regla KNW-01 (conocimientos avanzados y respuesta correcta sobre el apalancamiento)."
+      en: "It is a complex product and the client does not meet rule KNW-01 (advanced knowledge and a right answer on leverage)."
+
+  - id: SUS-TAX
+    stage: sustainability
+    source: "Delegated Regulation (EU) 2017/565, arts. 2(7)(a) and 54(2)(a); ESMA35-43-3172, paras. 81 and 82; Internal policy (demo): every preference set is required"
+    description:
+      es: "El producto alcanza la proporción mínima de inversiones sostenibles según la Taxonomía que pide el cliente."
+      en: "The product reaches the client's minimum proportion of taxonomy-aligned investments."
+    message:
+      es: "El producto invierte como mínimo un {product_pct} % en actividades sostenibles según la Taxonomía y el cliente pide al menos un {client_pct} %."
+      en: "The product invests at least {product_pct}% in taxonomy-aligned activities and the client asks for at least {client_pct}%."
+
+  - id: SUS-SFDR
+    stage: sustainability
+    source: "Delegated Regulation (EU) 2017/565, arts. 2(7)(b) and 54(2)(a); ESMA35-43-3172, paras. 81 and 82; Internal policy (demo): every preference set is required"
+    description:
+      es: "El producto alcanza la proporción mínima de inversiones sostenibles según el SFDR que pide el cliente."
+      en: "The product reaches the client's minimum proportion of SFDR sustainable investments."
+    message:
+      es: "El producto tiene como mínimo un {product_pct} % de inversiones sostenibles según el SFDR y el cliente pide al menos un {client_pct} %."
+      en: "The product has at least {product_pct}% of SFDR sustainable investments and the client asks for at least {client_pct}%."
+
+  - id: SUS-PAI-ENV
+    stage: sustainability
+    source: "Delegated Regulation (EU) 2017/565, arts. 2(7)(c) and 54(2)(a); Delegated Regulation (EU) 2022/1288, Annex I, Table 1; ESMA35-43-3172, paras. 81 and 82; Internal policy (demo): every preference set is required"
+    description:
+      es: "El producto tiene en cuenta las incidencias adversas sobre el clima y el medio ambiente, si el cliente lo pide."
+      en: "The product considers adverse impacts on the climate and the environment, if the client asks for it."
+    message:
+      es: "El producto no tiene en cuenta las principales incidencias adversas sobre el clima y el medio ambiente, como pide el cliente."
+      en: "The product does not consider principal adverse impacts on the climate and the environment, as the client asks."
+
+  - id: SUS-PAI-SOC
+    stage: sustainability
+    source: "Delegated Regulation (EU) 2017/565, arts. 2(7)(c) and 54(2)(a); Delegated Regulation (EU) 2022/1288, Annex I, Table 1; ESMA35-43-3172, paras. 81 and 82; Internal policy (demo): every preference set is required"
+    description:
+      es: "El producto tiene en cuenta las incidencias adversas en asuntos sociales, laborales, derechos humanos y corrupción, si el cliente lo pide."
+      en: "The product considers adverse impacts on social and employee matters, human rights and corruption, if the client asks for it."
+    message:
+      es: "El producto no tiene en cuenta las principales incidencias adversas en asuntos sociales, laborales, derechos humanos y corrupción, como pide el cliente."
+      en: "The product does not consider principal adverse impacts on social and employee matters, human rights and corruption, as the client asks."

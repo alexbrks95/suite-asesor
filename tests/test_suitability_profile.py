@@ -61,6 +61,7 @@ def test_base_answers() -> None:
     assert (profile.knowledge_level, profile.capacity_level) == (2, 4)
     assert (profile.tolerance_level, profile.horizon_level) == (3, 5)
     assert profile.level == 3
+    assert profile.objective == "wealth_growth"
     assert profile.questionnaire_version == "1"
 
 

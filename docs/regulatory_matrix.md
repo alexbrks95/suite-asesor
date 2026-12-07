@@ -24,16 +24,36 @@ A test checks that every rule in the YAML files has a source and appears in this
 | INC-06 | Seeks high short-term returns but would sell everything after a 20% fall | Delegated Regulation (EU) 2017/565, art. 54(7)(d); ESMA35-43-3172, general guideline 4, paras. 49 and 51 | suitability | Verified 2026-12-07 |
 | INC-07 | No investments in 3 years but accepts losing more than 20% a year (ESMA's own example of little experience with an aggressive attitude to risk) | Delegated Regulation (EU) 2017/565, art. 54(7)(d); ESMA35-43-3172, general guideline 4, paras. 49 and 51 | suitability | Verified 2026-12-07 |
 
-Sustainability preferences (taxonomy-aligned minimum, SFDR sustainable investment minimum, and which principal adverse impacts to consider, split into the two groups of mandatory indicators of Delegated Regulation (EU) 2022/1288, Annex I, Table 1: climate and environment; social and employee matters, human rights, anti-corruption and anti-bribery) are collected as defined in Delegated Regulation (EU) 2017/565, art. 2(7), and art. 54(2)(a) and 54(5), as amended by Delegated Regulation (EU) 2021/1253, following ESMA35-43-3172, para. 26. They are matched against products from session 1.2.
+### Product fit (`config/product_fit_v1.yaml`)
+
+Checks run in stages. With unresolved inconsistencies the outcome is *pending clarification*; a failed target market or firm policy check makes the product *not suitable*; if only sustainability checks fail, it is *suitable only if the client adapts their sustainability preferences* (ESMA35-43-3172, paras. 81–82). Sustainability checks apply only to clients with preferences (para. 85). Target market thresholds use this tool's scales (internal policy), and each product is assessed on its own, without the diversification exception of ESMA35-43-3448, para. 62.
+
+| Rule id | Description | Source | Module | Status |
+|---|---|---|---|---|
+| FIT-PEND | No product can be assessed while inconsistencies are unresolved | Internal policy (demo) based on Delegated Regulation (EU) 2017/565, art. 54(7)(d) and 54(8); ESMA35-43-3172, general guideline 4, para. 51 | suitability | Verified 2026-12-07 |
+| TM-TYPE | Target market includes the client type | Directive 2014/65/EU, art. 24(2); ESMA35-43-3448, para. 19(a) | suitability | Verified 2026-12-07 |
+| TM-KNW | Client's knowledge level reaches the target market's | Directive 2014/65/EU, art. 24(2); ESMA35-43-3448, para. 19(b) | suitability | Verified 2026-12-07 |
+| TM-CAP | Client's ability to bear losses reaches the target market's | Directive 2014/65/EU, art. 24(2); ESMA35-43-3448, para. 19(c) | suitability | Verified 2026-12-07 |
+| TM-TOL | Client's risk tolerance reaches the target market's | Directive 2014/65/EU, art. 24(2); ESMA35-43-3448, para. 19(d) | suitability | Verified 2026-12-07 |
+| TM-OBJ | Client's objective is among the target market's | Directive 2014/65/EU, art. 24(2); ESMA35-43-3448, para. 19(e) | suitability | Verified 2026-12-07 |
+| TM-HOR | Client's horizon covers the recommended holding period | Directive 2014/65/EU, art. 24(2); Delegated Regulation (EU) 2017/565, art. 54(5); ESMA35-43-3448, para. 19(e) | suitability | Verified 2026-12-07 |
+| POL-SRI | Product SRI not above the firm's maximum for the profile (table in the YAML) | Internal policy (demo) based on Directive 2014/65/EU, art. 25(2) and ESMA35-43-3448, para. 19(d) | suitability | Verified 2026-12-07 |
+| POL-CPX | Complex products only for clients who meet KNW-01 | Delegated Regulation (EU) 2017/565, art. 54(2)(c); ESMA35-43-3172, general guideline 7, para. 72 | suitability | Verified 2026-12-07 |
+| SUS-TAX | Product reaches the client's minimum taxonomy-aligned proportion | Delegated Regulation (EU) 2017/565, arts. 2(7)(a) and 54(2)(a); ESMA35-43-3172, paras. 81–82; internal policy: every preference set is required | suitability | Verified 2026-12-07 |
+| SUS-SFDR | Product reaches the client's minimum SFDR sustainable proportion | Delegated Regulation (EU) 2017/565, arts. 2(7)(b) and 54(2)(a); ESMA35-43-3172, paras. 81–82; internal policy: every preference set is required | suitability | Verified 2026-12-07 |
+| SUS-PAI-ENV | Product considers climate and environment PAI if the client asks | Delegated Regulation (EU) 2017/565, arts. 2(7)(c) and 54(2)(a); Delegated Regulation (EU) 2022/1288, Annex I, Table 1; ESMA35-43-3172, paras. 81–82 | suitability | Verified 2026-12-07 |
+| SUS-PAI-SOC | Product considers social, employee, human rights and anti-corruption PAI if the client asks | Delegated Regulation (EU) 2017/565, arts. 2(7)(c) and 54(2)(a); Delegated Regulation (EU) 2022/1288, Annex I, Table 1; ESMA35-43-3172, paras. 81–82 | suitability | Verified 2026-12-07 |
+
+Sustainability preferences (taxonomy-aligned minimum, SFDR sustainable investment minimum, and which principal adverse impacts to consider, split into the two groups of mandatory indicators of Delegated Regulation (EU) 2022/1288, Annex I, Table 1: climate and environment; social and employee matters, human rights, anti-corruption and anti-bribery) are collected as defined in Delegated Regulation (EU) 2017/565, art. 2(7), and art. 54(2)(a) and 54(5), as amended by Delegated Regulation (EU) 2021/1253, following ESMA35-43-3172, para. 26. They are matched against products by the SUS-* rules below.
 
 ## Reference sources
 
 - Directive 2014/65/EU (MiFID II), art. 25.
 - Commission Delegated Regulation (EU) 2017/565, arts. 2(7), 54 and 55, as amended by Commission Delegated Regulation (EU) 2021/1253.
 - ESMA Guidelines on certain aspects of the MiFID II suitability requirements, ESMA35-43-3172 (official translations published in April 2023).
-- ESMA Guidelines on MiFID II product governance requirements.
+- ESMA Guidelines on MiFID II product governance requirements, ESMA35-43-3448 (2023 revision).
 - Regulation (EU) 2019/2088 (SFDR) and Commission Delegated Regulation (EU) 2022/1288 (SFDR RTS), Annex I.
 - Ley 35/2006 del Impuesto sobre la Renta de las Personas Físicas (LIRPF, Spanish personal income tax act).
 - Regulation (EU) 2016/679 (GDPR).
 
-_TODO-VERIFY: document number and current version of the ESMA product governance guidelines (session 1.2)._
+_TODO-VERIFY: mapping of the target market fields to the European MiFID Template (EMT), if a real data source is connected._

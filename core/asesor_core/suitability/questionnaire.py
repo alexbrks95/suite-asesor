@@ -184,6 +184,11 @@ class Questionnaire(_Frozen):
                 return question
         raise KeyError(f"unknown question {question_id!r}")
 
+    @property
+    def objective_question(self) -> Question:
+        """The question about the purpose of the investment (exactly one, validated)."""
+        return next(q for q in self.questions if q.dimension is Dimension.OBJECTIVE)
+
     def scoring_rule(self, dimension: Dimension) -> ScoringRule:
         for rule in self.scoring:
             if rule.dimension is dimension:
@@ -238,6 +243,10 @@ class Questionnaire(_Frozen):
         for rule in self.inconsistency_rules:
             for condition in rule.when:
                 check_condition(condition, rule.id)
+
+        objectives = [q for q in questions.values() if q.dimension is Dimension.OBJECTIVE]
+        if len(objectives) != 1 or objectives[0].only_if is not None:
+            raise ValueError("there must be exactly one unconditional objective question")
 
         fields = [q.field for q in questions.values() if q.field is not None]
         if sorted(fields) != sorted(SustainabilityField):

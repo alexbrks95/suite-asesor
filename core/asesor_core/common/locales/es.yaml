@@ -48,3 +48,27 @@ suitability:
   status:
     complete: "Evaluación completa"
     pending_clarification: "Pendiente de aclarar: hay respuestas incoherentes"
+  client_type:
+    retail: "Cliente minorista"
+    professional: "Cliente profesional"
+    eligible_counterparty: "Contraparte elegible"
+  product_type:
+    money_market_fund: "Fondo monetario"
+    bond_fund: "Fondo de renta fija"
+    mixed_fund: "Fondo mixto"
+    equity_fund: "Fondo de renta variable"
+    etf: "ETF"
+    structured_product: "Producto estructurado"
+    leveraged_etp: "Producto cotizado apalancado"
+  sfdr_article: "Artículo {article} del SFDR"
+  fit:
+    outcome:
+      suitable: "Adecuado"
+      suitable_if_preferences_adapted: "Adecuado solo si el cliente adapta sus preferencias de sostenibilidad"
+      not_suitable: "No adecuado"
+      pending_clarification: "Pendiente: hay que aclarar antes las respuestas incoherentes"
+    stage:
+      clarification: "Coherencia de la información"
+      target_market: "Mercado objetivo del producto"
+      firm_policy: "Política de la entidad"
+      sustainability: "Preferencias de sostenibilidad"

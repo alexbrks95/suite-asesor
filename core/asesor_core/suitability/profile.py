@@ -58,6 +58,7 @@ class RiskProfile(BaseModel):
     capacity_level: int = Field(ge=1, le=5)
     horizon_level: int = Field(ge=1, le=5)
     knowledge_level: int = Field(ge=1, le=3, description="1 basic … 3 advanced")
+    objective: str = Field(description="Option chosen in the objective question")
     complex_products_allowed: bool
     limiting_dimensions: tuple[Dimension, ...] = Field(
         description="Dimensions whose level equals the final profile (why it is not higher)"
@@ -174,6 +175,7 @@ def compute_risk_profile(answers: Answers, questionnaire: Questionnaire) -> Risk
         capacity_level=levels[Dimension.CAPACITY],
         horizon_level=levels[Dimension.HORIZON],
         knowledge_level=levels[Dimension.KNOWLEDGE],
+        objective=choices[questionnaire.objective_question.id],
         complex_products_allowed=complex_allowed,
         limiting_dimensions=limiting,
         points=points,

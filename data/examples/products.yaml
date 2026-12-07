@@ -1,0 +1,206 @@
+# Fictitious investment products for the demo. Not real products: the ISINs use the
+# fictitious prefix ZZ, and names, figures and target markets are illustrative.
+#
+# Target market thresholds use this tool's scales: knowledge 1-3; ability to bear losses
+# (capacity) and risk tolerance 1-5. `objectives` are option ids of the questionnaire's
+# objective question (o_purpose). `taxonomy_pct` and `sustainable_pct` are the minimum
+# proportions the product commits to.
+
+products:
+  - isin: ZZPRD0000013
+    name: {es: "Fondo Monetario Euro (demo)", en: "Euro Money Market Fund (demo)"}
+    product_type: money_market_fund
+    sri: 1
+    complex: false
+    recommended_holding_years: 0
+    sfdr_article: 6
+    taxonomy_pct: 0
+    sustainable_pct: 0
+    pai_environment: false
+    pai_social: false
+    target_market:
+      client_types: [retail, professional]
+      min_knowledge_level: 1
+      min_capacity_level: 1
+      min_risk_tolerance_level: 1
+      objectives: [preserve_capital, regular_income, home_purchase]
+
+  - isin: ZZPRD0000021
+    name: {es: "Fondo Renta Fija Corto Plazo Sostenible (demo)", en: "Sustainable Short-Term Bond Fund (demo)"}
+    product_type: bond_fund
+    sri: 2
+    complex: false
+    recommended_holding_years: 1
+    sfdr_article: 8
+    taxonomy_pct: 0
+    sustainable_pct: 10
+    pai_environment: true
+    pai_social: false
+    target_market:
+      client_types: [retail, professional]
+      min_knowledge_level: 1
+      min_capacity_level: 1
+      min_risk_tolerance_level: 1
+      objectives: [preserve_capital, regular_income, home_purchase]
+
+  - isin: ZZPRD0000039
+    name: {es: "Fondo Renta Fija Global (demo)", en: "Global Bond Fund (demo)"}
+    product_type: bond_fund
+    sri: 3
+    complex: false
+    recommended_holding_years: 3
+    sfdr_article: 6
+    taxonomy_pct: 0
+    sustainable_pct: 0
+    pai_environment: false
+    pai_social: false
+    target_market:
+      client_types: [retail, professional]
+      min_knowledge_level: 1
+      min_capacity_level: 2
+      min_risk_tolerance_level: 2
+      objectives: [regular_income, retirement, wealth_growth]
+
+  - isin: ZZPRD0000047
+    name: {es: "Fondo Mixto Conservador ESG (demo)", en: "Conservative Multi-Asset ESG Fund (demo)"}
+    product_type: mixed_fund
+    sri: 3
+    complex: false
+    recommended_holding_years: 3
+    sfdr_article: 8
+    taxonomy_pct: 0
+    sustainable_pct: 20
+    pai_environment: true
+    pai_social: true
+    target_market:
+      client_types: [retail, professional]
+      min_knowledge_level: 1
+      min_capacity_level: 2
+      min_risk_tolerance_level: 2
+      objectives: [regular_income, retirement, wealth_growth]
+
+  - isin: ZZPRD0000054
+    name: {es: "Fondo Mixto Equilibrado ESG (demo)", en: "Balanced Multi-Asset ESG Fund (demo)"}
+    product_type: mixed_fund
+    sri: 4
+    complex: false
+    recommended_holding_years: 5
+    sfdr_article: 8
+    taxonomy_pct: 5
+    sustainable_pct: 30
+    pai_environment: true
+    pai_social: true
+    target_market:
+      client_types: [retail, professional]
+      min_knowledge_level: 1
+      min_capacity_level: 3
+      min_risk_tolerance_level: 3
+      objectives: [retirement, wealth_growth]
+
+  - isin: ZZPRD0000062
+    name: {es: "Fondo Indexado Renta Variable Global (demo)", en: "Global Equity Index Fund (demo)"}
+    product_type: equity_fund
+    sri: 4
+    complex: false
+    recommended_holding_years: 7
+    sfdr_article: 6
+    taxonomy_pct: 0
+    sustainable_pct: 0
+    pai_environment: false
+    pai_social: false
+    target_market:
+      client_types: [retail, professional]
+      min_knowledge_level: 1
+      min_capacity_level: 3
+      min_risk_tolerance_level: 3
+      objectives: [retirement, wealth_growth]
+
+  - isin: ZZPRD0000070
+    name: {es: "ETF Renta Variable Mundial ESG (demo)", en: "World Equity ESG ETF (demo)"}
+    product_type: etf
+    sri: 4
+    complex: false
+    recommended_holding_years: 7
+    sfdr_article: 8
+    taxonomy_pct: 2
+    sustainable_pct: 15
+    pai_environment: true
+    pai_social: true
+    target_market:
+      client_types: [retail, professional]
+      min_knowledge_level: 2
+      min_capacity_level: 3
+      min_risk_tolerance_level: 3
+      objectives: [retirement, wealth_growth]
+
+  - isin: ZZPRD0000088
+    name: {es: "Fondo Renta Variable Transición Climática (demo)", en: "Climate Transition Equity Fund (demo)"}
+    product_type: equity_fund
+    sri: 5
+    complex: false
+    recommended_holding_years: 7
+    sfdr_article: 9
+    taxonomy_pct: 30
+    sustainable_pct: 85
+    pai_environment: true
+    pai_social: true
+    target_market:
+      client_types: [retail, professional]
+      min_knowledge_level: 2
+      min_capacity_level: 4
+      min_risk_tolerance_level: 4
+      objectives: [retirement, wealth_growth]
+
+  - isin: ZZPRD0000096
+    name: {es: "Fondo Renta Variable Emergentes (demo)", en: "Emerging Markets Equity Fund (demo)"}
+    product_type: equity_fund
+    sri: 5
+    complex: false
+    recommended_holding_years: 7
+    sfdr_article: 6
+    taxonomy_pct: 0
+    sustainable_pct: 0
+    pai_environment: false
+    pai_social: false
+    target_market:
+      client_types: [retail, professional]
+      min_knowledge_level: 2
+      min_capacity_level: 4
+      min_risk_tolerance_level: 4
+      objectives: [wealth_growth]
+
+  - isin: ZZPRD0000104
+    name: {es: "Bono Estructurado Autocancelable (demo)", en: "Autocallable Structured Note (demo)"}
+    product_type: structured_product
+    sri: 5
+    complex: true
+    recommended_holding_years: 5
+    sfdr_article: 6
+    taxonomy_pct: 0
+    sustainable_pct: 0
+    pai_environment: false
+    pai_social: false
+    target_market:
+      client_types: [retail, professional]
+      min_knowledge_level: 3
+      min_capacity_level: 4
+      min_risk_tolerance_level: 4
+      objectives: [regular_income, wealth_growth]
+
+  - isin: ZZPRD0000112
+    name: {es: "ETP Apalancado x3 sobre Índice (demo)", en: "3x Leveraged Index ETP (demo)"}
+    product_type: leveraged_etp
+    sri: 7
+    complex: true
+    recommended_holding_years: 0
+    sfdr_article: 6
+    taxonomy_pct: 0
+    sustainable_pct: 0
+    pai_environment: false
+    pai_social: false
+    target_market:
+      client_types: [retail, professional]
+      min_knowledge_level: 3
+      min_capacity_level: 5
+      min_risk_tolerance_level: 5
+      objectives: [short_term_speculation]
