@@ -9,6 +9,7 @@ Business logic returns message keys and parameters; translation happens when the
 is presented (app, API or PDF).
 """
 
+from decimal import ROUND_HALF_UP, Decimal
 from enum import StrEnum
 from functools import cache
 from pathlib import Path
@@ -72,6 +73,36 @@ def translate(key: str, lang: Language = DEFAULT_LANGUAGE, **params: Any) -> str
     except KeyError as error:
         raise MissingTranslationError(f"No '{lang.value}' translation for key {key!r}") from error
     return template.format(**params)
+
+
+def format_number(
+    value: Decimal | int, lang: Language = DEFAULT_LANGUAGE, decimals: int = 2
+) -> str:
+    """A number rounded half up for display: "1.234,56" in Spanish, "1,234.56" in English.
+
+    Rounding happens only here, when a figure is shown, never in intermediate steps.
+    """
+    rounded = Decimal(value).quantize(Decimal(1).scaleb(-decimals), rounding=ROUND_HALF_UP)
+    text = f"{rounded:,.{decimals}f}"
+    if lang is Language.ES:
+        text = text.translate(str.maketrans(",.", ".,"))
+    return text
+
+
+def format_percent(
+    value: Decimal | int, lang: Language = DEFAULT_LANGUAGE, decimals: int = 1
+) -> str:
+    """A percentage (0-100): "19,1 %" in Spanish, "19.1%" in English."""
+    number = format_number(value, lang, decimals)
+    return f"{number} %" if lang is Language.ES else f"{number}%"
+
+
+def format_amount(value: Decimal | int, lang: Language = DEFAULT_LANGUAGE) -> str:
+    """An amount in euros: "1.234,56 €" in Spanish, "€1,234.56" in English."""
+    if lang is Language.ES:
+        return f"{format_number(value, lang)} €"
+    number = format_number(abs(Decimal(value)), lang)
+    return f"-€{number}" if Decimal(value) < 0 and number != "0.00" else f"€{number}"
 
 
 def format_years(years: int, lang: Language = DEFAULT_LANGUAGE) -> str:

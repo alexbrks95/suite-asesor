@@ -6,9 +6,10 @@ vendor or the firm's product database) can be plugged in later by implementing t
 protocol.
 
 A `Fund` is a `Product` (so `assess_fit` works on it unchanged) plus the data needed to
-analyse a portfolio and, in module 3, the tax treatment of a fund transfer: ongoing
-charges, domicile, CNMV registration, number of unitholders, net asset value, region and
-sector breakdowns and the top 10 holdings.
+analyse a portfolio and, in module 3, the tax treatment of a fund transfer: the index it
+replicates (for index funds and ETFs), ongoing charges, domicile, CNMV registration,
+number of unitholders, net asset value, region and sector breakdowns and the top 10
+holdings.
 """
 
 from datetime import date
@@ -86,6 +87,9 @@ def _check_breakdown[K](breakdown: dict[K, Decimal]) -> dict[K, Decimal]:
 
 class Fund(Product):
     manager: str = Field(min_length=1, description="Fictitious management company")
+    tracked_index: str | None = Field(
+        min_length=1, description="Index the fund replicates; None if actively managed"
+    )
     ter_pct: Decimal = Field(ge=0, le=10, description="Ongoing charges, % per year")
     domicile: str = Field(pattern=r"^[A-Z]{2}$", description="ISO 3166-1 country code")
     cnmv_registered: bool = Field(description="Registered with the CNMV for marketing in Spain")

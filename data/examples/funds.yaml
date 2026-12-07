@@ -3,6 +3,8 @@
 #
 # Each fund has every field of a product (see products.yaml), so its suitability can be
 # assessed, plus the data needed to analyse a portfolio:
+# - tracked_index: index the fund replicates (index funds and ETFs); null if actively
+#   managed. Two funds tracking the same index hold almost the same securities.
 # - ter_pct: ongoing charges, % per year.
 # - domicile, cnmv_registered and unitholders: needed to tell whether a transfer between
 #   funds defers tax (module 3). unitholders is left empty for ETFs.
@@ -20,6 +22,7 @@ funds:
   - isin: ZZFND0000013
     name: {es: "Fondo Mixto Flexible Patrimonio (demo)", en: "Flexible Wealth Multi-Asset Fund (demo)"}
     manager: "Gestora Atalaya (demo)"
+    tracked_index: null
     product_type: mixed_fund
     sri: 4
     complex: false
@@ -70,6 +73,7 @@ funds:
   - isin: ZZFND0000021
     name: {es: "Fondo Mixto Moderado Global (demo)", en: "Global Moderate Multi-Asset Fund (demo)"}
     manager: "Gestora Atalaya (demo)"
+    tracked_index: null
     product_type: mixed_fund
     sri: 3
     complex: false
@@ -119,6 +123,7 @@ funds:
   - isin: ZZFND0000039
     name: {es: "Fondo Renta Variable Global Selección (demo)", en: "Global Equity Select Fund (demo)"}
     manager: "Gestora Atalaya (demo)"
+    tracked_index: null
     product_type: equity_fund
     sri: 4
     complex: false
@@ -173,6 +178,7 @@ funds:
   - isin: ZZFND0000047
     name: {es: "Fondo Índice MSCI World (demo)", en: "MSCI World Index Fund (demo)"}
     manager: "Northgate Asset Management (demo)"
+    tracked_index: "MSCI World"
     product_type: equity_fund
     sri: 4
     complex: false
@@ -222,6 +228,7 @@ funds:
   - isin: ZZFND0000054
     name: {es: "Fondo Índice Mercados Emergentes (demo)", en: "Emerging Markets Index Fund (demo)"}
     manager: "Northgate Asset Management (demo)"
+    tracked_index: "MSCI Emerging Markets"
     product_type: equity_fund
     sri: 4
     complex: false
@@ -271,6 +278,7 @@ funds:
   - isin: ZZFND0000062
     name: {es: "ETF MSCI World (demo)", en: "MSCI World ETF (demo)"}
     manager: "Lumen Investments (demo)"
+    tracked_index: "MSCI World"
     product_type: etf
     sri: 4
     complex: false
@@ -310,6 +318,7 @@ funds:
   - isin: ZZFND0000070
     name: {es: "Fondo Índice S&P 500 (demo)", en: "S&P 500 Index Fund (demo)"}
     manager: "Ibérica Gestión (demo)"
+    tracked_index: "S&P 500"
     product_type: equity_fund
     sri: 4
     complex: false
@@ -359,6 +368,7 @@ funds:
   - isin: ZZFND0000088
     name: {es: "Fondo Renta Fija Corto Plazo (demo)", en: "Short-Term Bond Fund (demo)"}
     manager: "Ibérica Gestión (demo)"
+    tracked_index: null
     product_type: bond_fund
     sri: 2
     complex: false
@@ -404,6 +414,7 @@ funds:
   - isin: ZZFND0000096
     name: {es: "Fondo Monetario Tesorería (demo)", en: "Treasury Money Market Fund (demo)"}
     manager: "Ibérica Gestión (demo)"
+    tracked_index: null
     product_type: money_market_fund
     sri: 1
     complex: false
@@ -442,6 +453,7 @@ funds:
   - isin: ZZFND0000104
     name: {es: "Fondo Índice Renta Fija Global (demo)", en: "Global Aggregate Bond Index Fund (demo)"}
     manager: "Northgate Asset Management (demo)"
+    tracked_index: "Bloomberg Global Aggregate (EUR hedged)"
     product_type: bond_fund
     sri: 3
     complex: false
@@ -497,6 +509,7 @@ funds:
   - isin: ZZFND0000112
     name: {es: "Fondo Value Europeo (demo)", en: "European Value Fund (demo)"}
     manager: "Rhine Valley Capital (demo)"
+    tracked_index: null
     product_type: equity_fund
     sri: 4
     complex: false
@@ -546,6 +559,7 @@ funds:
   - isin: ZZFND0000120
     name: {es: "Fondo Tecnología Global (demo)", en: "Global Technology Fund (demo)"}
     manager: "Rhine Valley Capital (demo)"
+    tracked_index: null
     product_type: equity_fund
     sri: 5
     complex: false

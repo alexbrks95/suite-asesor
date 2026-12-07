@@ -63,7 +63,7 @@ apps-financieras/
 │   ├── main.py       # FastAPI: /v1, OpenAPI, manejo de errores, parámetro lang
 │   ├── schemas.py    # modelos de petición y respuesta (reutilizan los de asesor_core)
 │   └── routes/       # suitability, audit, portfolio, tax
-├── config/           # suitability_v1.yaml, tax_es.yaml (por ejercicio), alerts.yaml
+├── config/           # suitability_v1.yaml, product_fit_v1.yaml, portfolio_v1.yaml, tax_es.yaml (por ejercicio)
 ├── data/examples/    # clients.yaml, products.yaml, funds.yaml (todo ficticio, textos en es/en)
 ├── docs/
 │   ├── regulatory_matrix.md  # regla → fuente normativa
@@ -189,8 +189,8 @@ apps-financieras/
 - Proyección del **coste de las comisiones a 10, 20 y 30 años** (la cartera actual frente a la misma con un TER de referencia configurable, por defecto 0,2 %), en euros.
 - **Indicador de riesgo orientativo** de la cartera. El SRI se asigna por tramos de volatilidad y no se puede promediar: la media ponderada se muestra solo como indicador aproximado y se explica así en la interfaz (`# TODO-VERIFY`).
 - Encaje con el perfil del cliente reutilizando `evaluar_encaje`, fondo a fondo y a nivel de cartera.
-- **Índice de referencia** (`benchmark`) en cada fondo de `funds.yaml`. El solapamiento con las 10 primeras posiciones es una cota inferior y se queda corto con fondos casi idénticos (el indexado y el ETF del MSCI World del caso 2 dan ~27 %; los fondos del caso 1 comparten 8 de 10 nombres con un 19 %). Por eso las alertas de solapamiento miran tres cosas: el % de solapamiento, el **mismo índice de referencia** y el **número de posiciones comunes** entre las 10 primeras.
-- Alertas basadas en reglas, con los umbrales en `config/alerts.yaml`: "Solapamiento alto entre X e Y", "X e Y replican el mismo índice", "El 60 % está en EE. UU.", "El TER está por encima del 1 %"… En lenguaje claro y **sin recomendar productos concretos**.
+- **Índice replicado** (`tracked_index`, vacío en los fondos de gestión activa) en cada fondo de `funds.yaml`. El solapamiento con las 10 primeras posiciones es una cota inferior y se queda corto con fondos casi idénticos (el indexado y el ETF del MSCI World del caso 2 dan ~27 %; los fondos del caso 1 comparten 8 de 10 nombres con un 19 %). Por eso las alertas de solapamiento miran tres cosas: el % de solapamiento, el **mismo índice de referencia** y el **número de posiciones comunes** entre las 10 primeras.
+- Alertas basadas en reglas, con los umbrales en `config/portfolio_v1.yaml` (junto con las hipótesis de las comisiones y las reglas de encaje de la cartera): "Solapamiento alto entre X e Y", "X e Y replican el mismo índice", "El 60 % está en EE. UU.", "El TER está por encima del 1 %"… En lenguaje claro y **sin recomendar productos concretos**.
 - Tests.
 
 **⏸ PARADA 2.2**: probar con la cartera concentrada del cliente conservador y con una diversificada; revisar que las alertas tienen sentido. Commit: `feat(analizador): coste de comisiones, riesgo orientativo, encaje y alertas`.

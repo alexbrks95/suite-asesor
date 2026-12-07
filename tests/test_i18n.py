@@ -1,6 +1,7 @@
 """Tests for the user-facing text catalogues and translation helpers."""
 
 import re
+from decimal import Decimal
 from string import Formatter
 
 import pytest
@@ -11,6 +12,9 @@ from asesor_core.common.i18n import (
     Language,
     LocalizedText,
     MissingTranslationError,
+    format_amount,
+    format_number,
+    format_percent,
     format_years,
     load_catalog,
     translate,
@@ -100,3 +104,32 @@ def test_localized_text_requires_both_languages() -> None:
         LocalizedText.model_validate({"es": "Hola"})
     with pytest.raises(ValidationError):
         LocalizedText(es="Hola", en="")
+
+
+@pytest.mark.parametrize(
+    "value, lang, expected",
+    [
+        (Decimal("1234.565"), Language.ES, "1.234,57"),
+        (Decimal("1234.565"), Language.EN, "1,234.57"),
+        (Decimal("0.005"), Language.ES, "0,01"),
+        (Decimal("-1234567.891"), Language.ES, "-1.234.567,89"),
+        (7, Language.EN, "7.00"),
+    ],
+)
+def test_format_number_rounds_half_up_with_local_separators(
+    value: Decimal | int, lang: Language, expected: str
+) -> None:
+    assert format_number(value, lang) == expected
+
+
+def test_format_percent() -> None:
+    assert format_percent(Decimal("19.15"), Language.ES) == "19,2 %"
+    assert format_percent(Decimal("19.15"), Language.EN) == "19.2%"
+    assert format_percent(Decimal("0.48"), Language.EN, decimals=2) == "0.48%"
+
+
+def test_format_amount() -> None:
+    assert format_amount(Decimal("149875.2"), Language.ES) == "149.875,20 €"
+    assert format_amount(Decimal("149875.2"), Language.EN) == "€149,875.20"
+    assert format_amount(Decimal("-550.149"), Language.EN) == "-€550.15"
+    assert format_amount(Decimal("-0.001"), Language.EN) == "€0.00"

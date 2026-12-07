@@ -44,6 +44,22 @@ Checks run in stages. With unresolved inconsistencies the outcome is *pending cl
 | SUS-PAI-ENV | Product considers climate and environment PAI if the client asks | Delegated Regulation (EU) 2017/565, arts. 2(7)(c) and 54(2)(a); Delegated Regulation (EU) 2022/1288, Annex I, Table 1; ESMA35-43-3172, paras. 81–82 | suitability | Verified 2026-12-07 |
 | SUS-PAI-SOC | Product considers social, employee, human rights and anti-corruption PAI if the client asks | Delegated Regulation (EU) 2017/565, arts. 2(7)(c) and 54(2)(a); Delegated Regulation (EU) 2022/1288, Annex I, Table 1; ESMA35-43-3172, paras. 81–82 | suitability | Verified 2026-12-07 |
 
+### Portfolio (`config/portfolio_v1.yaml`)
+
+Each fund first goes through the product fit rules above; these rules judge the portfolio as a whole. Alerts (ALR-*) are this tool's own warnings, not regulatory requirements; their thresholds are in the YAML.
+
+| Rule id | Description | Source | Module | Status |
+|---|---|---|---|---|
+| PF-DIV | Funds outside their positive target market are outside only on capacity, tolerance, objectives, horizon or the firm's SRI limit, which a portfolio approach can justify; never on client type, knowledge or complex products | ESMA35-43-3448, paras. 62 and 64 | portfolio | Verified 2026-12-07 |
+| PF-DIV-MAX | Funds outside their target market stay within a maximum share of the portfolio (20 %) | Internal policy (demo) based on ESMA35-43-3448, para. 62, and its Final report (2023), Annex VI, good practice 10 | portfolio | Verified 2026-12-07 |
+| PF-RISK | Indicative risk (weighted average SRI) not above the firm's maximum SRI for the profile | Internal policy (demo) based on Directive 2014/65/EU, art. 25(2) and ESMA35-43-3448, para. 62. The SRI is a class and is not additive, so the average is only indicative (TODO-VERIFY: Delegated Regulation (EU) 2017/653, Annex II) | portfolio | Internal policy (demo) |
+| ALR-IDX | Two funds track the same index | Internal policy (demo) | portfolio | — |
+| ALR-OVL | Two funds' top 10 holdings overlap above a threshold or share many names | Internal policy (demo) | portfolio | — |
+| ALR-REG | One region above a share of the portfolio | Internal policy (demo) | portfolio | — |
+| ALR-SEC | One sector above a share of the portfolio (government debt and cash excluded) | Internal policy (demo) | portfolio | — |
+| ALR-CONC | One fund above a share of the portfolio | Internal policy (demo) | portfolio | — |
+| ALR-TER | Portfolio ongoing charges above a threshold | Internal policy (demo) | portfolio | — |
+
 ### Record keeping (`asesor_core/suitability/audit.py`)
 
 Not a configurable rule but a design requirement; see ADR 0003.
@@ -62,7 +78,7 @@ Sustainability preferences (taxonomy-aligned minimum, SFDR sustainable investmen
 - Directive 2014/65/EU (MiFID II), art. 25.
 - Commission Delegated Regulation (EU) 2017/565, arts. 2(7), 54 and 55, as amended by Commission Delegated Regulation (EU) 2021/1253.
 - ESMA Guidelines on certain aspects of the MiFID II suitability requirements, ESMA35-43-3172 (official translations published in April 2023).
-- ESMA Guidelines on MiFID II product governance requirements, ESMA35-43-3448 (2023 revision).
+- ESMA Guidelines on MiFID II product governance requirements, ESMA35-43-3448 (2023 revision), and its Final report (March 2023), Annex VI (good practices).
 - Regulation (EU) 2019/2088 (SFDR) and Commission Delegated Regulation (EU) 2022/1288 (SFDR RTS), Annex I.
 - Ley 35/2006 del Impuesto sobre la Renta de las Personas Físicas (LIRPF, Spanish personal income tax act).
 - Regulation (EU) 2016/679 (GDPR).

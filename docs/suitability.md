@@ -86,5 +86,5 @@ The Streamlit page (`app/views/suitability.py`) and, later, the API are thin ada
 
 - The report is an assessment record, not the statement on suitability that a firm must give a retail client with each piece of advice (Delegated Regulation (EU) 2017/565, art. 54(12)). That statement explains why a *specific recommendation* meets the client's objectives and circumstances. This tool makes no recommendation, so it does not produce one; the report says so on its first page.
 - The products, clients and thresholds are fictitious. The results are an illustrative example and recommend no real product.
-- Each product is assessed on its own. Holding a product outside its positive target market for diversification, with a portfolio approach (ESMA35-43-3448, para. 62), belongs to the portfolio analysis (module 2).
+- Each product is assessed on its own. Holding a product outside its positive target market for diversification, with a portfolio approach (ESMA35-43-3448, para. 62), is applied by the portfolio analysis (`asesor_core/portfolio/fit.py`, rules PF-*).
 - The target market fields follow this tool's scales, not the European MiFID Template field by field (`TODO-VERIFY` in [PROGRESS.md](../PROGRESS.md)).

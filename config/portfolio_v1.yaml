@@ -1,0 +1,140 @@
+# Rules and assumptions for analysing a client's current portfolio.
+#
+# 1. fee_projection: assumptions behind the cost of ongoing charges over time.
+# 2. Portfolio fit (PF-*): each fund is assessed with the product fit rules
+#    (config/product_fit_v1.yaml); these rules then decide whether the portfolio as a whole
+#    fits the client. With a portfolio approach, a fund outside its positive target market
+#    can be held for diversification if the portfolio as a whole is suitable
+#    (ESMA35-43-3448, para. 62), but never when it fails on client type or knowledge and
+#    experience (para. 64).
+# 3. Alerts (ALR-*): plain-language warnings about costs, concentration and overlap. They
+#    describe the portfolio; they never recommend a product.
+#
+# Percentages are 0-100 and quoted so they are read exactly. Messages are user-facing text
+# with {placeholders}: `*_pct` values are written as percentages in the chosen language,
+# `*_isin` values as the fund's name, `*_isins` as a list of fund names, and `region` and
+# `sector` as their translated labels.
+
+version: "1"
+validity:
+  valid_from: 2026-12-07
+  valid_to: null
+source:
+  - "ESMA Guidelines on MiFID II product governance requirements (ESMA35-43-3448), paras. 62-66"
+  - "ESMA35-43-3448 Final report, Annex VI, good practice 10"
+  - "Directive 2014/65/EU (MiFID II), art. 25(2)"
+last_reviewed: 2026-12-07
+
+# Internal policy (demo): illustrative assumptions, not a forecast.
+fee_projection:
+  reference_ter_pct: "0.20"  # ongoing charges of a low-cost index portfolio
+  gross_return_pct: "4.0"    # yearly return before charges
+  horizons_years: [10, 20, 30]
+
+diversification:
+  # Target market and policy rules whose failure a portfolio approach can justify. Client
+  # type (TM-TYPE) and knowledge (TM-KNW, POL-CPX) never can (ESMA35-43-3448, para. 64).
+  # The product's SRI limit is replaced by PF-RISK at portfolio level.
+  justifiable_rules: [TM-CAP, TM-TOL, TM-OBJ, TM-HOR, POL-SRI]
+  # Largest share of the portfolio the firm accepts outside the funds' positive target
+  # market (good practice 10 of the final report: a pre-defined percentage of the assets).
+  max_outside_target_market_pct: "20"
+
+alert_thresholds:
+  overlap_pct: "15"       # sum of the shared top-10 weights (a lower bound)
+  common_holdings: 6      # shared names among the top 10
+  region_pct: "60"
+  sector_pct: "40"        # government debt and cash are not counted as concentration
+  fund_weight_pct: "50"
+  ter_pct: "1.50"
+
+rules:
+  - id: PF-DIV
+    stage: portfolio_fit
+    source: "ESMA35-43-3448, paras. 62 and 64"
+    description:
+      es: "Los fondos fuera de su mercado objetivo lo están solo por motivos que la diversificación puede justificar."
+      en: "Funds outside their target market are only outside for reasons that diversification can justify."
+    message:
+      es: "Estos fondos no encajan por motivos que la diversificación no justifica (tipo de cliente, conocimientos o productos complejos): {funds_isins}."
+      en: "These funds do not fit for reasons that diversification cannot justify (client type, knowledge or complex products): {funds_isins}."
+
+  - id: PF-DIV-MAX
+    stage: portfolio_fit
+    source: "Internal policy (demo) based on ESMA35-43-3448, para. 62, and its Final report, Annex VI, good practice 10"
+    description:
+      es: "Los fondos fuera de su mercado objetivo no superan el porcentaje de la cartera que admite la entidad."
+      en: "Funds outside their target market do not exceed the share of the portfolio the firm allows."
+    message:
+      es: "Los fondos fuera de su mercado objetivo suman el {outside_pct} de la cartera; la entidad admite como máximo el {max_pct}."
+      en: "Funds outside their target market make up {outside_pct} of the portfolio; the firm allows at most {max_pct}."
+
+  - id: PF-RISK
+    stage: portfolio_fit
+    source: "Internal policy (demo) based on Directive 2014/65/EU, art. 25(2) and ESMA35-43-3448, para. 62"
+    description:
+      es: "El riesgo orientativo de la cartera no supera el SRI máximo de la entidad para el perfil."
+      en: "The portfolio's indicative risk does not exceed the firm's maximum SRI for the profile."
+    message:
+      es: "El riesgo orientativo de la cartera (SRI medio ponderado de {indicative_sri}) supera el máximo de la entidad para este perfil ({max_sri})."
+      en: "The portfolio's indicative risk (weighted average SRI of {indicative_sri}) exceeds the firm's maximum for this profile ({max_sri})."
+
+  - id: ALR-IDX
+    stage: alert
+    source: "Internal policy (demo)"
+    description:
+      es: "Dos fondos replican el mismo índice."
+      en: "Two funds track the same index."
+    message:
+      es: "{fund_a_isin} y {fund_b_isin} replican el mismo índice ({index}): en la práctica tienen casi las mismas posiciones."
+      en: "{fund_a_isin} and {fund_b_isin} track the same index ({index}): in practice they hold almost the same securities."
+
+  - id: ALR-OVL
+    stage: alert
+    source: "Internal policy (demo)"
+    description:
+      es: "Dos fondos comparten muchas de sus principales posiciones."
+      en: "Two funds share many of their largest holdings."
+    message:
+      es: "{fund_a_isin} y {fund_b_isin} comparten {common} de sus 10 primeras posiciones, con un solapamiento de al menos el {overlap_pct}."
+      en: "{fund_a_isin} and {fund_b_isin} share {common} of their top 10 holdings, an overlap of at least {overlap_pct}."
+
+  - id: ALR-REG
+    stage: alert
+    source: "Internal policy (demo)"
+    description:
+      es: "Una sola región concentra gran parte de la cartera."
+      en: "A single region holds a large part of the portfolio."
+    message:
+      es: "El {exposure_pct} de la cartera está invertido en {region}."
+      en: "{exposure_pct} of the portfolio is invested in {region}."
+
+  - id: ALR-SEC
+    stage: alert
+    source: "Internal policy (demo)"
+    description:
+      es: "Un solo sector concentra gran parte de la cartera."
+      en: "A single sector holds a large part of the portfolio."
+    message:
+      es: "El {exposure_pct} de la cartera está en el sector {sector}."
+      en: "{exposure_pct} of the portfolio is in the {sector} sector."
+
+  - id: ALR-CONC
+    stage: alert
+    source: "Internal policy (demo)"
+    description:
+      es: "Un solo fondo pesa mucho en la cartera."
+      en: "A single fund weighs heavily in the portfolio."
+    message:
+      es: "{fund_isin} representa el {weight_pct} de la cartera."
+      en: "{fund_isin} makes up {weight_pct} of the portfolio."
+
+  - id: ALR-TER
+    stage: alert
+    source: "Internal policy (demo)"
+    description:
+      es: "Los gastos corrientes de la cartera son altos."
+      en: "The portfolio's ongoing charges are high."
+    message:
+      es: "Los gastos corrientes de la cartera son del {ter_pct} al año, por encima del {threshold_pct}."
+      en: "The portfolio's ongoing charges are {ter_pct} a year, above {threshold_pct}."
