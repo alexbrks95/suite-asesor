@@ -12,8 +12,10 @@
 
 - Sesión 1.2: productos con su mercado objetivo (`suitability/products.py`, 11 productos ficticios en `data/examples/products.yaml`), reglas de encaje versionadas (`config/product_fit_v1.yaml`: 13 reglas, tablas de horizonte y SRI máximo) y `assess_fit` con 4 resultados y comprobaciones trazables (`suitability/fit.py`). El perfil guarda ahora el objetivo del cliente. Matriz normativa ampliada. 211 tests.
 
+- Sesión 1.3: registro de auditoría encadenado (`suitability/audit.py`): JSONL de solo añadir con JSON canónico, HMAC-SHA256 de las respuestas y de la cadena (subclaves separadas), ancla, `verify_chain` con 9 tipos de problema y `verify_answers`. Textos de verificación en los catálogos, ADR 0003 y requisitos de conservación en la matriz. 248 tests.
+
 ## Pendiente
-- Sesión 1.3
+- Sesión 1.4
 - TODO-VERIFY: que el prefijo ficticio `ZZ` no lo use ninguna agencia de codificación (ANNA) para emitir ISIN.
 - TODO-VERIFY: correspondencia de los campos del mercado objetivo con el European MiFID Template (EMT), si algún día se conecta una fuente real.
 - Formato de números e importes según el idioma (1.234,56 € / €1,234.56): hacerlo cuando aparezcan los primeros importes en la interfaz (sesión 1.4 o 2.3).
@@ -51,3 +53,7 @@
 - Cada producto se evalúa solo; la excepción por diversificación con enfoque de cartera (ESMA35-43-3448, párr. 62) se deja para el análisis de cartera (módulo 2).
 - `assess_fit` devuelve todas las comprobaciones (también las superadas) con el id de la regla y los valores comparados; `fit_message` traduce las fallidas. Tipo de cliente por defecto: minorista.
 - Los productos de ejemplo usan ISIN ficticios `ZZPRD…`; el modelo rechaza cualquier ISIN que no sea ficticio.
+- **Auditoría** (ADR 0003): la cadena también es un HMAC con clave, no un SHA-256 simple; si no, cualquiera con acceso al fichero podría editar una entrada y recalcular todos los hashes y el ancla. De `AUDIT_HMAC_KEY` (mínimo 32 bytes) se derivan dos subclaves: respuestas y cadena. El HMAC de las respuestas incluye el seudónimo y la versión, para que dos clientes con las mismas respuestas no compartan valor.
+- La verificación calcula el HMAC sobre cada línea tal como está escrita, no sobre el modelo vuelto a serializar, para que los cambios futuros en los modelos no invaliden entradas antiguas.
+- **Plazo de conservación** (verificado el 2026-12-07): 5 años desde que se genera el registro, hasta 7 si lo pide la CNMV (Ley 6/2023, art. 177.3; RD 813/2023, art. 90.8). El cómputo desde el fin de la relación es de la normativa de blanqueo, no de MiFID; el contrato con el cliente se conserva al menos mientras dure la relación (2017/565, art. 73).
+- Escribir con el registro y el ancla en desacuerdo está prohibido (`AuditError`): primero hay que verificar. Los registros generados van a `var/audit/` (ignorado por git).

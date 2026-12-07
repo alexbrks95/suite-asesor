@@ -44,6 +44,17 @@ Checks run in stages. With unresolved inconsistencies the outcome is *pending cl
 | SUS-PAI-ENV | Product considers climate and environment PAI if the client asks | Delegated Regulation (EU) 2017/565, arts. 2(7)(c) and 54(2)(a); Delegated Regulation (EU) 2022/1288, Annex I, Table 1; ESMA35-43-3172, paras. 81–82 | suitability | Verified 2026-12-07 |
 | SUS-PAI-SOC | Product considers social, employee, human rights and anti-corruption PAI if the client asks | Delegated Regulation (EU) 2017/565, arts. 2(7)(c) and 54(2)(a); Delegated Regulation (EU) 2022/1288, Annex I, Table 1; ESMA35-43-3172, paras. 81–82 | suitability | Verified 2026-12-07 |
 
+### Record keeping (`asesor_core/suitability/audit.py`)
+
+Not a configurable rule but a design requirement; see ADR 0003.
+
+| Requirement | Source | How it is met |
+|---|---|---|
+| Keep a record of each suitability assessment | Directive 2014/65/EU, art. 16(6); Delegated Regulation (EU) 2017/565, art. 72(2) and Annex I | Append-only JSONL log, one entry per assessment |
+| Records must not be manipulated or altered, and changes must be ascertainable | Delegated Regulation (EU) 2017/565, art. 72(1)(b) and (c) | Keyed HMAC-SHA256 chain plus anchor; `verify_chain` |
+| Keep the records for five years from their generation, up to seven at the CNMV's request | Ley 6/2023, art. 177(3); Real Decreto 813/2023, art. 90(8) (verified 2026-12-07) | Each entry carries its `timestamp`; deletion after the period is left to production (ADR 0003) |
+| Keep only the personal data needed | Regulation (EU) 2016/679, arts. 5(1)(c) and 17(3)(b) | Answers stored only as an HMAC; the result is kept |
+
 Sustainability preferences (taxonomy-aligned minimum, SFDR sustainable investment minimum, and which principal adverse impacts to consider, split into the two groups of mandatory indicators of Delegated Regulation (EU) 2022/1288, Annex I, Table 1: climate and environment; social and employee matters, human rights, anti-corruption and anti-bribery) are collected as defined in Delegated Regulation (EU) 2017/565, art. 2(7), and art. 54(2)(a) and 54(5), as amended by Delegated Regulation (EU) 2021/1253, following ESMA35-43-3172, para. 26. They are matched against products by the SUS-* rules below.
 
 ## Reference sources
@@ -55,5 +66,6 @@ Sustainability preferences (taxonomy-aligned minimum, SFDR sustainable investmen
 - Regulation (EU) 2019/2088 (SFDR) and Commission Delegated Regulation (EU) 2022/1288 (SFDR RTS), Annex I.
 - Ley 35/2006 del Impuesto sobre la Renta de las Personas Físicas (LIRPF, Spanish personal income tax act).
 - Regulation (EU) 2016/679 (GDPR).
+- Ley 6/2023, de 17 de marzo, de los Mercados de Valores y de los Servicios de Inversión, art. 177; Real Decreto 813/2023, de 8 de noviembre, art. 90.
 
 _TODO-VERIFY: mapping of the target market fields to the European MiFID Template (EMT), if a real data source is connected._

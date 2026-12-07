@@ -72,3 +72,17 @@ suitability:
       target_market: "Product target market"
       firm_policy: "Firm policy"
       sustainability: "Sustainability preferences"
+
+audit:
+  valid: "Log intact: {entries} assessments verified."
+  invalid: "The log has been altered: {problems} problems found."
+  problem:
+    malformed: "Line {line} is not a valid log entry."
+    modified: "Assessment no. {seq} (line {line}) has been modified: its content does not match its signature."
+    missing: "Assessment no. {seq} is missing: it has been deleted from the log."
+    out_of_order: "Assessment no. {seq} (line {line}) is out of order: lines have been reordered."
+    duplicate: "Assessment no. {seq} appears twice (line {line})."
+    broken_link: "Assessment no. {seq} does not link to the previous one."
+    truncated: "Assessment no. {seq} is missing: the last entries of the log have been deleted."
+    anchor_missing: "The log's anchor cannot be found: it is not possible to check whether the last entries are missing."
+    anchor_mismatch: "The anchor does not match the last assessment in the log."
