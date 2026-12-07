@@ -6,9 +6,11 @@
 #
 # Each case is designed to showcase different features (`showcases`).
 # `suitability_answers` holds the answers to config/suitability_v1.yaml (question id -> option id).
-# It will be extended in session 2.1 with the current portfolio and its tax lots.
+# `portfolio` holds the current portfolio: one position per fund in data/examples/funds.yaml,
+# each made of tax lots (purchase date, units and price per unit in euros), oldest first.
 #
-# Amounts in euros, without decimals.
+# Amounts in euros, without decimals, except units and prices per unit, which are quoted
+# so they are read exactly.
 
 clients:
   - id: bc610d8b-48a4-4553-a2cc-75c97e859ed3
@@ -63,6 +65,21 @@ clients:
       t_max_loss: up_to_5
       t_portfolio_choice: portfolio_a
       s_has_preferences: "no"
+    # About 150,000 EUR in three funds of the same manager; two lots bought at a loss.
+    portfolio:
+      positions:
+        - isin: ZZFND0000013  # Flexible multi-asset
+          lots:
+            - {purchase_date: 2015-06-10, units: "2500", unit_price: "11.80"}
+            - {purchase_date: 2019-02-20, units: "1700", unit_price: "12.95"}
+        - isin: ZZFND0000021  # Moderate multi-asset
+          lots:
+            - {purchase_date: 2017-09-05, units: "300", unit_price: "101.30"}
+            - {purchase_date: 2021-04-12, units: "160", unit_price: "110.75"}
+        - isin: ZZFND0000039  # Global equity select
+          lots:
+            - {purchase_date: 2018-11-02, units: "1000", unit_price: "19.40"}
+            - {purchase_date: 2022-01-10, units: "500", unit_price: "27.90"}
 
   - id: 83c77191-5b5f-45c2-8027-4bc04ebac89b
     label:
@@ -121,6 +138,24 @@ clients:
       s_min_sustainable: pct_10
       s_pai_environment: "yes"
       s_pai_social: "no"
+    # Two Irish index funds bought through yearly contributions and an MSCI World ETF.
+    # The 2021 emerging markets lot is at a loss.
+    portfolio:
+      positions:
+        - isin: ZZFND0000047  # MSCI World index fund
+          lots:
+            - {purchase_date: 2018-05-14, units: "500", unit_price: "18.20"}
+            - {purchase_date: 2019-05-13, units: "400", unit_price: "20.05"}
+            - {purchase_date: 2021-05-17, units: "300", unit_price: "26.40"}
+            - {purchase_date: 2023-05-15, units: "300", unit_price: "25.10"}
+        - isin: ZZFND0000054  # Emerging markets index fund
+          lots:
+            - {purchase_date: 2020-03-02, units: "1000", unit_price: "10.15"}
+            - {purchase_date: 2021-02-15, units: "800", unit_price: "14.30"}
+        - isin: ZZFND0000062  # MSCI World ETF
+          lots:
+            - {purchase_date: 2022-06-20, units: "80", unit_price: "76.10"}
+            - {purchase_date: 2024-03-11, units: "60", unit_price: "92.40"}
 
   - id: fa8825eb-d7f3-459b-8b9a-e9aa35aa12bf
     label:
@@ -174,3 +209,12 @@ clients:
       t_max_loss: over_20
       t_portfolio_choice: portfolio_c
       s_has_preferences: "no"
+    # A small portfolio concentrated in US equities and technology.
+    portfolio:
+      positions:
+        - isin: ZZFND0000120  # Global technology fund
+          lots:
+            - {purchase_date: 2024-07-01, units: "90", unit_price: "38.50"}
+        - isin: ZZFND0000070  # S&P 500 index fund
+          lots:
+            - {purchase_date: 2025-02-03, units: "150", unit_price: "14.95"}

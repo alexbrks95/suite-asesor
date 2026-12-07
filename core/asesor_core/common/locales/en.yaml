@@ -162,6 +162,28 @@ suitability:
       firm_policy: "Firm policy"
       sustainability: "Sustainability preferences"
 
+portfolio:
+  region:
+    north_america: "North America"
+    europe: "Europe"
+    japan: "Japan"
+    pacific_ex_japan: "Pacific ex Japan"
+    emerging_markets: "Emerging markets"
+  sector:
+    information_technology: "Information technology"
+    financials: "Financials"
+    health_care: "Health care"
+    consumer_discretionary: "Consumer discretionary"
+    communication_services: "Communication services"
+    industrials: "Industrials"
+    consumer_staples: "Consumer staples"
+    energy: "Energy"
+    materials: "Materials"
+    utilities: "Utilities"
+    real_estate: "Real estate"
+    government: "Government debt"
+    cash: "Cash"
+
 audit:
   key_missing: "The log key (AUDIT_HMAC_KEY) is missing: copy .env.example to .env or set it in the deployment secrets."
   write_refused: "Cannot record: the log and its anchor disagree. Verify the integrity on the Audit page."

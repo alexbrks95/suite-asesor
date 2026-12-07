@@ -12,6 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from asesor_core.common.i18n import LocalizedText
 from asesor_core.common.paths import EXAMPLES_DIR
+from asesor_core.portfolio.model import Portfolio
 
 CLIENTS_PATH = EXAMPLES_DIR / "clients.yaml"
 
@@ -40,6 +41,7 @@ class ExampleClient(BaseModel):
         default=None,
         description="Answers to the suitability questionnaire: question id -> option id",
     )
+    portfolio: Portfolio | None = Field(default=None, description="Current portfolio")
 
 
 def load_clients(path: Path = CLIENTS_PATH) -> tuple[ExampleClient, ...]:

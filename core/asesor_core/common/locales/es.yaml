@@ -162,6 +162,28 @@ suitability:
       firm_policy: "Política de la entidad"
       sustainability: "Preferencias de sostenibilidad"
 
+portfolio:
+  region:
+    north_america: "Norteamérica"
+    europe: "Europa"
+    japan: "Japón"
+    pacific_ex_japan: "Pacífico sin Japón"
+    emerging_markets: "Mercados emergentes"
+  sector:
+    information_technology: "Tecnología de la información"
+    financials: "Financiero"
+    health_care: "Salud"
+    consumer_discretionary: "Consumo discrecional"
+    communication_services: "Comunicaciones"
+    industrials: "Industria"
+    consumer_staples: "Consumo básico"
+    energy: "Energía"
+    materials: "Materiales"
+    utilities: "Servicios públicos"
+    real_estate: "Inmobiliario"
+    government: "Deuda pública"
+    cash: "Liquidez"
+
 audit:
   key_missing: "Falta la clave del registro (AUDIT_HMAC_KEY): copia .env.example a .env o defínela en los secrets del despliegue."
   write_refused: "No se puede registrar: el registro y su ancla no coinciden. Verifica la integridad en la página Auditoría."
