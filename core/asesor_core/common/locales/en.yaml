@@ -11,7 +11,13 @@ language:
 app:
   title: "Adviser Suite"
   intro: "A client case from start to finish: **MiFID II suitability** → **analysis of the current portfolio** → **migration plan** with its tax cost."
-  skeleton_notice: "Initial skeleton. Pages will be completed session by session."
+  start_title: "How to start"
+  step_client: "**Choose a client** in the sidebar: one of the three example cases or a new blank one."
+  step_suitability: "**Suitability test**: answer the questionnaire step by step and review the profile, the inconsistencies and the fit with the example products, with the rule behind each outcome."
+  step_record: "**Record the assessment** and download the PDF report with its signature; on the **Audit** page you can check that the log has not been altered."
+  step_case: "**Save the case** as JSON from the sidebar to pick it up later."
+  coming_soon: "Coming next: analysis of the client's current portfolio and taxation, with the fund transfer simulator and the migration plan."
+  page_title: "Adviser Suite"
   version: "Version {version}"
 
 nav:
@@ -28,6 +34,10 @@ nav:
 
 common:
   under_construction: "Under construction: implemented in sessions {sessions}."
+  years:
+    under_one: "less than 1 year"
+    one: "1 year"
+    many: "{years} years"
 
 client:
   selector: "Client"
@@ -100,6 +110,9 @@ suitability:
   status:
     complete: "Assessment complete"
     pending_clarification: "Pending clarification: some answers are inconsistent"
+  status_short:
+    complete: "Complete"
+    pending_clarification: "Pending clarification"
   client_type:
     retail: "Retail client"
     professional: "Professional client"
@@ -116,7 +129,7 @@ suitability:
   fit:
     title: "Fit with the example products"
     intro: "Fictitious products assessed against their target market, the firm's policy and the sustainability preferences. Illustrative example: not a recommendation of any product."
-    details: "{isin} · {type} · SRI {sri} · recommended holding period {years} years · {sfdr}"
+    details: "{isin} · {type} · SRI {sri} · recommended holding period {period} · {sfdr}"
     complex: "Complex product"
     passed: "Met"
     failed: "Not met"

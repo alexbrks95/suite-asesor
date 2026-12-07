@@ -256,6 +256,20 @@ def test_tm_hor_at_the_limit(horizon: str, product_years: int, fits: bool) -> No
     assert horizon_check.params["product_years"] == product_years
 
 
+def test_tm_hor_message_writes_years_in_words() -> None:
+    result = assess_fit(
+        assessment(h_horizon="under_1"), product(recommended_holding_years=1), RULES
+    )
+    check = next(c for c in result.failed_checks if c.rule_id == "TM-HOR")
+
+    assert fit_message(check, RULES, Language.ES) == (
+        "El producto recomienda mantenerlo 1 año y el horizonte del cliente solo garantiza "
+        "menos de 1 año."
+    )
+    assert "1 year and" in fit_message(check, RULES, Language.EN)
+    assert "less than 1 year." in fit_message(check, RULES, Language.EN)
+
+
 # --- Firm policy -----------------------------------------------------------------------------
 
 

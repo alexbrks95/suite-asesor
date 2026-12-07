@@ -11,9 +11,23 @@ from asesor_core.common.i18n import (
     Language,
     LocalizedText,
     MissingTranslationError,
+    format_years,
     load_catalog,
     translate,
 )
+
+
+@pytest.mark.parametrize(
+    ("years", "es", "en"),
+    [
+        (0, "menos de 1 año", "less than 1 year"),
+        (1, "1 año", "1 year"),
+        (5, "5 años", "5 years"),
+    ],
+)
+def test_format_years_handles_singular_and_under_one(years: int, es: str, en: str) -> None:
+    assert format_years(years, Language.ES) == es
+    assert format_years(years, Language.EN) == en
 
 
 def _placeholders(template: str) -> set[str]:

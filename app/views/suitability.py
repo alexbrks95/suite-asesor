@@ -4,6 +4,7 @@ import streamlit as st
 
 import loaders
 import state
+from asesor_core.common.i18n import format_years
 from asesor_core.suitability.audit import AuditError, append_entry, load_audit_key
 from asesor_core.suitability.fit import FitAssessment, FitOutcome, fit_message
 from asesor_core.suitability.presentation import (
@@ -118,15 +119,11 @@ def show_status(assessment: SuitabilityAssessment) -> None:
 def show_profile(profile: RiskProfile) -> None:
     st.subheader(t("suitability.result.title"))
     st.metric(t("suitability.result.profile"), profile_label(profile, lang))
-    columns = ("dimension", "level", "effect")
-    st.dataframe(
-        [
-            {t(f"suitability.result.column.{c}"): v for c, v in zip(columns, row, strict=True)}
-            for row in dimension_rows(profile, lang)
-        ],
-        hide_index=True,
-        width="stretch",
-    )
+    # A markdown table wraps long cells instead of cutting them, unlike st.dataframe.
+    headings = [t(f"suitability.result.column.{c}") for c in ("dimension", "level", "effect")]
+    lines = [" | ".join(headings), " | ".join("---" for _ in headings)]
+    lines += [" | ".join(row) for row in dimension_rows(profile, lang)]
+    st.markdown("\n".join(f"| {line} |" for line in lines))
     st.markdown(bullet_list(profile_rule_notes(profile, questionnaire, lang)))
     st.markdown(f"**{t('suitability.result.sustainability_title')}**")
     st.markdown(bullet_list([("", item) for item in sustainability_items(profile, lang)]))
@@ -146,7 +143,7 @@ def show_product(product: Product, fit: FitAssessment) -> None:
                 isin=product.isin,
                 type=t(f"suitability.product_type.{product.product_type.value}"),
                 sri=product.sri,
-                years=product.recommended_holding_years,
+                period=format_years(product.recommended_holding_years, lang),
                 sfdr=t("suitability.sfdr_article", article=int(product.sfdr_article)),
             )
             + (f" · {t('suitability.fit.complex')}" if product.complex else "")

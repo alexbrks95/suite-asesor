@@ -17,7 +17,8 @@
 #     considered here; it belongs to the portfolio analysis.
 #   - Every sustainability preference the client sets must be met by the product.
 #
-# Messages are user-facing text with {placeholders}; the code supplies the values.
+# Messages are user-facing text with {placeholders}; the code supplies the values. Every
+# `<name>_years` value is also available as `{<name>_period}`, written out in words.
 
 version: "1"
 validity:
@@ -115,8 +116,8 @@ rules:
       es: "El horizonte del cliente cubre el periodo de mantenimiento recomendado del producto."
       en: "The client's time horizon covers the product's recommended holding period."
     message:
-      es: "El producto recomienda mantenerlo {product_years} años y el horizonte del cliente solo garantiza {client_years}."
-      en: "The product's recommended holding period is {product_years} years and the client's horizon only ensures {client_years}."
+      es: "El producto recomienda mantenerlo {product_period} y el horizonte del cliente solo garantiza {client_period}."
+      en: "The product's recommended holding period is {product_period} and the client's horizon only ensures {client_period}."
 
   - id: POL-SRI
     stage: firm_policy

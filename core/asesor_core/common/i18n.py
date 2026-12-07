@@ -72,3 +72,12 @@ def translate(key: str, lang: Language = DEFAULT_LANGUAGE, **params: Any) -> str
     except KeyError as error:
         raise MissingTranslationError(f"No '{lang.value}' translation for key {key!r}") from error
     return template.format(**params)
+
+
+def format_years(years: int, lang: Language = DEFAULT_LANGUAGE) -> str:
+    """A whole number of years in words: "menos de 1 año", "1 año", "5 años"."""
+    if years < 1:
+        return translate("common.years.under_one", lang)
+    if years == 1:
+        return translate("common.years.one", lang)
+    return translate("common.years.many", lang, years=years)

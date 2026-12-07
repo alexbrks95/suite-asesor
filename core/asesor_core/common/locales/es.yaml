@@ -11,7 +11,13 @@ language:
 app:
   title: "Suite del Asesor"
   intro: "Un caso de cliente de principio a fin: **idoneidad MiFID II** → **análisis de su cartera actual** → **plan de migración** con su coste fiscal."
-  skeleton_notice: "Esqueleto inicial. Las páginas se irán completando sesión a sesión."
+  start_title: "Cómo empezar"
+  step_client: "**Elige un cliente** en la barra lateral: uno de los tres casos de ejemplo o uno nuevo en blanco."
+  step_suitability: "**Test de idoneidad**: responde el cuestionario por pasos y revisa el perfil, las incoherencias y el encaje con los productos de ejemplo, con la regla que decide cada resultado."
+  step_record: "**Registra la evaluación** y descarga el informe PDF con su firma; en **Auditoría** puedes comprobar que el registro no se ha alterado."
+  step_case: "**Guarda el caso** en JSON desde la barra lateral para retomarlo más tarde."
+  coming_soon: "Próximamente: el análisis de la cartera actual del cliente y la fiscalidad, con el simulador de traspasos y el plan de migración."
+  page_title: "Suite del Asesor"
   version: "Versión {version}"
 
 nav:
@@ -28,6 +34,10 @@ nav:
 
 common:
   under_construction: "En construcción: se implementa en las sesiones {sessions}."
+  years:
+    under_one: "menos de 1 año"
+    one: "1 año"
+    many: "{years} años"
 
 client:
   selector: "Cliente"
@@ -100,6 +110,9 @@ suitability:
   status:
     complete: "Evaluación completa"
     pending_clarification: "Pendiente de aclarar: hay respuestas incoherentes"
+  status_short:
+    complete: "Completa"
+    pending_clarification: "Pendiente de aclarar"
   client_type:
     retail: "Cliente minorista"
     professional: "Cliente profesional"
@@ -116,7 +129,7 @@ suitability:
   fit:
     title: "Encaje con los productos de ejemplo"
     intro: "Productos ficticios evaluados frente a su mercado objetivo, la política de la entidad y las preferencias de sostenibilidad. Ejemplo ilustrativo: no es una recomendación de ningún producto."
-    details: "{isin} · {type} · SRI {sri} · periodo recomendado {years} años · {sfdr}"
+    details: "{isin} · {type} · SRI {sri} · periodo recomendado {period} · {sfdr}"
     complex: "Producto complejo"
     passed: "Cumple"
     failed: "No cumple"

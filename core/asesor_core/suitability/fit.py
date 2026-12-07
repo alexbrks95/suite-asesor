@@ -20,7 +20,7 @@ from typing import Self
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from asesor_core.common.config import ConfigError, load_versioned_yaml
-from asesor_core.common.i18n import Language, LocalizedText
+from asesor_core.common.i18n import Language, LocalizedText, format_years
 from asesor_core.common.paths import CONFIG_DIR
 from asesor_core.suitability.products import ClientType, Product
 from asesor_core.suitability.profile import AssessmentStatus, SuitabilityAssessment
@@ -244,5 +244,13 @@ def assess_fit(
 
 
 def fit_message(check: FitCheck, rules: FitRules, lang: Language) -> str:
-    """User-facing reason for a failed check, in `lang`."""
-    return rules.rule(check.rule_id).message.get(lang).format(**check.params)
+    """User-facing reason for a failed check, in `lang`.
+
+    Besides the check's own parameters, every `<name>_years` value is offered as
+    `<name>_period` in words ("1 año", "menos de 1 año"), so messages never read "1 años".
+    """
+    params: dict[str, object] = dict(check.params)
+    for name, value in check.params.items():
+        if name.endswith("_years") and isinstance(value, int):
+            params[name.removesuffix("_years") + "_period"] = format_years(value, lang)
+    return rules.rule(check.rule_id).message.get(lang).format(**params)
