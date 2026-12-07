@@ -16,8 +16,9 @@
 
 - Sesión 1.4: páginas de Idoneidad (cuestionario por bloques con barra de progreso, aviso de incoherencias, perfil explicado por dimensión, encaje con los 11 productos con los motivos y el id de cada regla, botón para registrar la evaluación) y Auditoría (lista de evaluaciones y "Verificar integridad"). Selector de cliente en la barra lateral (los 3 de ejemplo o uno nuevo en blanco) y exportación e importación del caso en JSON (`asesor_core/case.py`). `app/state.py` con acceso tipado al estado. 259 tests.
 
+- Sesión 1.5: plantilla PDF base con fpdf2 (`common/pdf.py`: cabecera, títulos, párrafos, viñetas, clave-valor, avisos, tablas y pie con el aviso legal, versiones, firma y "Página X de Y"), fuente Lato incluida en el repo, informe de idoneidad en PDF (`suitability/report.py`) en el idioma elegido y botón de descarga en la página. Las explicaciones que comparten la página y el PDF están en `suitability/presentation.py`. Documentación del módulo en `docs/suitability.md`. 287 tests, cobertura del 99 %.
+
 ## Pendiente
-- Sesión 1.5
 - Añadir la cartera al estado compartido (`app/state.py`) y al fichero del caso cuando exista su modelo (sesión 2.1).
 - TODO-VERIFY: que el prefijo ficticio `ZZ` no lo use ninguna agencia de codificación (ANNA) para emitir ISIN.
 - TODO-VERIFY: correspondencia de los campos del mercado objetivo con el European MiFID Template (EMT), si algún día se conecta una fuente real.
@@ -64,4 +65,7 @@
 - **El fichero del caso** guarda el seudónimo y las respuestas (pueden estar incompletas), nunca el resultado: al importarlo se vuelve a calcular, para que un fichero editado a mano no pueda imponer un perfil. Se rechaza si es de otra versión del cuestionario.
 - La clave `AUDIT_HMAC_KEY` se lee de `.env` con python-dotenv; las variables de entorno reales (secrets del despliegue) tienen prioridad. Sin clave, la app avisa y no registra ni verifica.
 - Streamlit: las respuestas viven en un diccionario propio del estado, no solo en los widgets (Streamlit borra el estado de los widgets que no se dibujan). Al cambiar de cliente, los widgets de respuesta y el selector de cliente reciben claves nuevas: si no, el navegador reenvía los valores antiguos con el siguiente clic y pisan las respuestas del cliente nuevo (se vio al probar con el caso 3). El selector de cliente tiene una clave por idioma para que el nombre del cliente elegido se traduzca.
+- **Informe PDF**: fuente **Lato** (SIL Open Font License 1.1, con su licencia en `common/fonts/OFL.txt`) incrustada para que €, ñ y tildes salgan igual en cualquier equipo. El informe no se guarda: se genera al descargarlo a partir de las respuestas y las versiones vigentes, y si la evaluación está registrada lleva la firma de su entrada (en el cuerpo y en el pie de cada página) para contrastarlo con el registro. Sin registro, lo dice expresamente.
+- El informe incluye las respuestas en claro (el registro solo guarda su HMAC): es el documento que se entrega al cliente o se archiva con su expediente. Con incoherencias, FIT-PEND no se repite producto a producto: se explica una vez y se listan las demás reglas que fallaría cada producto.
+- `suitability/presentation.py` reúne las explicaciones traducidas (perfil por dimensión, notas de PRF-01 y KNW-01, sostenibilidad, incoherencias, respuestas, orden de los productos) para que la página y el PDF digan siempre lo mismo. Los tests del PDF extraen el texto con **pypdf** (dependencia solo de desarrollo).
 - Escribir con el registro y el ancla en desacuerdo está prohibido (`AuditError`): primero hay que verificar. Los registros generados van a `var/audit/` (ignorado por git).

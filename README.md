@@ -6,6 +6,10 @@ A tool for financial advisers and investors in Spain that follows a client case 
 
 Work in progress: the working plan is in [PLAN.md](PLAN.md) and its status in [PROGRESS.md](PROGRESS.md) (both in Spanish). Design decisions are recorded in [docs/adr](docs/adr).
 
+Module documentation: [suitability](docs/suitability.md).
+
+The PDF reports embed the Lato font, under the SIL Open Font License 1.1 ([core/asesor_core/common/fonts/OFL.txt](core/asesor_core/common/fonts/OFL.txt)).
+
 ## Running locally
 
 Requires [uv](https://docs.astral.sh/uv/).
