@@ -133,6 +133,11 @@ suitability:
       suitable_if_preferences_adapted: "Suitable only if the client adapts their sustainability preferences"
       not_suitable: "Not suitable"
       pending_clarification: "Pending: the inconsistent answers must be clarified first"
+    outcome_short:
+      suitable: "Suitable"
+      suitable_if_preferences_adapted: "Suitable if preferences are adapted"
+      not_suitable: "Not suitable"
+      pending_clarification: "Pending clarification"
     stage:
       clarification: "Consistency of the information"
       target_market: "Product target market"
@@ -168,3 +173,34 @@ audit:
     truncated: "Assessment no. {seq} is missing: the last entries of the log have been deleted."
     anchor_missing: "The log's anchor cannot be found: it is not possible to check whether the last entries are missing."
     anchor_mismatch: "The anchor does not match the last assessment in the log."
+
+pdf:
+  page: "Page {page} of {pages}"
+
+report:
+  title: "Suitability report"
+  unnamed_client: "Client identified only by their pseudonym"
+  pseudonym: "Client pseudonym"
+  generated: "Report date"
+  questionnaire_version: "Questionnaire version"
+  rules_version: "Fit rules version"
+  scope: "This report records the client's suitability assessment and their fit with example products. It is not the statement on suitability provided with a specific recommendation (Delegated Regulation (EU) 2017/565, art. 54(12))."
+  status_title: "Assessment status"
+  illustrative: "The products are fictitious and shown as an illustrative example: this report does not recommend any specific product."
+  reasons_title: "Reasons by product"
+  reasons_pending: "Every product is pending because of the inconsistencies (FIT-PEND). Even so, the other rules each one would fail with the current answers are listed."
+  answers_title: "Client's answers"
+  column:
+    question: "Question"
+    answer: "Answer"
+  audit_title: "Audit log"
+  audit_not_recorded: "This assessment has not been recorded in the audit log: the report carries no signature to check it against."
+  audit_seq: "Entry no."
+  audit_date: "Recorded on"
+  audit_hash: "Entry signature"
+  audit_answers_hmac: "Answers signature"
+  audit_help: "The signatures are HMAC-SHA256 values computed with a secret key held by the firm. With that key it can be checked that the log entry has not been modified (Audit page) and that these answers are exactly the ones assessed."
+  footer: "Questionnaire v{version} · Fit rules v{rules}"
+  footer_audit: "Log entry no. {seq} · Signature {hash}…"
+  download: "Download PDF report"
+  download_help: "Record the assessment first so that the report includes the signature of its audit log entry."

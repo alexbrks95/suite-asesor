@@ -24,6 +24,7 @@ dev = [
     "httpx2>=2.18",
     "ruff>=0.8",
     "pyright>=1.1.390",
+    "pypdf>=7.3.0",
 ]
 
 [build-system]

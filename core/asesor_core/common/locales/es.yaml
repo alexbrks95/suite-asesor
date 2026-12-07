@@ -133,6 +133,11 @@ suitability:
       suitable_if_preferences_adapted: "Adecuado solo si el cliente adapta sus preferencias de sostenibilidad"
       not_suitable: "No adecuado"
       pending_clarification: "Pendiente: hay que aclarar antes las respuestas incoherentes"
+    outcome_short:
+      suitable: "Adecuado"
+      suitable_if_preferences_adapted: "Adecuado si adapta sus preferencias"
+      not_suitable: "No adecuado"
+      pending_clarification: "Pendiente de aclarar"
     stage:
       clarification: "Coherencia de la información"
       target_market: "Mercado objetivo del producto"
@@ -168,3 +173,34 @@ audit:
     truncated: "Falta la evaluación n.º {seq}: se han borrado las últimas entradas del registro."
     anchor_missing: "No se encuentra el ancla del registro: no se puede comprobar si faltan las últimas entradas."
     anchor_mismatch: "El ancla no coincide con la última evaluación del registro."
+
+pdf:
+  page: "Página {page} de {pages}"
+
+report:
+  title: "Informe de idoneidad"
+  unnamed_client: "Cliente identificado solo por su seudónimo"
+  pseudonym: "Seudónimo del cliente"
+  generated: "Fecha del informe"
+  questionnaire_version: "Versión del cuestionario"
+  rules_version: "Versión de las reglas de encaje"
+  scope: "Este informe recoge la evaluación de idoneidad del cliente y su encaje con productos de ejemplo. No es la declaración de idoneidad que se entrega con una recomendación concreta (Reglamento Delegado (UE) 2017/565, art. 54.12)."
+  status_title: "Estado de la evaluación"
+  illustrative: "Los productos son ficticios y se muestran como ejemplo ilustrativo: este informe no recomienda ningún producto concreto."
+  reasons_title: "Motivos por producto"
+  reasons_pending: "Todos los productos quedan pendientes por las incoherencias (FIT-PEND). Aun así, se indica qué otras reglas no cumpliría cada uno con las respuestas actuales."
+  answers_title: "Respuestas del cliente"
+  column:
+    question: "Pregunta"
+    answer: "Respuesta"
+  audit_title: "Registro de auditoría"
+  audit_not_recorded: "Esta evaluación no se ha registrado en el registro de auditoría: el informe no lleva ninguna firma con la que contrastarlo."
+  audit_seq: "N.º de entrada"
+  audit_date: "Fecha de registro"
+  audit_hash: "Firma de la entrada"
+  audit_answers_hmac: "Firma de las respuestas"
+  audit_help: "Las firmas son HMAC-SHA256 calculados con una clave secreta de la entidad. Con esa clave se puede comprobar que la entrada del registro no se ha modificado (página Auditoría) y que estas respuestas son exactamente las que se evaluaron."
+  footer: "Cuestionario v{version} · Reglas de encaje v{rules}"
+  footer_audit: "Registro n.º {seq} · Firma {hash}…"
+  download: "Descargar informe PDF"
+  download_help: "Registra antes la evaluación para que el informe incluya la firma de su entrada en el registro de auditoría."
