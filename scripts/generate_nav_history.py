@@ -68,7 +68,7 @@ FACTORS: dict[str, tuple[float, float]] = {
     "japan_equity": (0.070, 0.15),
     "pacific_equity": (0.070, 0.17),
     "em_equity": (0.065, 0.17),
-    "technology": (0.035, 0.18),
+    "technology": (0.035, 0.12),
     "value": (0.000, 0.06),
     "euro_bonds": (0.015, 0.055),
     "global_bonds": (0.015, 0.055),
@@ -86,6 +86,8 @@ CORRELATIONS: dict[tuple[str, str], float] = {
     ("japan_equity", "pacific_equity"): 0.60,
     ("japan_equity", "em_equity"): 0.55,
     ("pacific_equity", "em_equity"): 0.75,
+    # Technology is a high-beta part of the US market: its excess return rises with it.
+    ("us_equity", "technology"): 0.40,
     ("euro_bonds", "global_bonds"): 0.85,
     ("euro_bonds", "short_bonds"): 0.60,
     ("global_bonds", "short_bonds"): 0.55,
@@ -376,7 +378,7 @@ def implausibilities(
     extreme; equities fall in the first quarter of 2020 and end the year up; every equity
     and bond index falls in 2022; funds that track the same
     index move together; bonds and equities are loosely correlated; developed and emerging
-    equities are clearly correlated.
+    equities are clearly correlated, and so are technology and US equities.
     """
     problems: list[str] = []
     nav = {history.name: history for history in navs}
@@ -423,6 +425,8 @@ def implausibilities(
         problems.append("Bonds and equities are too correlated")
     if correlation(index["MSCI World"], index["MSCI Emerging Markets"]) < 0.5:
         problems.append("Developed and emerging equities are too loosely correlated")
+    if correlation(index["S&P 500"], index["MSCI World Information Technology"]) < 0.75:
+        problems.append("Technology and US equities are too loosely correlated")
     return problems
 
 
