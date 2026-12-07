@@ -1,8 +1,9 @@
 """The whole analysis of a portfolio in one result, shared by the app, the PDF and the API.
 
 `analyse_portfolio` runs every metric once: value and weights, ongoing charges, the cost of
-those charges over time, exposure, overlap, indicative risk and alerts. The fit with the
-client is separate (`fit.assess_portfolio_fit`) because it needs a suitability assessment.
+those charges over time, exposure, overlap and repeated holdings, performance, risk and
+correlation, the indicative risk class and alerts. The fit with the client is separate
+(`fit.assess_portfolio_fit`) because it needs a suitability assessment.
 """
 
 from decimal import Decimal
@@ -10,19 +11,22 @@ from decimal import Decimal
 from pydantic import BaseModel, ConfigDict
 
 from asesor_core.portfolio.alerts import Alert, portfolio_alerts
-from asesor_core.portfolio.data import FundDataProvider, Region, Sector
+from asesor_core.portfolio.data import FundHistoryProvider, Region, Sector
 from asesor_core.portfolio.fees import FeeProjection, project_fee_cost
-from asesor_core.portfolio.fit import indicative_sri
+from asesor_core.portfolio.fit import IndicativeRisk, indicative_risk
 from asesor_core.portfolio.metrics import (
     FundOverlap,
+    RepeatedHolding,
     exposure_by_region,
     exposure_by_sector,
     pairwise_overlaps,
     portfolio_weights,
     position_values,
+    repeated_holdings,
     weighted_ter,
 )
 from asesor_core.portfolio.model import Portfolio
+from asesor_core.portfolio.performance import PerformanceAnalysis, analyse_performance
 from asesor_core.portfolio.rules import PortfolioRules
 
 
@@ -37,13 +41,15 @@ class PortfolioAnalysis(BaseModel):
     regions: dict[Region, Decimal]
     sectors: dict[Sector, Decimal]
     overlaps: tuple[FundOverlap, ...]
-    indicative_sri: Decimal
+    repeated_holdings: tuple[RepeatedHolding, ...]
+    performance: PerformanceAnalysis
+    risk: IndicativeRisk
     alerts: tuple[Alert, ...]
     rules_version: str
 
 
 def analyse_portfolio(
-    portfolio: Portfolio, provider: FundDataProvider, rules: PortfolioRules
+    portfolio: Portfolio, provider: FundHistoryProvider, rules: PortfolioRules
 ) -> PortfolioAnalysis:
     values = position_values(portfolio, provider)
     total = sum(values.values(), Decimal(0))
@@ -58,7 +64,9 @@ def analyse_portfolio(
         regions=exposure_by_region(weights, provider),
         sectors=exposure_by_sector(weights, provider),
         overlaps=pairwise_overlaps(weights, provider),
-        indicative_sri=indicative_sri(weights, provider),
+        repeated_holdings=repeated_holdings(weights, provider),
+        performance=analyse_performance(weights, provider, rules.analysis.default_months),
+        risk=indicative_risk(weights, provider, rules.risk_class),
         alerts=portfolio_alerts(weights, provider, rules),
         rules_version=rules.version,
     )

@@ -52,9 +52,10 @@ Each fund first goes through the product fit rules above; these rules judge the 
 |---|---|---|---|---|
 | PF-DIV | Funds outside their positive target market are outside only on capacity, tolerance, objectives, horizon or the firm's SRI limit, which a portfolio approach can justify; never on client type, knowledge or complex products | ESMA35-43-3448, paras. 62 and 64 | portfolio | Verified 2026-12-07 |
 | PF-DIV-MAX | Funds outside their target market stay within a maximum share of the portfolio (20 %) | Internal policy (demo) based on ESMA35-43-3448, para. 62, and its Final report (2023), Annex VI, good practice 10 | portfolio | Verified 2026-12-07 |
-| PF-RISK | Indicative risk (weighted average SRI) not above the firm's maximum SRI for the profile | Internal policy (demo) based on Directive 2014/65/EU, art. 25(2) and ESMA35-43-3448, para. 62. The SRI is a class and is not additive, so the average is only indicative (TODO-VERIFY: Delegated Regulation (EU) 2017/653, Annex II) | portfolio | Internal policy (demo) |
+| PF-RISK | Indicative risk class of the portfolio not above the firm's maximum SRI for the profile. The class is the PRIIPs market risk band that holds the annualised volatility of the portfolio's monthly returns (5 years, or at least 3; otherwise the funds' highest SRI) | Internal policy (demo) based on Directive 2014/65/EU, art. 25(2) and ESMA35-43-3448, para. 62. Volatility bands from Delegated Regulation (EU) 2017/653, Annex II, Part 1 (verified 2026-12-07); using plain historical volatility instead of the VaR-equivalent volatility, without credit risk, is an approximation (TODO-VERIFY) | portfolio | Internal policy (demo) |
 | ALR-IDX | Two funds track the same index | Internal policy (demo) | portfolio | — |
-| ALR-OVL | Two funds' top 10 holdings overlap above a threshold or share many names | Internal policy (demo) | portfolio | — |
+| ALR-CORR | Two funds' monthly returns correlate above a threshold over 3 years (ALR-IDX takes precedence for the pair) | Internal policy (demo) | portfolio | — |
+| ALR-HLD | One holding, added up across the funds whose top 10 include it, above a share of the portfolio | Internal policy (demo) | portfolio | — |
 | ALR-REG | One region above a share of the portfolio | Internal policy (demo) | portfolio | — |
 | ALR-SEC | One sector above a share of the portfolio (government debt and cash excluded) | Internal policy (demo) | portfolio | — |
 | ALR-CONC | One fund above a share of the portfolio | Internal policy (demo) | portfolio | — |

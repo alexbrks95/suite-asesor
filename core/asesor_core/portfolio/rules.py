@@ -45,7 +45,8 @@ class PortfolioRuleId(StrEnum):
     DIVERSIFICATION_MAX = "PF-DIV-MAX"
     RISK = "PF-RISK"
     SAME_INDEX = "ALR-IDX"
-    OVERLAP = "ALR-OVL"
+    CORRELATION = "ALR-CORR"
+    HOLDING = "ALR-HLD"
     REGION = "ALR-REG"
     SECTOR = "ALR-SEC"
     CONCENTRATION = "ALR-CONC"
@@ -85,9 +86,30 @@ class Diversification(_Frozen):
         return rules
 
 
+class AnalysisWindow(_Frozen):
+    default_months: int = Field(ge=12, le=120)
+
+
+class RiskClassConfig(_Frozen):
+    """Volatility bands of the market risk classes 1 to 7, and the history they need."""
+
+    months: int = Field(ge=12, le=120)
+    min_months: int = Field(ge=12, le=120)
+    volatility_bands_pct: tuple[Decimal, ...] = Field(min_length=6, max_length=6)
+
+    @model_validator(mode="after")
+    def _check(self) -> Self:
+        if self.min_months > self.months:
+            raise ValueError("min_months cannot exceed months")
+        bands = list(self.volatility_bands_pct)
+        if bands != sorted(set(bands)) or bands[0] <= 0:
+            raise ValueError("volatility_bands_pct must be positive and increasing")
+        return self
+
+
 class AlertThresholds(_Frozen):
-    overlap_pct: Decimal = Field(gt=0, le=100)
-    common_holdings: int = Field(ge=1, le=10)
+    correlation: Decimal = Field(gt=0, le=1)
+    holding_pct: Decimal = Field(gt=0, le=100)
     region_pct: Decimal = Field(gt=0, le=100)
     sector_pct: Decimal = Field(gt=0, le=100)
     fund_weight_pct: Decimal = Field(gt=0, le=100)
@@ -106,6 +128,8 @@ class PortfolioRules(_Frozen):
     version: str
     fee_projection: FeeAssumptions
     diversification: Diversification
+    analysis: AnalysisWindow
+    risk_class: RiskClassConfig
     alert_thresholds: AlertThresholds
     rules: tuple[PortfolioRule, ...]
 
@@ -157,12 +181,16 @@ def portfolio_message(
     """User-facing text for a check or an alert, in `lang`.
 
     `*_pct` values become percentages (with two decimal places for ongoing charges, as
-    elsewhere), other decimals numbers with one decimal place, `*_isin` and `*_isins` values
-    fund names, and `region` and `sector` translated labels.
+    elsewhere), `correlation` a number with two decimal places, `*_isin` and `*_isins` values
+    fund names, `region` and `sector` translated labels, and `basis` (how the risk class was
+    found) a translated phrase that can use the other values. Other values are shown as
+    they are.
     """
     pct_decimals = 2 if result.rule_id is PortfolioRuleId.TER else 1
     params: dict[str, object] = {}
     for name, value in result.params.items():
+        if name == "basis":
+            continue
         if name.endswith("_isins") and isinstance(value, str):
             params[name] = ", ".join(
                 provider.get_fund(isin).name.get(lang) for isin in value.split(",") if isin
@@ -173,8 +201,12 @@ def portfolio_message(
             params[name] = translate(f"portfolio.{name}.{value}", lang)
         elif name.endswith("_pct") and isinstance(value, Decimal):
             params[name] = format_percent(value, lang, decimals=pct_decimals)
-        elif isinstance(value, Decimal):
-            params[name] = format_number(value, lang, decimals=1)
+        elif name == "correlation" and isinstance(value, Decimal):
+            params[name] = format_number(value, lang, decimals=2)
         else:
             params[name] = value
+    if "basis" in result.params:
+        params["basis"] = translate(
+            f"portfolio.risk_basis.{result.params['basis']}", lang, **params
+        )
     return rules.rule(result.rule_id).message.get(lang).format(**params)

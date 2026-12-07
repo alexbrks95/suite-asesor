@@ -24,6 +24,7 @@ from asesor_core.portfolio.presentation import (
     overlap_rows,
     portfolio_outcome_text,
     position_rows,
+    risk_basis_text,
     rule_items,
 )
 from asesor_core.portfolio.rules import PortfolioRules
@@ -73,6 +74,7 @@ def portfolio_report(
         ]
     )
     pdf.paragraph(tr("portfolio.page.nav_date", date=format_date(max(nav_dates), lang)), muted=True)
+    pdf.paragraph(risk_basis_text(analysis, lang), muted=True)
     pdf.paragraph(tr("portfolio.report.illustrative"), muted=True)
 
     def column(name: str) -> str:

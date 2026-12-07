@@ -1,4 +1,5 @@
-"""Base portfolio metrics: value, weights, ongoing charges, exposure and overlap.
+"""Base portfolio metrics: value, weights, ongoing charges, exposure, overlap and repeated
+holdings.
 
 Every figure is a percentage (0-100) or an amount in euros, as an unrounded `Decimal`:
 rounding happens only when a result is shown.
@@ -11,7 +12,12 @@ through `validate_weights`.
 between two funds is the sum, over the holdings they share in those lists, of the smaller
 of the two weights. Positions outside the top 10 may overlap too, so the true overlap can
 only be higher: two funds tracking the same index overlap almost 100%, but their top 10
-show only the weight of those ten names.
+show only the weight of those ten names. The same goes for **repeated holdings**: the
+weight of a security that several funds hold, counted only where it is in their top 10.
+
+Overlap and repeated holdings point to specific securities held twice. Whether the funds
+really diversify each other is measured by the correlation of their returns
+(`performance.py`).
 """
 
 from collections.abc import Callable, Iterable, Mapping
@@ -126,3 +132,37 @@ def pairwise_overlaps(isins: Iterable[str], provider: FundDataProvider) -> tuple
     funds = [provider.get_fund(isin) for isin in dict.fromkeys(isins)]
     overlaps = (fund_overlap(a, b) for a, b in combinations(funds, 2))
     return tuple(sorted(overlaps, key=lambda overlap: overlap.overlap_pct, reverse=True))
+
+
+class RepeatedHolding(BaseModel):
+    """A security in the top 10 of several funds, with its weight in the whole portfolio."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    name: str
+    isins: tuple[str, ...]
+    portfolio_pct: Decimal
+
+
+def repeated_holdings(
+    weights: Mapping[str, Decimal], provider: FundDataProvider
+) -> tuple[RepeatedHolding, ...]:
+    """Holdings in the top 10 of two funds or more, heaviest in the portfolio first.
+
+    The weight is a lower bound: a fund may hold the security outside its top 10.
+    """
+    validate_weights(weights)
+    parts: dict[str, list[tuple[str, Decimal]]] = {}
+    for isin, weight in weights.items():
+        for holding in provider.get_fund(isin).top_holdings:
+            parts.setdefault(holding.name, []).append((isin, weight * holding.weight_pct / HUNDRED))
+    repeated = [
+        RepeatedHolding(
+            name=name,
+            isins=tuple(isin for isin, _ in funds),
+            portfolio_pct=sum((share for _, share in funds), Decimal(0)),
+        )
+        for name, funds in parts.items()
+        if len(funds) >= 2
+    ]
+    return tuple(sorted(repeated, key=lambda holding: (-holding.portfolio_pct, holding.name)))

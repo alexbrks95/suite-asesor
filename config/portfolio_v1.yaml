@@ -7,15 +7,18 @@
 #    can be held for diversification if the portfolio as a whole is suitable
 #    (ESMA35-43-3448, para. 62), but never when it fails on client type or knowledge and
 #    experience (para. 64).
-# 3. Alerts (ALR-*): plain-language warnings about costs, concentration and overlap. They
-#    describe the portfolio; they never recommend a product.
+# 3. Alerts (ALR-*): plain-language warnings about costs, concentration, repeated holdings
+#    and correlation. They describe the portfolio; they never recommend a product.
+#
+# Performance statistics use the synthetic monthly histories in data/examples/ (see
+# docs/portfolio.md): a portfolio's history is a simulation with its current weights.
 #
 # Percentages are 0-100 and quoted so they are read exactly. Messages are user-facing text
 # with {placeholders}: `*_pct` values are written as percentages in the chosen language,
 # `*_isin` values as the fund's name, `*_isins` as a list of fund names, and `region` and
 # `sector` as their translated labels.
 
-version: "1"
+version: "1.1"
 validity:
   valid_from: 2026-12-07
   valid_to: null
@@ -23,6 +26,7 @@ source:
   - "ESMA Guidelines on MiFID II product governance requirements (ESMA35-43-3448), paras. 62-66"
   - "ESMA35-43-3448 Final report, Annex VI, good practice 10"
   - "Directive 2014/65/EU (MiFID II), art. 25(2)"
+  - "Commission Delegated Regulation (EU) 2017/653 (PRIIPs), Annex II, Part 1 (market risk classes)"
 last_reviewed: 2026-12-07
 
 # Internal policy (demo): illustrative assumptions, not a forecast.
@@ -40,9 +44,26 @@ diversification:
   # market (good practice 10 of the final report: a pre-defined percentage of the assets).
   max_outside_target_market_pct: "20"
 
+analysis:
+  # Window of alpha, beta, tracking error, Sharpe ratio and correlation by default: 3 years,
+  # as in most fund factsheets.
+  default_months: 36
+
+risk_class:
+  # Indicative risk of the portfolio: the market risk class whose volatility band holds the
+  # annualised volatility of the portfolio's monthly returns. The bands are those of the
+  # PRIIPs market risk measure (Delegated Regulation (EU) 2017/653, Annex II, Part 1: VaR-
+  # equivalent volatility <0.5%, 0.5-5%, 5-12%, 12-20%, 20-30%, 30-80%, >80%).
+  # TODO-VERIFY: PRIIPs derives the VaR-equivalent volatility from a Cornish-Fisher VaR over
+  # the recommended holding period, not from plain historical volatility, and adds credit
+  # risk; this is only an approximation of the market risk class.
+  months: 60        # 5 years of monthly returns, when the portfolio has them
+  min_months: 36    # below this, the class falls back to the highest SRI among the funds
+  volatility_bands_pct: ["0.5", "5", "12", "20", "30", "80"]
+
 alert_thresholds:
-  overlap_pct: "15"       # sum of the shared top-10 weights (a lower bound)
-  common_holdings: 6      # shared names among the top 10
+  correlation: "0.90"     # monthly returns over the default window
+  holding_pct: "5"        # one holding across several funds (top 10 only: a lower bound)
   region_pct: "60"
   sector_pct: "40"        # government debt and cash are not counted as concentration
   fund_weight_pct: "50"
@@ -73,11 +94,11 @@ rules:
     stage: portfolio_fit
     source: "Internal policy (demo) based on Directive 2014/65/EU, art. 25(2) and ESMA35-43-3448, para. 62"
     description:
-      es: "El riesgo orientativo de la cartera no supera el SRI máximo de la entidad para el perfil."
-      en: "The portfolio's indicative risk does not exceed the firm's maximum SRI for the profile."
+      es: "La clase de riesgo orientativa de la cartera no supera el SRI máximo de la entidad para el perfil."
+      en: "The portfolio's indicative risk class does not exceed the firm's maximum SRI for the profile."
     message:
-      es: "El riesgo orientativo de la cartera (SRI medio ponderado de {indicative_sri}) supera el máximo de la entidad para este perfil ({max_sri})."
-      en: "The portfolio's indicative risk (weighted average SRI of {indicative_sri}) exceeds the firm's maximum for this profile ({max_sri})."
+      es: "La clase de riesgo orientativa de la cartera es {risk_class} ({basis}), por encima del máximo de la entidad para este perfil ({max_sri})."
+      en: "The portfolio's indicative risk class is {risk_class} ({basis}), above the firm's maximum for this profile ({max_sri})."
 
   - id: ALR-IDX
     stage: alert
@@ -89,15 +110,25 @@ rules:
       es: "{fund_a_isin} y {fund_b_isin} replican el mismo índice ({index}): en la práctica tienen casi las mismas posiciones."
       en: "{fund_a_isin} and {fund_b_isin} track the same index ({index}): in practice they hold almost the same securities."
 
-  - id: ALR-OVL
+  - id: ALR-CORR
     stage: alert
     source: "Internal policy (demo)"
     description:
-      es: "Dos fondos comparten muchas de sus principales posiciones."
-      en: "Two funds share many of their largest holdings."
+      es: "Dos fondos están muy correlacionados."
+      en: "Two funds are highly correlated."
     message:
-      es: "{fund_a_isin} y {fund_b_isin} comparten {common} de sus 10 primeras posiciones, con un solapamiento de al menos el {overlap_pct}."
-      en: "{fund_a_isin} and {fund_b_isin} share {common} of their top 10 holdings, an overlap of at least {overlap_pct}."
+      es: "{fund_a_isin} y {fund_b_isin} tienen una correlación de {correlation} en los últimos {months} meses: se mueven casi igual y aportan poca diversificación."
+      en: "{fund_a_isin} and {fund_b_isin} have a correlation of {correlation} over the last {months} months: they move almost together and add little diversification."
+
+  - id: ALR-HLD
+    stage: alert
+    source: "Internal policy (demo)"
+    description:
+      es: "Una misma posición pesa mucho en la cartera a través de varios fondos."
+      en: "The same holding weighs heavily in the portfolio across several funds."
+    message:
+      es: "{holding} está entre las 10 primeras posiciones de varios fondos ({funds_isins}) y suma al menos el {weight_pct} de la cartera."
+      en: "{holding} is among the top 10 holdings of several funds ({funds_isins}) and makes up at least {weight_pct} of the portfolio."
 
   - id: ALR-REG
     stage: alert

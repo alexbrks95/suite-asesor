@@ -184,6 +184,9 @@ portfolio:
     real_estate: "Inmobiliario"
     government: "Deuda pública"
     cash: "Liquidez"
+  risk_basis:
+    volatility: "según la volatilidad anualizada de la cartera, del {volatility_pct} en {months} meses"
+    max_fund_sri: "el SRI más alto de sus fondos, porque la cartera no tiene {min_months} meses de historia"
   page:
     intro: "Análisis de la cartera actual del cliente: costes, exposición, solapamiento entre fondos y encaje con su perfil."
     no_portfolio: "Este cliente todavía no tiene cartera. Añade sus fondos y sus compras en la tabla y pulsa «Aplicar cambios»."
@@ -198,6 +201,8 @@ portfolio:
     value: "Valor de la cartera"
     ter: "Gastos corrientes (TER)"
     risk: "Riesgo orientativo"
+    risk_class: "Clase {risk_class}"
+    risk_summary: "Clase de riesgo orientativa {risk_class}: {basis}."
     funds: "Fondos"
     nav_date: "Valorada con el valor liquidativo del {date}."
     positions_title: "Posiciones"
@@ -225,7 +230,7 @@ portfolio:
     fit_funds_title: "Encaje de cada fondo"
     alerts_title: "Alertas"
     alerts_none: "La cartera no activa ninguna alerta."
-    risk_note: "El SRI es una clase de riesgo y no se puede promediar: la media ponderada de los fondos es solo un indicador aproximado, no el SRI de la cartera."
+    risk_note: "La clase de riesgo (1 a 7) es el tramo de volatilidad del indicador de riesgo de PRIIPs en el que cae la volatilidad anualizada de la cartera, simulada con sus pesos actuales a partir de datos sintéticos (5 años, o todos los meses disponibles si hay al menos 3). Es una aproximación: no incluye el riesgo de crédito y no es el SRI de ningún producto."
     answer_yes: "Sí"
     column:
       fund: "Fondo"

@@ -8,12 +8,13 @@ import pytest
 from pypdf import PdfReader
 
 from asesor_core.common.clients import ExampleClient, load_clients
-from asesor_core.common.i18n import Language, format_amount, translate
+from asesor_core.common.i18n import Language, format_amount, format_percent, translate
 from asesor_core.portfolio.analysis import PortfolioAnalysis, analyse_portfolio
 from asesor_core.portfolio.data import LocalFundDataProvider
 from asesor_core.portfolio.fit import (
     PortfolioFit,
     PortfolioFitOutcome,
+    RiskBasis,
     assess_portfolio_fit,
     risk_check,
 )
@@ -28,6 +29,7 @@ from asesor_core.portfolio.presentation import (
     portfolio_outcome_text,
     position_rows,
     region_rows,
+    risk_basis_text,
     rule_items,
     sector_rows,
 )
@@ -167,8 +169,28 @@ def test_exposure_overlap_and_fee_rows(lang: Language) -> None:
 
 def test_indicative_risk_text() -> None:
     analysis = analysis_of(CLIENTS[0])
-    assert indicative_risk_text(analysis, Language.ES).startswith("SRI ")
-    assert "," in indicative_risk_text(analysis, Language.ES)
+    risk_class = analysis.risk.risk_class
+    assert indicative_risk_text(analysis, Language.ES) == f"Clase {risk_class}"
+    assert indicative_risk_text(analysis, Language.EN) == f"Class {risk_class}"
+
+
+def test_risk_basis_text() -> None:
+    analysis = analysis_of(CLIENTS[0])
+    assert analysis.risk.volatility_pct is not None
+    volatility = format_percent(analysis.risk.volatility_pct, Language.ES)
+
+    assert risk_basis_text(analysis, Language.ES) == (
+        f"Clase de riesgo orientativa {analysis.risk.risk_class}: según la volatilidad"
+        f" anualizada de la cartera, del {volatility} en 60 meses."
+    )
+    fallback = analysis.model_copy(
+        update={
+            "risk": analysis.risk.model_copy(
+                update={"basis": RiskBasis.MAX_FUND_SRI, "volatility_pct": None, "months": None}
+            )
+        }
+    )
+    assert "does not have 36 months of history" in risk_basis_text(fallback, Language.EN)
 
 
 @pytest.mark.parametrize("lang", list(Language))
@@ -221,7 +243,7 @@ def test_risk_check_on_its_own_matches_the_full_fit() -> None:
     )
     level = assess_suitability(answers, QUESTIONNAIRE).profile.level
 
-    check = risk_check(analysis_of(client).weights, PROVIDER, FIT_RULES, level)
+    check = risk_check(analysis_of(client).weights, PROVIDER, FIT_RULES, RULES, level)
 
     [full] = [c for c in fit.checks if c.rule_id is PortfolioRuleId.RISK]
     assert check == full
@@ -230,9 +252,9 @@ def test_risk_check_on_its_own_matches_the_full_fit() -> None:
 @pytest.mark.parametrize("level", [1, 5])
 def test_risk_check_uses_the_limit_of_the_profile(level: int) -> None:
     weights = analysis_of(CLIENTS[0]).weights
-    check = risk_check(weights, PROVIDER, FIT_RULES, level)
+    check = risk_check(weights, PROVIDER, FIT_RULES, RULES, level)
     assert check.params["max_sri"] == FIT_RULES.max_sri_by_profile[level]
-    risk, limit = Decimal(check.params["indicative_sri"]), int(check.params["max_sri"])
+    risk, limit = int(check.params["risk_class"]), int(check.params["max_sri"])
     assert check.passed is (risk <= limit)
 
 
@@ -250,6 +272,7 @@ def test_report_with_fit(client: ExampleClient, lang: Language) -> None:
     assert client.label.get(lang) in text
     assert str(client.id) in text
     assert format_amount(analysis.total_value, lang) in text
+    assert risk_basis_text(analysis, lang) in text
     assert translate("portfolio.page.fit_from_suitability", lang, profile="PERFIL-X") in text
     assert portfolio_outcome_text(fit.outcome, lang) in text
     for check in fit.failed_checks:
@@ -268,7 +291,7 @@ def test_report_with_fit(client: ExampleClient, lang: Language) -> None:
 @pytest.mark.parametrize("lang", list(Language))
 def test_report_with_a_manual_profile(lang: Language) -> None:
     client = CLIENTS[0]
-    check = risk_check(analysis_of(client).weights, PROVIDER, FIT_RULES, 3)
+    check = risk_check(analysis_of(client).weights, PROVIDER, FIT_RULES, RULES, 3)
     profile = profile_level_label(3, lang)
 
     text = text_of(report(client, lang, manual_risk_check=check, profile_text=profile))
@@ -276,6 +299,21 @@ def test_report_with_a_manual_profile(lang: Language) -> None:
     assert translate("portfolio.report.profile_manual", lang, profile=profile) in text
     assert PortfolioRuleId.RISK.value in text
     assert translate("portfolio.report.no_fit", lang) not in text
+
+
+def test_report_of_a_portfolio_without_alerts() -> None:
+    # World index fund, short-term bonds and global bonds, worth 4,000, 3,500 and 2,500 euros.
+    lots = []
+    for isin, value in (("ZZFND0000047", 4000), ("ZZFND0000088", 3500), ("ZZFND0000104", 2500)):
+        units = Decimal(value) / PROVIDER.get_fund(isin).nav
+        lot = Lot(purchase_date=datetime(2023, 1, 2).date(), units=units, unit_price=Decimal(1))
+        lots.append(Position(isin=isin, lots=(lot,)))
+    portfolio = Portfolio(positions=tuple(lots))
+    analysis = analyse_portfolio(portfolio, PROVIDER, RULES)
+    assert analysis.alerts == ()
+
+    text = text_of(report(CLIENTS[0], Language.EN, portfolio=portfolio, analysis=analysis))
+    assert translate("portfolio.page.alerts_none", Language.EN) in text
 
 
 @pytest.mark.parametrize("lang", list(Language))

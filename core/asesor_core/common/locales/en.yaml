@@ -184,6 +184,9 @@ portfolio:
     real_estate: "Real estate"
     government: "Government debt"
     cash: "Cash"
+  risk_basis:
+    volatility: "from the portfolio's annualised volatility, {volatility_pct} over {months} months"
+    max_fund_sri: "the highest SRI among its funds, as the portfolio does not have {min_months} months of history"
   page:
     intro: "Analysis of the client's current portfolio: costs, exposure, overlap between funds and fit with their profile."
     no_portfolio: "This client has no portfolio yet. Add their funds and purchases to the table and press “Apply changes”."
@@ -198,6 +201,8 @@ portfolio:
     value: "Portfolio value"
     ter: "Ongoing charges (TER)"
     risk: "Indicative risk"
+    risk_class: "Class {risk_class}"
+    risk_summary: "Indicative risk class {risk_class}: {basis}."
     funds: "Funds"
     nav_date: "Valued at the net asset value of {date}."
     positions_title: "Positions"
@@ -225,7 +230,7 @@ portfolio:
     fit_funds_title: "Fit of each fund"
     alerts_title: "Alerts"
     alerts_none: "The portfolio raises no alerts."
-    risk_note: "The SRI is a risk class and cannot be averaged: the funds' weighted average is only a rough indicator, not the portfolio's SRI."
+    risk_note: "The risk class (1 to 7) is the volatility band of the PRIIPs risk indicator that holds the annualised volatility of the portfolio, simulated with its current weights from synthetic data (5 years, or every month available if there are at least 3). It is an approximation: it leaves out credit risk and is not the SRI of any product."
     answer_yes: "Yes"
     column:
       fund: "Fund"

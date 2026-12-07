@@ -9,16 +9,20 @@ import yaml
 
 from asesor_core.common.clients import load_clients
 from asesor_core.common.config import ConfigError, load_versioned_yaml
-from asesor_core.common.i18n import Language
+from asesor_core.common.i18n import Language, format_percent
 from asesor_core.common.paths import PROJECT_ROOT
 from asesor_core.portfolio.alerts import Alert, portfolio_alerts
 from asesor_core.portfolio.data import Fund, LocalFundDataProvider
 from asesor_core.portfolio.fees import project_fee_cost
 from asesor_core.portfolio.fit import (
     PortfolioFitOutcome,
+    RiskBasis,
     assess_portfolio_fit,
-    indicative_sri,
+    indicative_risk,
+    risk_check,
+    volatility_risk_class,
 )
+from asesor_core.portfolio.history import PriceHistory
 from asesor_core.portfolio.metrics import portfolio_weights
 from asesor_core.portfolio.rules import (
     PORTFOLIO_RULES_PATH,
@@ -43,6 +47,7 @@ WORLD_INDEX = "ZZFND0000047"  # SRI 4, tolerance 3
 WORLD_ETF = "ZZFND0000062"
 EMERGING = "ZZFND0000054"  # SRI 4, tolerance 4
 TECH = "ZZFND0000120"  # knowledge 2
+GLOBAL_BONDS = "ZZFND0000104"  # launched in January 2022: 58 months of history
 
 
 def client(index: int, **changes: str) -> SuitabilityAssessment:
@@ -114,6 +119,23 @@ def test_stage_must_match_prefix(tmp_path: Path, raw: dict[str, Any]) -> None:
         _load(tmp_path, raw)
 
 
+@pytest.mark.parametrize(
+    ("changes", "message"),
+    [
+        ({"min_months": 72}, "cannot exceed"),
+        ({"volatility_bands_pct": ["0.5", "12", "5", "20", "30", "80"]}, "increasing"),
+        ({"volatility_bands_pct": ["0", "5", "12", "20", "30", "80"]}, "positive"),
+    ],
+)
+def test_risk_class_settings_are_checked(
+    tmp_path: Path, raw: dict[str, Any], changes: dict[str, Any], message: str
+) -> None:
+    raw["risk_class"] |= changes
+
+    with pytest.raises(ConfigError, match=message):
+        _load(tmp_path, raw)
+
+
 def test_horizons_must_increase(tmp_path: Path, raw: dict[str, Any]) -> None:
     raw["fee_projection"]["horizons_years"] = [20, 10]
 
@@ -172,9 +194,59 @@ def test_fee_cost_grows_with_time_for_an_expensive_portfolio() -> None:
 # --- Indicative risk and portfolio fit ----------------------------------------------------
 
 
-def test_indicative_sri_is_the_weighted_average() -> None:
-    # 50% x 1 + 50% x 4
-    assert indicative_sri(weights(**{MONEY_MARKET: 50, WORLD_INDEX: 50}), REAL) == Decimal("2.5")
+@pytest.mark.parametrize(
+    ("volatility_pct", "risk_class"),
+    [
+        ("0", 1),
+        ("0.49", 1),
+        ("0.5", 2),  # a band limit opens the next class
+        ("4.99", 2),
+        ("5", 3),
+        ("11.99", 3),
+        ("12", 4),
+        ("20", 5),
+        ("30", 6),
+        ("80", 7),
+        ("150", 7),
+    ],
+)
+def test_volatility_risk_class_bands(volatility_pct: str, risk_class: int) -> None:
+    bands = RULES.risk_class.volatility_bands_pct
+    assert volatility_risk_class(Decimal(volatility_pct), bands) == risk_class
+
+
+def test_indicative_risk_is_the_class_of_the_portfolio_volatility() -> None:
+    money = indicative_risk(weights(**{MONEY_MARKET: 100}), REAL, RULES.risk_class)
+    world = indicative_risk(weights(**{WORLD_INDEX: 100}), REAL, RULES.risk_class)
+
+    assert (money.risk_class, world.risk_class) == (1, 4)
+    assert world.basis is RiskBasis.VOLATILITY
+    assert world.months == 60 and not world.short_history
+    assert world.volatility_pct is not None and 12 <= world.volatility_pct < 20
+    # It is the volatility of the portfolio, not an average of the funds' volatilities: the
+    # two are loosely correlated, so a 50/50 mix is less volatile than the average.
+    bonds = indicative_risk(weights(**{SHORT_BOND: 100}), REAL, RULES.risk_class)
+    mixed = indicative_risk(weights(**{WORLD_INDEX: 50, SHORT_BOND: 50}), REAL, RULES.risk_class)
+    assert bonds.volatility_pct is not None and mixed.volatility_pct is not None
+    assert mixed.volatility_pct < (world.volatility_pct + bonds.volatility_pct) / 2
+
+
+def test_a_young_fund_shortens_the_window() -> None:
+    risk = indicative_risk(weights(**{GLOBAL_BONDS: 100}), REAL, RULES.risk_class)
+
+    assert risk.basis is RiskBasis.VOLATILITY
+    assert risk.months == 58 and risk.short_history
+    assert risk.risk_class == 3
+
+
+def test_without_enough_history_the_class_is_the_highest_fund_sri() -> None:
+    config = RULES.risk_class.model_copy(update={"months": 120, "min_months": 100})
+    risk = indicative_risk(weights(**{MONEY_MARKET: 90, GLOBAL_BONDS: 10}), REAL, config)
+
+    assert risk.basis is RiskBasis.MAX_FUND_SRI
+    assert risk.risk_class == REAL.get_fund(GLOBAL_BONDS).sri
+    assert risk.volatility_pct is None and risk.short_history
+    assert risk.params() == {"risk_class": 3, "basis": "max_fund_sri", "min_months": 100}
 
 
 def test_portfolio_of_suitable_funds_is_suitable() -> None:
@@ -229,13 +301,24 @@ def test_knowledge_failure_is_never_justified() -> None:
 
 
 def test_indicative_risk_above_the_profile_limit_is_not_suitable() -> None:
-    # Case 1: profile 1, max SRI 2. 85% money market (SRI 1) + 15% global equity (SRI 4)
-    # gives 1.45; 50/50 gives 2.5.
+    # Case 1: profile 1, max SRI 2. 85% money market + 15% global equity has a volatility
+    # below 5% (class 2); 50/50 is above it (class 3).
     within = fit(client(0), weights(**{MONEY_MARKET: 85, WORLD_INDEX: 15}))
     above = fit(client(0), weights(**{MONEY_MARKET: 50, WORLD_INDEX: 50}))
 
+    assert (within.risk.risk_class, above.risk.risk_class) == (2, 3)
+    assert within.max_sri == 2
     assert PortfolioRuleId.RISK not in {c.rule_id for c in within.failed_checks}
     assert PortfolioRuleId.RISK in {c.rule_id for c in above.failed_checks}
+
+
+def test_risk_check_on_its_own_uses_the_same_class() -> None:
+    w = weights(**{MONEY_MARKET: 50, WORLD_INDEX: 50})
+    check = risk_check(w, REAL, FIT_RULES, RULES, 1)
+
+    assert not check.passed
+    assert check.params["risk_class"] == fit(client(0), w).risk.risk_class
+    assert check.params["basis"] == "volatility" and check.params["months"] == 60
 
 
 def test_unmet_sustainability_preferences_only() -> None:
@@ -274,20 +357,21 @@ def _alerts(index: int) -> tuple[Alert, ...]:
     return portfolio_alerts(portfolio_weights(portfolio, REAL), REAL, RULES)
 
 
-def test_case_1_alerts_on_costs_and_overlap() -> None:
+def test_case_1_alerts_on_costs_and_correlation() -> None:
     alerts = _alerts(0)
 
-    assert [a.rule_id for a in alerts] == [
-        PortfolioRuleId.TER,
-        PortfolioRuleId.OVERLAP,
-        PortfolioRuleId.OVERLAP,
-    ]
-    # 14.2% overlap is below the 15% threshold, but 7 shared names are above 6.
-    assert alerts[2].params["common"] == 7
-    assert alerts[2].params["overlap_pct"] == Decimal("14.2")
+    assert [a.rule_id for a in alerts] == [PortfolioRuleId.TER, PortfolioRuleId.CORRELATION]
+    # The flexible multi-asset fund (80% equities) moves with the global equity fund.
+    correlation = alerts[1].params
+    assert (correlation["fund_a_isin"], correlation["fund_b_isin"]) == (
+        "ZZFND0000013",
+        "ZZFND0000039",
+    )
+    assert Decimal("0.90") <= Decimal(correlation["correlation"]) < 1
+    assert correlation["months"] == 36
 
 
-def test_case_2_same_index_replaces_the_overlap_alert() -> None:
+def test_case_2_same_index_replaces_the_correlation_alert() -> None:
     alerts = _alerts(1)
 
     assert [a.rule_id for a in alerts] == [
@@ -295,16 +379,24 @@ def test_case_2_same_index_replaces_the_overlap_alert() -> None:
         PortfolioRuleId.SAME_INDEX,
     ]
     assert alerts[1].params["index"] == "MSCI World"
+    # Their correlation is about 1, but only ALR-IDX is raised for the pair.
+    assert PortfolioRuleId.CORRELATION not in {a.rule_id for a in alerts}
 
 
-def test_case_3_alerts_on_concentration() -> None:
+def test_case_3_alerts_on_concentration_and_repeated_holdings() -> None:
     # Its ongoing charges (1.29%) are below the 1.50% threshold.
-    assert {a.rule_id for a in _alerts(2)} == {
+    alerts = _alerts(2)
+    assert {a.rule_id for a in alerts} == {
         PortfolioRuleId.CONCENTRATION,
         PortfolioRuleId.REGION,
         PortfolioRuleId.SECTOR,
-        PortfolioRuleId.OVERLAP,
+        PortfolioRuleId.HOLDING,
     }
+    holdings = [a.params for a in alerts if a.rule_id is PortfolioRuleId.HOLDING]
+    assert [h["holding"] for h in holdings] == ["NVIDIA", "Microsoft", "Apple"]
+    assert holdings[0]["funds_isins"] == f"{TECH},ZZFND0000070"
+    # 60.9% x 10.2% (technology fund) + 39.1% x 6.7% (S&P 500 fund), from the top 10.
+    assert round(Decimal(holdings[0]["weight_pct"]), 2) == Decimal("8.82")
 
 
 def test_ter_alert_only_above_the_threshold() -> None:
@@ -322,6 +414,15 @@ def test_ter_alert_only_above_the_threshold() -> None:
         def list_funds(self) -> tuple[Fund, ...]:
             return (self.fund,)
 
+        def get_nav_history(self, isin: str) -> PriceHistory:
+            return REAL.get_nav_history(isin)
+
+        def get_benchmark_history(self, benchmark: str) -> PriceHistory:
+            return REAL.get_benchmark_history(benchmark)
+
+        def get_risk_free_history(self) -> PriceHistory:
+            return REAL.get_risk_free_history()
+
     w = weights(**{WORLD_INDEX: 100})
     assert PortfolioRuleId.TER not in {
         a.rule_id for a in portfolio_alerts(w, OneFund(at_limit), RULES)
@@ -336,7 +437,7 @@ def test_government_debt_is_not_sector_concentration() -> None:
 
 
 def test_a_diversified_portfolio_raises_no_alerts() -> None:
-    w = weights(**{WORLD_INDEX: 40, SHORT_BOND: 35, "ZZFND0000104": 25})
+    w = weights(**{WORLD_INDEX: 40, SHORT_BOND: 35, GLOBAL_BONDS: 25})
 
     assert portfolio_alerts(w, REAL, RULES) == ()
 
@@ -374,7 +475,58 @@ def test_every_rule_message_formats_in_both_languages() -> None:
         for lang in Language:
             assert portfolio_message(check, RULES, REAL, lang)
     risk = next(c for c in result.checks if c.rule_id is PortfolioRuleId.RISK)
-    assert "(SRI medio ponderado de 2,5)" in portfolio_message(risk, RULES, REAL, Language.ES)
+    volatility = Decimal(risk.params["volatility_pct"])
+    text = portfolio_message(risk, RULES, REAL, Language.ES)
+    assert text == (
+        "La clase de riesgo orientativa de la cartera es 3 (según la volatilidad anualizada"
+        f" de la cartera, del {format_percent(volatility, Language.ES)} en 60 meses), por"
+        " encima del máximo de la entidad para este perfil (2)."
+    )
+
+
+def test_risk_message_without_enough_history() -> None:
+    check = risk_check(
+        weights(**{GLOBAL_BONDS: 100}),
+        REAL,
+        FIT_RULES,
+        RULES.model_copy(
+            update={"risk_class": RULES.risk_class.model_copy(update={"min_months": 60})}
+        ),
+        1,
+    )
+
+    assert portfolio_message(check, RULES, REAL, Language.EN).endswith(
+        "class is 3 (the highest SRI among its funds, as the portfolio does not have 60"
+        " months of history), above the firm's maximum for this profile (2)."
+    )
+
+
+def test_correlation_and_holding_messages() -> None:
+    correlation = Alert(
+        rule_id=PortfolioRuleId.CORRELATION,
+        params={
+            "fund_a_isin": WORLD_INDEX,
+            "fund_b_isin": EMERGING,
+            "correlation": Decimal("0.9449"),
+            "months": 36,
+        },
+    )
+    holding = Alert(
+        rule_id=PortfolioRuleId.HOLDING,
+        params={
+            "holding": "Apple",
+            "funds_isins": f"{WORLD_INDEX},{TECH}",
+            "weight_pct": Decimal(6),
+        },
+    )
+
+    assert "correlación de 0,94 en los últimos 36 meses" in portfolio_message(
+        correlation, RULES, REAL, Language.ES
+    )
+    assert portfolio_message(holding, RULES, REAL, Language.EN) == (
+        "Apple is among the top 10 holdings of several funds (MSCI World Index Fund (demo), Global"
+        " Technology Fund (demo)) and makes up at least 6.0% of the portfolio."
+    )
 
 
 def test_a_fund_is_named_in_the_chosen_language() -> None:

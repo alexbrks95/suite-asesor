@@ -19,30 +19,51 @@ The module makes each of these points visible and measurable, with the same trac
 
 1. **Fund data behind an interface** (`data.py`). `FundDataProvider` is a protocol with `get_fund` and `list_funds`. `LocalFundDataProvider` reads the hand-maintained example dataset; a real source (a data vendor's API, a firm's product database) can be plugged in later without touching the rest of the module. A `Fund` is a `Product` (from the suitability module) with portfolio data added: ongoing charges (TER), net asset value and its date, domicile, CNMV registration and number of unit holders, breakdown by region and sector, top 10 holdings and the index it tracks, if any. Every ISIN is fictitious but valid (`ZZ` prefix, correct check digit).
 2. **Portfolio held as tax lots** (`model.py`). A position is a fund and its purchases (date, units, price per unit). The portfolio stores **units, not weights**: the value of each position is units × net asset value, and the weights are derived from the values, so they always add up to 100 %. The lots are kept because the tax module needs them (FIFO on redemption; acquisition dates and cost carried over on a fund transfer).
-3. **Metrics** (`metrics.py`): value and weights, weighted TER, exposure by region and sector, and the overlap between each pair of funds.
-4. **Cost of ongoing charges** (`fees.py`): the value of the portfolio after 10, 20 and 30 years with its current charges, compared with the same portfolio at a reference TER.
-5. **Fit with the client** (`fit.py`): each fund goes through the product fit rules, and the portfolio is then judged as a whole (see below).
-6. **Alerts** (`alerts.py`): thresholds on costs, concentration and overlap, read from the YAML.
-7. **One analysis for every adapter** (`analysis.py`). `analyse_portfolio` runs every metric once and returns a `PortfolioAnalysis`, which the app page, the PDF report and (later) the API all present. `presentation.py` turns results into translated text, so the page and the PDF always say the same thing; `report.py` builds the PDF with the shared template in `common/pdf.py`.
+3. **Metrics** (`metrics.py`): value and weights, weighted TER, exposure by region and sector, the overlap between each pair of funds and the holdings repeated across funds.
+4. **Performance, risk and correlation** (`performance.py`): returns by period, volatility, alpha, beta, tracking error, Sharpe ratio and drawdown for each fund and for the portfolio, and the correlation between the funds (see below).
+5. **Cost of ongoing charges** (`fees.py`): the value of the portfolio after 10, 20 and 30 years with its current charges, compared with the same portfolio at a reference TER.
+6. **Fit with the client** (`fit.py`): each fund goes through the product fit rules, and the portfolio is then judged as a whole (see below).
+7. **Alerts** (`alerts.py`): thresholds on costs, concentration, repeated holdings and correlation, read from the YAML.
+8. **One analysis for every adapter** (`analysis.py`). `analyse_portfolio` runs every metric once and returns a `PortfolioAnalysis`, which the app page, the PDF report and (later) the API all present. `presentation.py` turns results into translated text, so the page and the PDF always say the same thing; `report.py` builds the PDF with the shared template in `common/pdf.py`.
 
-All amounts are `Decimal` and are rounded only when shown. Percentages are on a 0–100 scale.
+All amounts are `Decimal` and are rounded only when shown. Percentages are on a 0–100 scale, except in the performance statistics, which are floats computed from the histories, with returns as fractions (0.05 is 5 %).
 
 ## Price histories
 
-Returns, volatility, alpha, beta, tracking error and correlation need the past of each fund. The funds are fictitious, so their past is **synthetic**: `scripts/generate_nav_history.py` builds 10 years of month-end values from a small factor model (equity by region, technology and value styles, euro, global and short-term bonds, a cash rate) with fixed means, volatilities and correlations, two market episodes (the fall of early 2020, and the fall of both equities and bonds in 2022) and a fixed seed. The output is versioned in `data/examples/nav_history.csv` and `data/examples/benchmark_history.csv`, and a test checks that the script still writes exactly those files.
+Returns, volatility, alpha, beta, tracking error and correlation need the past of each fund. The funds are fictitious, so their past is **synthetic**: `scripts/generate_nav_history.py` builds 10 years of month-end values from a small factor model (equity by region, technology and value styles, euro, global and short-term bonds, a cash rate) with fixed means, volatilities and correlations, two market episodes (the crash and recovery of 2020, and the fall of both equities and bonds in 2022) and a fixed seed. The output is versioned in `data/examples/nav_history.csv` and `data/examples/benchmark_history.csv`, and a test checks that the script still writes exactly those files.
 
 - Each fund has a `benchmark`. An index fund follows the index it tracks minus its ongoing charges, with a small tracking error; an actively managed fund has a beta to its benchmark, a gross alpha before charges and a larger tracking error. Benchmarks carry the names of real indices, but their values are illustrative, like the funds' holdings.
-- The model removes the sample mean of each factor in every 5-year block, so that 5- and 10-year returns are not the product of a lucky draw. The seed is the first one that passes explicit plausibility checks (each fund's volatility in the band of its SRI, no extreme calendar year, both episodes visible, funds tracking the same index moving together, bonds and equities loosely correlated), which are in the script and run as a test.
+- The model removes the sample mean of the random part of each factor in every 5-year block, so that 5- and 10-year returns come from the stated means and the episodes, not from a lucky draw. The episodes are added afterwards, so the years they happen in really fall. The seed is the first one that passes explicit plausibility checks (each fund's volatility in the band of its SRI; no extreme calendar year of an index, nor 12 months of a fund; equities falling in early 2020 and ending the year up; every equity and bond index falling in 2022; funds tracking the same index moving together; bonds and equities loosely correlated), which are in the script and run as a test.
 - One fund (the global bond index fund) was launched in January 2022: periods it does not cover have no figure, rather than a zero.
 - When loading, the provider checks that every history ends at the fund's `nav` and `nav_date` and that its benchmark covers the same months.
 
 A **portfolio's history** is a simulation with its current weights, rebalanced every month, and its **composite benchmark** combines the funds' benchmarks with the same weights. Both start when the youngest fund starts. This is not the return the client has had, which would need the dates and amounts of their purchases (a money-weighted return).
 
-## Exposure and overlap
+## Performance, risk and correlation
+
+For each fund (against its benchmark), for the portfolio (against its composite benchmark) and for the benchmarks themselves, `performance.py` computes from the monthly histories:
+
+| Figure | Periods | How |
+|---|---|---|
+| Return | Year to date, 1, 3, 5 and 10 years, and each full calendar year | Cumulative; annualised from one year: (1 + cumulative)^(12 / months) − 1 |
+| Volatility | 1, 3 and 5 years | Sample standard deviation of the monthly returns × √12 |
+| Maximum drawdown | 1, 3 and 5 years | Largest fall from a previous high within the period |
+| Sharpe ratio | 1, 3 and 5 years | Mean monthly excess return over the cash rate × 12, over the annualised volatility of the excess returns |
+| Beta and alpha (Jensen) | 1, 3 and 5 years | Regression of the excess returns on the benchmark's: beta is the slope, alpha the intercept × 12 |
+| Tracking error | 1, 3 and 5 years | Standard deviation of the monthly active returns (fund − benchmark) × √12 |
+| Information ratio | 1, 3 and 5 years | Mean monthly active return × 12, over the tracking error |
+
+The default period is 3 years (`analysis.default_months` in the YAML), as in most fund factsheets. **A period the history does not cover has no figure** ("N/D"), never a zero: the global bond index fund, launched in January 2022, has no 5- or 10-year figures.
+
+**Correlation is the main measure of diversification.** Two funds with different names and holdings can still move together; what matters for the client is whether one fund rises when another falls. The module computes the correlation of the monthly returns of every pair of funds over the last 3 years, and the **diversification ratio**: the weighted average volatility of the funds over the volatility of the portfolio. It is 1 when the funds move together and grows as they offset each other (√2 for two equally weighted, uncorrelated funds with the same volatility).
+
+## Exposure, overlap and repeated holdings
 
 **Exposure** is computed "look-through": the weight of each fund multiplied by its declared breakdown, summed over the funds. Sectors follow GICS, plus "government debt" and "cash"; corporate bonds count in the sector of their issuer.
 
 **Overlap** between two funds is the sum, over the holdings that appear in the top 10 of both, of the smaller of the two weights. It is a **lower bound**: only the top 10 holdings of each fund are known, so the true overlap can only be higher. The interface and the report say so. Two funds that track the same index (`tracked_index`) are flagged separately, because their overlap is close to total even if the top 10 shows less.
+
+**Repeated holdings** point to specific securities held through several funds: for each security in the top 10 of two funds or more, its weight in the whole portfolio, added up across those funds (again a lower bound). Overlap and repeated holdings say *which* securities are held twice; correlation says whether the funds really diversify each other.
 
 ## Fit with the client's profile
 
@@ -54,7 +75,7 @@ The portfolio is then judged with a **portfolio approach**. ESMA's guidelines on
 |---|---|
 | PF-DIV | Every fund outside its target market is outside only for reasons that diversification can justify: ability to bear losses, risk tolerance, objective, horizon or the firm's maximum SRI. Never client type, knowledge or complex products (the YAML loader rejects a configuration that tries). |
 | PF-DIV-MAX | Those funds together do not exceed a maximum share of the portfolio (20 % in the demo, a firm's policy parameter). |
-| PF-RISK | The portfolio's indicative risk does not exceed the firm's maximum SRI for the client's profile. |
+| PF-RISK | The portfolio's indicative risk class does not exceed the firm's maximum SRI for the client's profile. |
 
 The outcome is one of: **suitable**, **suitable with diversification** (some funds are outside their target market, but within the limits), **suitable only if the client adapts their sustainability preferences**, **not suitable**, or **pending** (the suitability assessment has unresolved inconsistencies).
 
@@ -62,7 +83,15 @@ In the app, the fit uses the profile from the suitability test of the active cli
 
 ### Indicative risk
 
-The SRI of a fund is a risk class from 1 to 7 assigned from its market and credit risk (PRIIPs, Delegated Regulation (EU) 2017/653). It is not additive, so the weighted average of the funds' SRIs is **not** the SRI of the portfolio. The module uses it only as a rough indicator and says so wherever it is shown. A better measure would need return series for each fund to compute the volatility of the portfolio. (`# TODO-VERIFY`: the exact method in Annex II of the Delegated Regulation.)
+The SRI of a fund is a risk class from 1 to 7 that combines a market risk class, set by bands of VaR-equivalent volatility, with a credit risk class (PRIIPs, Delegated Regulation (EU) 2017/653, Annex II). It is not additive, so the funds' SRIs cannot be averaged. Instead, the module takes the **portfolio's own volatility**: the annualised volatility of the monthly returns of the portfolio's history (current weights, rebalanced monthly), and the class is the band that holds it (`risk_class` in the YAML):
+
+| Class | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|---|
+| Volatility | < 0.5 % | 0.5–5 % | 5–12 % | 12–20 % | 20–30 % | 30–80 % | ≥ 80 % |
+
+The volatility covers 5 years when the portfolio has them, otherwise every month available if there are at least 3 years (the page says how many months were used). With less history, the class falls back to the highest SRI among the funds, and the page says so. PF-RISK compares this class with the firm's maximum SRI for the profile.
+
+This is an approximation, and it is presented as such: PRIIPs derives the VaR-equivalent volatility from a Cornish-Fisher VaR over the recommended holding period, not from plain historical volatility, and adds credit risk, which is left out here (`# TODO-VERIFY`). The bands themselves were checked against Annex II, Part 1.
 
 ## Cost of ongoing charges
 
@@ -79,9 +108,10 @@ This is an illustration with fixed assumptions, without taxes, contributions or 
 | ALR-REG | One region makes up 60 % or more |
 | ALR-SEC | One sector makes up 40 % or more (government debt and cash are not counted) |
 | ALR-IDX | Two funds track the same index |
-| ALR-OVL | Two funds overlap by at least 15 %, or share at least 6 of their top 10 holdings |
+| ALR-CORR | The monthly returns of two funds have a correlation of 0.90 or more over 3 years |
+| ALR-HLD | One holding, added up across the funds whose top 10 include it, makes up 5 % or more of the portfolio |
 
-For each pair of funds there is at most one alert: ALR-IDX replaces ALR-OVL. The thresholds are a firm's policy parameters, not regulatory limits.
+For each pair of funds there is at most one alert: ALR-IDX replaces ALR-CORR, since two funds that track the same index are always highly correlated. The thresholds are a firm's policy parameters, not regulatory limits.
 
 ## The page and the report
 
@@ -96,6 +126,6 @@ The page describes the current portfolio. It never recommends a product: the tar
 - Price histories are synthetic (see above), so performance and risk figures illustrate the method, not any real fund.
 - The fund data is a small, hand-maintained, fictitious dataset. Holdings are real companies and bonds with illustrative weights, not the composition of any real index or fund.
 - Overlap uses only the top 10 holdings (a lower bound).
-- The indicative risk is not the SRI of the portfolio (see above).
+- The indicative risk class is an approximation from historical volatility, without credit risk; it is not the SRI of the portfolio (see above).
 - The fee projection uses fixed assumptions and ignores taxes, transaction costs and performance differences between funds.
 - The client is assumed to be retail.

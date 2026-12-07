@@ -28,6 +28,7 @@ from asesor_core.portfolio.presentation import (
     overlap_rows,
     portfolio_outcome_text,
     position_rows,
+    risk_basis_text,
     rule_items,
 )
 from asesor_core.portfolio.report import portfolio_report
@@ -179,7 +180,7 @@ def show_summary(analysis: PortfolioAnalysis) -> None:
     nav_date = max(provider.get_fund(isin).nav_date for isin in analysis.weights)
     st.caption(
         f"{t('portfolio.page.nav_date', date=format_date(nav_date, lang))} "
-        f"{t('portfolio.page.risk_note')}"
+        f"{risk_basis_text(analysis, lang)} {t('portfolio.page.risk_note')}"
     )
     st.markdown(f"**{t('portfolio.page.positions_title')}**")
     table(
@@ -287,7 +288,7 @@ def show_fit(analysis: PortfolioAnalysis, assessment: SuitabilityAssessment | No
         )
         if level is None:
             return None, None, None
-        check = risk_check(analysis.weights, provider, fit_rules, level)
+        check = risk_check(analysis.weights, provider, fit_rules, rules, level)
         show_check(check)
         return None, profile_level_label(level, lang), check
 

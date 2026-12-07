@@ -8,26 +8,32 @@ means three checks (`config/portfolio_v1.yaml`):
 - PF-DIV: every fund outside its target market is outside only for reasons a portfolio
   approach can justify; client type and knowledge never qualify (para. 64).
 - PF-DIV-MAX: those funds together stay within the share of the portfolio the firm allows.
-- PF-RISK: the portfolio's indicative risk stays within the firm's maximum SRI for the
-  client's profile.
+- PF-RISK: the portfolio's indicative risk class stays within the firm's maximum SRI for
+  the client's profile.
 
-**The indicative risk is an approximation.** The PRIIPs summary risk indicator (SRI) is a
-class assigned from each product's market and credit risk; it is not additive, so the
-weighted average of the funds' SRIs is not the SRI the portfolio would have. It is used
-only as a rough indicator and presented as such. # TODO-VERIFY: a sounder measure would
-compute the portfolio's volatility from return series, which the demo dataset does not
-have.
+**The indicative risk class is an approximation.** The PRIIPs summary risk indicator (SRI)
+of a product combines a market risk class, set by bands of VaR-equivalent volatility, with
+a credit risk class (Delegated Regulation (EU) 2017/653, Annex II). The SRI is not additive,
+so the funds' SRIs cannot be averaged. Instead, the portfolio's history (its current
+weights, rebalanced monthly) gives an annualised volatility, and the class is the band that
+holds it: over 5 years when the history has them, otherwise over every month available if
+there are at least 3 years. With less history, the class falls back to the highest SRI
+among the funds, and says so. # TODO-VERIFY: plain historical volatility only approximates
+the PRIIPs VaR-equivalent volatility, and credit risk is left out (see the YAML).
 """
 
-from collections.abc import Mapping
+from bisect import bisect_right
+from collections.abc import Mapping, Sequence
 from decimal import Decimal
 from enum import StrEnum
+from typing import TYPE_CHECKING
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from asesor_core.portfolio.data import FundDataProvider
+from asesor_core.portfolio.history import portfolio_history
 from asesor_core.portfolio.metrics import validate_weights
-from asesor_core.portfolio.rules import PortfolioRuleId, PortfolioRules
+from asesor_core.portfolio.performance import volatility
+from asesor_core.portfolio.rules import PortfolioRuleId, PortfolioRules, RiskClassConfig
 from asesor_core.suitability.fit import (
     FitAssessment,
     FitOutcome,
@@ -37,6 +43,9 @@ from asesor_core.suitability.fit import (
 )
 from asesor_core.suitability.products import ClientType
 from asesor_core.suitability.profile import AssessmentStatus, SuitabilityAssessment
+
+if TYPE_CHECKING:
+    from asesor_core.portfolio.data import FundHistoryProvider
 
 
 class _Frozen(BaseModel):
@@ -49,6 +58,34 @@ class PortfolioFitOutcome(StrEnum):
     SUITABLE_IF_PREFERENCES_ADAPTED = "suitable_if_preferences_adapted"
     NOT_SUITABLE = "not_suitable"
     PENDING_CLARIFICATION = "pending_clarification"
+
+
+class RiskBasis(StrEnum):
+    VOLATILITY = "volatility"
+    MAX_FUND_SRI = "max_fund_sri"
+
+
+class IndicativeRisk(_Frozen):
+    """The portfolio's indicative risk class (1-7) and how it was found."""
+
+    risk_class: int = Field(ge=1, le=7)
+    basis: RiskBasis
+    volatility_pct: Decimal | None = None  # annualised, 0-100
+    months: int | None = None  # months of returns behind the volatility
+    short_history: bool = False  # fewer months than the configured window
+    min_months: int
+
+    def params(self) -> dict[str, Decimal | int | str]:
+        """The values a rule message needs to say what the class is based on."""
+        params: dict[str, Decimal | int | str] = {
+            "risk_class": self.risk_class,
+            "basis": self.basis.value,
+        }
+        if self.volatility_pct is not None and self.months is not None:
+            params |= {"volatility_pct": self.volatility_pct, "months": self.months}
+        else:
+            params["min_months"] = self.min_months
+        return params
 
 
 class PortfolioCheck(_Frozen):
@@ -78,7 +115,7 @@ class PortfolioFit(_Frozen):
     outcome: PortfolioFitOutcome
     funds: tuple[FundFit, ...]
     checks: tuple[PortfolioCheck, ...]
-    indicative_sri: Decimal
+    risk: IndicativeRisk
     max_sri: int
     outside_target_market_pct: Decimal
     preferences_unmet_pct: Decimal
@@ -89,36 +126,63 @@ class PortfolioFit(_Frozen):
         return tuple(check for check in self.checks if not check.passed)
 
 
-def indicative_sri(weights: Mapping[str, Decimal], provider: FundDataProvider) -> Decimal:
-    """Weighted average of the funds' SRIs: a rough indicator, not the portfolio's SRI."""
+def volatility_risk_class(volatility_pct: Decimal, bands_pct: Sequence[Decimal]) -> int:
+    """Class 1 below the first band limit, class 7 from the last one; a limit opens a class."""
+    return bisect_right(list(bands_pct), volatility_pct) + 1
+
+
+def indicative_risk(
+    weights: Mapping[str, Decimal], provider: "FundHistoryProvider", config: RiskClassConfig
+) -> IndicativeRisk:
+    """The risk class of the portfolio's volatility, or the funds' highest SRI without history."""
     validate_weights(weights)
-    total = sum(weights.values(), Decimal(0))
-    return (
-        sum((weight * provider.get_fund(isin).sri for isin, weight in weights.items()), Decimal(0))
-        / total
+    history = portfolio_history(weights, provider)
+    available = len(history.values) - 1
+    if available < config.min_months:
+        return IndicativeRisk(
+            risk_class=max(provider.get_fund(isin).sri for isin in weights),
+            basis=RiskBasis.MAX_FUND_SRI,
+            short_history=True,
+            min_months=config.min_months,
+        )
+    months = min(available, config.months)
+    annual = volatility(history, months)
+    assert annual is not None  # the history covers `months`
+    volatility_pct = Decimal(str(annual * 100))
+    return IndicativeRisk(
+        risk_class=volatility_risk_class(volatility_pct, config.volatility_bands_pct),
+        basis=RiskBasis.VOLATILITY,
+        volatility_pct=volatility_pct,
+        months=months,
+        short_history=months < config.months,
+        min_months=config.min_months,
+    )
+
+
+def _risk_check(risk: IndicativeRisk, max_sri: int) -> PortfolioCheck:
+    return PortfolioCheck(
+        rule_id=PortfolioRuleId.RISK,
+        passed=risk.risk_class <= max_sri,
+        params=risk.params() | {"max_sri": max_sri},
     )
 
 
 def risk_check(
     weights: Mapping[str, Decimal],
-    provider: FundDataProvider,
+    provider: "FundHistoryProvider",
     fit_rules: FitRules,
+    rules: PortfolioRules,
     profile_level: int,
 ) -> PortfolioCheck:
     """PF-RISK on its own: usable with just a profile level, before a full assessment."""
-    risk = indicative_sri(weights, provider)
-    max_sri = fit_rules.max_sri_by_profile[profile_level]
-    return PortfolioCheck(
-        rule_id=PortfolioRuleId.RISK,
-        passed=risk <= max_sri,
-        params={"indicative_sri": risk, "max_sri": max_sri},
-    )
+    risk = indicative_risk(weights, provider, rules.risk_class)
+    return _risk_check(risk, fit_rules.max_sri_by_profile[profile_level])
 
 
 def assess_portfolio_fit(
     assessment: SuitabilityAssessment,
     weights: Mapping[str, Decimal],
-    provider: FundDataProvider,
+    provider: "FundHistoryProvider",
     fit_rules: FitRules,
     rules: PortfolioRules,
     client_type: ClientType = ClientType.RETAIL,
@@ -144,7 +208,8 @@ def assess_portfolio_fit(
     outside_pct = sum((f.weight_pct for f in funds if f.outside_target_market), Decimal(0))
     unmet_pct = sum((f.weight_pct for f in funds if f.preferences_unmet), Decimal(0))
     max_outside = rules.diversification.max_outside_target_market_pct
-    risk = risk_check(weights, provider, fit_rules, assessment.profile.level)
+    risk = indicative_risk(weights, provider, rules.risk_class)
+    max_sri = fit_rules.max_sri_by_profile[assessment.profile.level]
 
     checks = (
         PortfolioCheck(
@@ -157,7 +222,7 @@ def assess_portfolio_fit(
             passed=outside_pct <= max_outside,
             params={"outside_pct": outside_pct, "max_pct": max_outside},
         ),
-        risk,
+        _risk_check(risk, max_sri),
     )
 
     if assessment.status is not AssessmentStatus.COMPLETE:
@@ -175,8 +240,8 @@ def assess_portfolio_fit(
         outcome=outcome,
         funds=tuple(funds),
         checks=checks,
-        indicative_sri=Decimal(risk.params["indicative_sri"]),
-        max_sri=int(risk.params["max_sri"]),
+        risk=risk,
+        max_sri=max_sri,
         outside_target_market_pct=outside_pct,
         preferences_unmet_pct=unmet_pct,
         rules_version=rules.version,

@@ -35,8 +35,21 @@ def portfolio_outcome_text(outcome: PortfolioFitOutcome, lang: Language) -> str:
 
 
 def indicative_risk_text(analysis: PortfolioAnalysis, lang: Language) -> str:
-    """For example "SRI 3,7"."""
-    return f"SRI {format_number(analysis.indicative_sri, lang, decimals=1)}"
+    """For example "Clase 4"."""
+    return translate("portfolio.page.risk_class", lang, risk_class=analysis.risk.risk_class)
+
+
+def risk_basis_text(analysis: PortfolioAnalysis, lang: Language) -> str:
+    """What the risk class is based on, e.g. "... volatilidad anualizada del 14,3 % en 60 meses"."""
+    risk = analysis.risk
+    params: dict[str, object] = {"min_months": risk.min_months}
+    if risk.volatility_pct is not None:
+        params |= {
+            "volatility_pct": format_percent(risk.volatility_pct, lang),
+            "months": risk.months,
+        }
+    basis = translate(f"portfolio.risk_basis.{risk.basis.value}", lang, **params)
+    return translate("portfolio.page.risk_summary", lang, risk_class=risk.risk_class, basis=basis)
 
 
 def position_rows(

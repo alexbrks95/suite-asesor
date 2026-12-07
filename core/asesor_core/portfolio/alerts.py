@@ -1,29 +1,35 @@
-"""Rule-based alerts about a portfolio's costs, concentration and overlap.
+"""Rule-based alerts about a portfolio's costs, concentration, repeated holdings and
+correlation.
 
 Each alert names its rule (`config/portfolio_v1.yaml`) and the values behind it; the
 thresholds live in the same file. Alerts describe the portfolio in plain language and
 never recommend a product.
 
-Overlap between two funds raises one alert at most: ALR-IDX if both track the same index
-(their top 10 only show a fraction of an overlap that is almost total), otherwise ALR-OVL if
-their top 10 holdings overlap above the threshold or share enough names. Government debt
-and cash are not counted as sector concentration.
+A pair of funds raises one alert at most: ALR-IDX if both track the same index, otherwise
+ALR-CORR if their monthly returns are highly correlated. A security that several funds hold
+raises ALR-HLD when, added up, it weighs enough in the portfolio. Government debt and cash
+are not counted as sector concentration.
 """
 
 from collections.abc import Mapping
 from decimal import Decimal
+from typing import TYPE_CHECKING
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from asesor_core.portfolio.data import FundDataProvider, Sector
+from asesor_core.portfolio.data import Sector
 from asesor_core.portfolio.metrics import (
     exposure_by_region,
     exposure_by_sector,
-    pairwise_overlaps,
+    repeated_holdings,
     validate_weights,
     weighted_ter,
 )
+from asesor_core.portfolio.performance import correlation_matrix
 from asesor_core.portfolio.rules import PortfolioRuleId, PortfolioRules
+
+if TYPE_CHECKING:
+    from asesor_core.portfolio.data import FundHistoryProvider
 
 NOT_CONCENTRATION_SECTORS = frozenset({Sector.GOVERNMENT, Sector.CASH})
 
@@ -36,9 +42,10 @@ class Alert(BaseModel):
 
 
 def portfolio_alerts(
-    weights: Mapping[str, Decimal], provider: FundDataProvider, rules: PortfolioRules
+    weights: Mapping[str, Decimal], provider: "FundHistoryProvider", rules: PortfolioRules
 ) -> tuple[Alert, ...]:
-    """Every alert the portfolio raises: costs, then concentration, then overlap."""
+    """Every alert the portfolio raises: costs, concentration, repeated holdings, then pairs
+    of funds."""
     validate_weights(weights)
     limits = rules.alert_thresholds
     alerts: list[Alert] = []
@@ -79,29 +86,33 @@ def portfolio_alerts(
                 )
             )
 
-    for overlap in pairwise_overlaps(weights, provider):
-        fund_a = provider.get_fund(overlap.isin_a)
-        fund_b = provider.get_fund(overlap.isin_b)
-        pair: dict[str, Decimal | int | str] = {
-            "fund_a_isin": overlap.isin_a,
-            "fund_b_isin": overlap.isin_b,
-        }
-        if fund_a.tracked_index and fund_a.tracked_index == fund_b.tracked_index:
+    for holding in repeated_holdings(weights, provider):
+        if holding.portfolio_pct >= limits.holding_pct:
             alerts.append(
                 Alert(
-                    rule_id=PortfolioRuleId.SAME_INDEX,
-                    params=pair | {"index": fund_a.tracked_index},
+                    rule_id=PortfolioRuleId.HOLDING,
+                    params={
+                        "holding": holding.name,
+                        "funds_isins": ",".join(holding.isins),
+                        "weight_pct": holding.portfolio_pct,
+                    },
                 )
             )
-        elif (
-            overlap.overlap_pct >= limits.overlap_pct
-            or len(overlap.common_holdings) >= limits.common_holdings
-        ):
+
+    months = rules.analysis.default_months
+    navs = {isin: provider.get_nav_history(isin) for isin in weights}
+    for isin_a, isin_b, correlation in correlation_matrix(navs, months).pairs():
+        index_a = provider.get_fund(isin_a).tracked_index
+        pair: dict[str, Decimal | int | str] = {"fund_a_isin": isin_a, "fund_b_isin": isin_b}
+        if index_a and index_a == provider.get_fund(isin_b).tracked_index:
+            alerts.append(
+                Alert(rule_id=PortfolioRuleId.SAME_INDEX, params=pair | {"index": index_a})
+            )
+        elif correlation is not None and correlation >= limits.correlation:
             alerts.append(
                 Alert(
-                    rule_id=PortfolioRuleId.OVERLAP,
-                    params=pair
-                    | {"common": len(overlap.common_holdings), "overlap_pct": overlap.overlap_pct},
+                    rule_id=PortfolioRuleId.CORRELATION,
+                    params=pair | {"correlation": Decimal(str(correlation)), "months": months},
                 )
             )
 
