@@ -24,14 +24,14 @@
 
 - Sesión 2.2: reglas e hipótesis de cartera versionadas (`config/portfolio_v1.yaml`, `portfolio/rules.py`: 3 reglas PF-* y 6 alertas ALR-* con id, fuente y textos es/en, en la matriz normativa); coste de las comisiones a 10, 20 y 30 años frente a un TER de referencia (`portfolio/fees.py`); riesgo orientativo y encaje de la cartera con enfoque de cartera (`portfolio/fit.py`); alertas (`portfolio/alerts.py`); índice replicado en cada fondo; formato de números, porcentajes e importes según el idioma (`common/i18n.py`). 451 tests, cobertura del 99 %.
 
+- Sesión 2.3: página Análisis de cartera (`app/views/portfolio.py`): editor de lotes (fondo, fecha, participaciones y precio; añadir, quitar, aplicar y restaurar la cartera de ejemplo), resumen, posiciones, gráficos de exposición por región y sector, mapa de calor y tabla de solapamientos, gráfico y tabla del coste de las comisiones, encaje con el perfil del test de idoneidad (o comprobación de riesgo con un perfil elegido a mano) y alertas. Análisis completo en una función (`portfolio/analysis.py`), textos compartidos por la página y el PDF (`portfolio/presentation.py`), informe PDF de cartera (`portfolio/report.py`, con barras horizontales nuevas en `common/pdf.py`). La cartera pasa al estado compartido y al fichero del caso. Documentación en `docs/portfolio.md`.
+
 ## Pendiente
-- Caso 2: el fondo de emergentes queda fuera del mercado objetivo (TM-TOL) y pesa un 26 % > 20 % máximo, así que la cartera sale "no adecuada" por PF-DIV-MAX. Revisar en la 2.3 si el tope (20 %) es el adecuado para la demo.
+- Caso 2: el fondo de emergentes queda fuera del mercado objetivo (TM-TOL) y pesa un 26 % > 20 % máximo, así que la cartera sale "no adecuada" por PF-DIV-MAX. Pendiente de decidir si el tope (20 %) es el adecuado para la demo (planteado en la parada 2.3).
 - Posible cuestionario v2: separar la pregunta de objetivo en "qué rentabilidad busca" y "para qué es el dinero" (jubilación, vivienda), en lugar de traducir los fines con la tabla de TM-OBJ.
 - Avisar en la página de Idoneidad si el cliente ya tiene evaluaciones registradas (sesión 2.1 o F.1).
-- Añadir la cartera al estado compartido (`app/state.py`) y al fichero del caso (sesión 2.3, con la página Cartera; el modelo ya existe desde la 2.1).
 - TODO-VERIFY: que el prefijo ficticio `ZZ` no lo use ninguna agencia de codificación (ANNA) para emitir ISIN.
 - TODO-VERIFY: correspondencia de los campos del mercado objetivo con el European MiFID Template (EMT), si algún día se conecta una fuente real.
-- Formato de números e importes según el idioma: las funciones existen desde la 2.2 (`format_number`, `format_percent`, `format_amount`); usarlas en la página y el PDF de la 2.3.
 
 ## Decisiones
 - **Un flujo integrado**: una sola app Streamlit de varias páginas (`app/`) que recorre un caso de cliente completo (idoneidad → cartera actual → plan de migración), en lugar de tres apps separadas. El perfil y la cartera pasan entre páginas a través de `st.session_state`; el JSON solo se usa para exportar e importar.
@@ -89,3 +89,7 @@
 - **Alertas**: TER de la cartera > 1,5 % (umbral subido de 1 % a 1,5 % al revisar la 2.2; el caso 3, con 1,29 %, ya no la activa), un fondo ≥ 50 %, una región ≥ 60 %, un sector ≥ 40 % (sin contar deuda pública ni liquidez), y por cada par de fondos una sola alerta: "replican el mismo índice" (`tracked_index` igual) o solapamiento ≥ 15 % o ≥ 6 posiciones comunes. Se usa `tracked_index` (índice que se replica) en vez de `benchmark`, para que un fondo activo con el MSCI World como referencia no se tome por un indexado.
 - Un único YAML para la cartera (`portfolio_v1.yaml`: hipótesis de comisiones, diversificación, umbrales y reglas) en lugar del `alerts.yaml` del plan.
 - Escribir con el registro y el ancla en desacuerdo está prohibido (`AuditError`): primero hay que verificar. Los registros generados van a `var/audit/` (ignorado por git).
+- **Página de cartera** (sesión 2.3): el encaje usa la evaluación calculada en el momento a partir de las respuestas del cliente activo, así que no hace falta pasar por el resultado del test ni exportar nada. Sin test completo, se puede elegir un perfil a mano, pero solo para PF-RISK: PF-DIV y PF-DIV-MAX necesitan el encaje de cada fondo, que depende de todo el perfil (capacidad, objetivo, horizonte, conocimientos, sostenibilidad).
+- La cartera se edita como una tabla plana de lotes (una fila por compra) y se valida en `asesor_core` (`portfolio_from_rows`: filas en blanco ignoradas, importes como `Decimal` a partir del texto, ISIN válido); los fondos se eligen de una lista, así que solo se pueden añadir fondos del dataset. Al importar un caso, una cartera con un fondo desconocido se rechaza.
+- Gráficos con Plotly en `app/charts.py` (solo presentación): anillos de exposición, mapa de calor simétrico del solapamiento y líneas del coste de las comisiones, con el formato de números del idioma. En el PDF, la exposición va como barras horizontales dibujadas con fpdf2, sin imágenes de los gráficos (evita depender de kaleido/Chrome).
+- La alerta de TER muestra dos decimales (1,67 % frente a 1,50 %), como el resumen.
