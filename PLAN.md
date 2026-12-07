@@ -1,0 +1,294 @@
+# PLAN.md — Suite del Asesor
+
+Una sola aplicación Streamlit de varias páginas que acompaña a un **caso de cliente de principio a fin**:
+
+1. **Idoneidad**: test de idoneidad MiFID II con detección de incoherencias, perfil de riesgo, encaje con el mercado objetivo de cada producto y registro de auditoría a prueba de manipulación.
+2. **Cartera**: análisis de la cartera actual del cliente (comisiones, exposición, solapamiento y encaje con su perfil).
+3. **Fiscalidad y migración**: simulador de traspaso frente a reembolso (IRPF del ahorro, FIFO) y **plan de migración** de la cartera actual a la cartera objetivo, con su coste fiscal.
+
+Los módulos son independientes y testeables por separado (`asesor_core.idoneidad`, `.analizador`, `.fiscal`). La app solo los encadena: el perfil y la cartera pasan de una página a otra a través del estado de la sesión.
+
+Además, una **API REST con FastAPI** (`api/`) expone el mismo motor para que otros sistemas (un roboadvisor, un CRM, un frontend propio) puedan integrarlo. La API y la app Streamlit son dos adaptadores finos sobre `asesor_core`: ninguno de los dos contiene lógica de negocio.
+
+**Para quién es** (el público es mixto, así que cada módulo debe lucir en los tres frentes):
+- *Fintech / roboadvisor*: motor de reglas configurable, funciones puras, API REST documentada con OpenAPI, tests de propiedades, CI y despliegue.
+- *Cumplimiento / RegTech*: cada regla enlazada a su fuente normativa, auditoría verificable y seudonimización (RGPD).
+- *Banca privada / EAF*: informes PDF, fiscalidad española y un caso de cliente realista.
+
+Cada sesión está pensada para **1–2 horas** y termina con una parada. Formato de cada sesión: objetivo → tareas → ⏸ PARADA (qué revisar, qué tests, commit sugerido).
+
+> **Cómo usar este plan en Claude Code**: abre una sesión nueva por cada sesión del plan y escribe:
+> `Lee CLAUDE.md, PLAN.md y PROGRESS.md. Haz solo la sesión X.Y. Respeta las paradas.`
+
+---
+
+## Estructura objetivo
+
+```
+apps-financieras/
+├── CLAUDE.md  PLAN.md  PROGRESS.md  README.md  pyproject.toml  .env.example
+├── core/asesor_core/
+│   ├── comun/        # modelos compartidos, carga de YAML versionados, isin, dinero, pdf (fpdf2)
+│   ├── idoneidad/    # cuestionario, perfil, coherencia, mercado objetivo, encaje, auditoría
+│   ├── analizador/   # ProveedorDatos, métricas, comisiones, alertas
+│   └── fiscal/       # irpf_ahorro, fifo, traspasos (requisitos, simulador, plan de migración)
+├── app/
+│   ├── Inicio.py     # st.navigation, selector de cliente ficticio, aviso legal
+│   ├── estado.py     # acceso tipado a st.session_state (cliente, perfil, cartera)
+│   └── paginas/      # idoneidad, auditoria, cartera, simulador_traspasos, plan_migracion
+├── api/
+│   ├── main.py       # FastAPI: /v1, OpenAPI, manejo de errores
+│   ├── esquemas.py   # modelos de petición y respuesta (reutilizan los de asesor_core)
+│   └── rutas/        # idoneidad, auditoria, cartera, fiscal
+├── config/           # idoneidad_v1.yaml, fiscal_es.yaml (por ejercicio), alertas.yaml
+├── data/ejemplos/    # clientes.yaml, productos.yaml, fondos.yaml (todo ficticio)
+├── docs/
+│   ├── matriz_normativa.md   # regla → fuente normativa
+│   └── adr/                  # decisiones de diseño
+├── tests/
+└── .github/workflows/ci.yml
+```
+
+---
+
+## FASE 0 — Arranque del repositorio
+
+### Sesión 0.1 — Repositorio, esqueleto y CI
+**Tareas**
+- **Git y GitHub** (antes que nada):
+  - `git init` con la rama `main` (git 2.21 no admite `git init -b`; usar `git checkout -b main` o actualizar git) y un `.gitignore` de Python que incluya `.env`, `.venv/` y los ficheros de auditoría generados.
+  - Primer commit solo con `CLAUDE.md`, `PLAN.md` y `PROGRESS.md`: `docs: plan inicial del proyecto`.
+  - Crear el repositorio **privado** `suite-asesor` con `gh repo create suite-asesor --private --source . --remote origin` **(pedir confirmación antes)** y `git push -u origin main`.
+- `pyproject.toml` con uv. Dependencias: streamlit, plotly, pydantic, pyyaml, pandas, fpdf2, fastapi y uvicorn. Dependencias de desarrollo: pytest, pytest-cov, hypothesis, httpx (para el `TestClient` de FastAPI), ruff y pyright.
+- El paquete `asesor_core` (en `core/`) instalado en modo editable, con los subpaquetes `comun`, `idoneidad`, `analizador` y `fiscal` vacíos, y un test trivial que los importe.
+- `app/Inicio.py` con `st.navigation`, el aviso legal visible y páginas vacías de marcador.
+- `api/main.py` con un único endpoint `GET /v1/salud` (versión de la API y de los YAML cargados) y su test.
+- `.env.example` con `AUDITORIA_HMAC_KEY` (una clave de demo, indicando que es solo para demostración).
+- `PROGRESS.md` con las secciones "Hecho", "Pendiente" y "Decisiones".
+- GitHub Actions: `ruff check`, `ruff format --check`, `pyright` y `pytest --cov` en cada push.
+- `README.md` provisional: una frase de qué es la suite y el aviso legal.
+
+**⏸ PARADA 0.1**: revisar la estructura; `uv sync` y `uv run pytest` en verde; `uv run streamlit run app/Inicio.py` muestra el aviso y la navegación; `uv run uvicorn api.main:app --reload` y abrir `http://localhost:8000/docs`. Commit: `chore: esqueleto del monorepo con uv, ruff, pyright, pytest, CI y API`. Tras el push, comprobar con `gh run list` (o en la pestaña Actions) que la CI sale en verde.
+
+### Sesión 0.2 — Casos ficticios y base documental
+**Tareas**
+- `data/ejemplos/clientes.yaml` con 3 clientes ficticios identificados por un seudónimo, cada uno con una historia que active funcionalidades distintas:
+  - **Conservador** con una cartera cara y muy solapada (para lucir el analizador).
+  - **Moderado** con fondos y un ETF (para lucir el límite de los traspasos).
+  - **Tolerancia alta y capacidad de pérdidas baja** (para lucir que el perfil es el mínimo de las dos).
+- `asesor_core/comun/isin.py`: `validar_isin(codigo) -> bool` (formato y dígito de control) y `generar_isin_ficticio(...)` con un prefijo de país no asignado, para que los ISIN de ejemplo sean válidos pero nunca coincidan con un fondo real. `# TODO-VERIFICAR` el prefijo elegido.
+- `asesor_core/comun/config.py`: carga de los YAML versionados, que valida que llevan `vigencia`, `fuente` y `ultima_revision`.
+- `docs/adr/0000-plantilla.md` y `docs/adr/0001-flujo-integrado-y-logica-en-paquete.md`.
+- Esqueleto de `docs/matriz_normativa.md` (id de regla | descripción | fuente | módulo).
+- Tests del validador de ISIN (incluidos ISIN reales conocidos como casos positivos de formato) y de la carga de configuración.
+
+**⏸ PARADA 0.2**: revisar que los tres casos son verosímiles y cuentan historias distintas. Commit: `feat(core): validador de ISIN, carga de configuración y casos ficticios`.
+
+---
+
+## MÓDULO 1 — Idoneidad MiFID II
+
+**Valor que demuestra**: dominio de MiFID II (idoneidad frente a conveniencia, gobernanza de producto y mercado objetivo, preferencias de sostenibilidad), reglas configurables con su fuente normativa y trazabilidad verificable.
+
+### Sesión 1.1 — Cuestionario, perfil y coherencia
+**Tareas**
+- `config/idoneidad_v1.yaml`: las preguntas agrupadas en los cuatro bloques de idoneidad: conocimientos y experiencia; situación financiera (incluida la capacidad de soportar pérdidas); objetivos de inversión (horizonte y tolerancia al riesgo); y preferencias de sostenibilidad. Cada respuesta tiene una puntuación. **Cada regla lleva `id` y `fuente`** (artículo o directriz).
+- Modelos Pydantic: `Cuestionario`, `Respuestas` y `PerfilRiesgo` (escala de 1 a 5: conservador → agresivo, con desglose por dimensión).
+- `calcular_perfil(respuestas, config) -> PerfilRiesgo`:
+  - **El perfil final es el mínimo** entre la tolerancia declarada y la capacidad real de pérdidas.
+  - Los conocimientos insuficientes bloquean los productos complejos.
+- `detectar_incoherencias(respuestas, config) -> list[Incoherencia]`: reglas de contradicción definidas en el YAML (p. ej. "sin experiencia" pero "opera con derivados a menudo"; "horizonte de 1 año" y "objetivo de jubilación dentro de 30 años"). Las directrices de ESMA sobre idoneidad piden comprobar que la información es fiable y coherente (`# TODO-VERIFICAR` la referencia exacta). Una evaluación con incoherencias queda marcada como **pendiente de aclarar**.
+- Tests: un caso por regla, casos límite (tolerancia alta y capacidad baja) y una **propiedad con hypothesis**: el perfil nunca supera la capacidad de pérdidas.
+
+**⏸ PARADA 1.1**: revisar el YAML (que las preguntas tengan sentido normativo) y las reglas de incoherencia. Commit: `feat(idoneidad): cuestionario configurable, cálculo del perfil y detección de incoherencias`.
+
+### Sesión 1.2 — Mercado objetivo y encaje de productos
+**Tareas**
+- Modelo `Producto` (ISIN, nombre, SRI de 1 a 7, complejo sí/no, horizonte recomendado, clasificación SFDR art. 6/8/9, % alineado con la taxonomía, % de inversión sostenible, si considera las PIA) con un `MercadoObjetivo` según la gobernanza de producto de MiFID II: tipo de cliente, conocimientos y experiencia, capacidad de soportar pérdidas, tolerancia al riesgo, objetivos, horizonte y sostenibilidad (`# TODO-VERIFICAR` los campos frente al modelo de datos europeo de producto, EMT).
+- Preferencias de sostenibilidad del cliente según el Reglamento Delegado (UE) 2021/1253: % mínimo alineado con la taxonomía, % mínimo de inversión sostenible (SFDR) y consideración de las PIA (`# TODO-VERIFICAR`).
+- `evaluar_encaje(perfil, producto, config) -> Encaje`: adecuado / no adecuado, con una lista de motivos legibles que **citan el `id` de la regla** que los provoca. La tabla "perfil → SRI máximo" va en el YAML.
+- `data/ejemplos/productos.yaml`: unos 10 productos variados con ISIN ficticios válidos.
+- Un test que recorre todas las reglas del YAML y comprueba que tienen `fuente` y aparecen en `docs/matriz_normativa.md`.
+- Tests: un caso por dimensión del mercado objetivo y el horizonte justo en el límite.
+
+**⏸ PARADA 1.2**: revisar los motivos de los rechazos y la matriz normativa. Commit: `feat(idoneidad): mercado objetivo, sostenibilidad y encaje trazable`.
+
+### Sesión 1.3 — Registro de auditoría a prueba de manipulación
+**Tareas**
+- `asesor_core/idoneidad/auditoria.py`: registro de solo añadir en JSONL. Cada entrada guarda la marca de tiempo, la versión del cuestionario, el seudónimo del cliente (UUID), el **HMAC-SHA256** de las respuestas (clave tomada de `AUDITORIA_HMAC_KEY`), el perfil resultante y el hash de la entrada anterior.
+- **Serialización canónica** (JSON con claves ordenadas y separadores fijos) antes de calcular cualquier hash.
+- **Ancla**: un fichero aparte guarda el hash y el número de la última entrada, y se actualiza con cada escritura. Sin ancla, borrar las últimas líneas no se detecta.
+- `verificar_cadena(ruta_registro, ruta_ancla) -> ResultadoVerificacion`: indica qué entrada se ha alterado y de qué manera.
+- ADR `0002-auditoria-conservacion-frente-a-supresion.md`: MiFID II obliga a conservar la evaluación y el RGPD da derecho a suprimir los datos. Por qué el registro solo guarda un HMAC y no las respuestas, por qué un hash sin clave no seudonimiza (las respuestas posibles son pocas y se pueden probar todas) y cómo evolucionaría el diseño (respuestas cifradas aparte y borrado criptográfico).
+- Tests: cadena válida; una línea modificada; una línea borrada en medio; **las últimas líneas truncadas**; dos líneas reordenadas; una clave distinta.
+
+**⏸ PARADA 1.3**: editar a mano una línea del JSONL de prueba y borrar la última, y comprobar que la verificación falla en los dos casos. Commit: `feat(idoneidad): registro de auditoría encadenado con HMAC y ancla`.
+
+### Sesión 1.4 — Páginas de Idoneidad y Auditoría
+**Tareas**
+- `app/estado.py`: lectura y escritura tipadas del cliente activo, su perfil y su cartera en `st.session_state`, con exportación e importación en JSON como función extra.
+- Página Idoneidad: el cuestionario por pasos (un bloque por pantalla, con barra de progreso), aviso si hay incoherencias, el resultado con el perfil y su explicación por dimensión, y el encaje con los productos de ejemplo (adecuado / no adecuado, con los motivos y el id de cada regla).
+- Página Auditoría: lista de evaluaciones y botón "Verificar integridad".
+- Aviso legal visible en todas las páginas.
+
+**⏸ PARADA 1.4**: `uv run streamlit run app/Inicio.py`; hacer el test con el cliente conservador y con el de tolerancia alta y capacidad baja; comprobar que los productos cambian de estado y que una respuesta contradictoria se marca. Commit: `feat(app): páginas de idoneidad y auditoría`.
+
+### Sesión 1.5 — Informe PDF y cierre del módulo
+**Tareas**
+- `asesor_core/comun/pdf.py` con fpdf2: una plantilla base reutilizable (cabecera, aviso legal, títulos, tablas y pie con la versión y el hash) con un aspecto sobrio, como el de una entidad. Fuente TTF incluida en el repo para que se vean bien los acentos y el símbolo del euro.
+- `generar_informe_idoneidad(...) -> bytes`: el perfil, las respuestas resumidas, las incoherencias si las hay, los productos evaluados con sus motivos, el hash de la entrada de auditoría y la versión del cuestionario.
+- Botón de descarga en la página.
+- `docs/idoneidad.md`: el problema de negocio, la **diferencia entre idoneidad y conveniencia**, qué hace el módulo y las decisiones de diseño (perfil = mínimo, reglas en YAML con su fuente, mercado objetivo, cadena con HMAC y ancla).
+- Actualizar `PROGRESS.md`.
+
+**⏸ PARADA 1.5**: abrir el PDF y revisar su aspecto y los caracteres especiales (€, ñ, tildes). Commit: `feat(core): generador de PDF` + `feat(idoneidad): informe de idoneidad` + `docs(idoneidad): documentación del módulo`.
+
+---
+
+## MÓDULO 2 — Análisis de la cartera actual
+
+**Valor que demuestra**: análisis cuantitativo de carteras, una capa de datos desacoplada y la integración con el perfil del cliente.
+
+### Sesión 2.1 — Datos de fondos y métricas base
+**Tareas**
+- `asesor_core/analizador/datos.py`: interfaz `ProveedorDatos` (protocolo) con `obtener_fondo(isin)` y una implementación `ProveedorLocal` que lee `data/ejemplos/fondos.yaml`.
+- Dataset de unos 12 fondos ficticios pero verosímiles: indexados MSCI World, S&P 500 y emergentes, renta fija a corto plazo, value europeo, monetario… Debe incluir **al menos un ETF** y **fondos extranjeros con y sin los requisitos de traspaso**. Para cada fondo: ISIN ficticio válido, nombre, gestora ficticia, TER, SRI, mercado objetivo, domicilio, si es ETF, si está registrado en la CNMV, nº de partícipes, distribución por región y sector, y las 10 primeras posiciones con su peso.
+- Modelo `Cartera` con posiciones y **lotes** (fecha, participaciones y precio de compra), que necesita el plan de migración.
+- `asesor_core/analizador/metricas.py`: validación de pesos (deben sumar 100 %), TER ponderado, exposición agregada por región y sector, y **solapamiento** entre fondos (matriz por pares a partir de las posiciones comunes). Se documenta que es una **cota inferior**, porque solo se conocen las 10 primeras posiciones.
+- Tests de cada cálculo con carteras de 1 y de 3 fondos.
+
+**⏸ PARADA 2.1**: revisar que el dataset es verosímil y cuadrar a mano los cálculos de un caso sencillo. Commit: `feat(analizador): proveedor de datos, cartera con lotes y métricas`.
+
+### Sesión 2.2 — Comisiones, riesgo, encaje y alertas
+**Tareas**
+- Proyección del **coste de las comisiones a 10, 20 y 30 años** (la cartera actual frente a la misma con un TER de referencia configurable, por defecto 0,2 %), en euros.
+- **Indicador de riesgo orientativo** de la cartera. El SRI se asigna por tramos de volatilidad y no se puede promediar: la media ponderada se muestra solo como indicador aproximado y se explica así en la interfaz (`# TODO-VERIFICAR`).
+- Encaje con el perfil del cliente reutilizando `evaluar_encaje`, fondo a fondo y a nivel de cartera.
+- Alertas basadas en reglas, con los umbrales en `config/alertas.yaml`: "Solapamiento alto entre X e Y", "El 60 % está en EE. UU.", "El TER está por encima del 1 %"… En lenguaje claro y **sin recomendar productos concretos**.
+- Tests.
+
+**⏸ PARADA 2.2**: probar con la cartera concentrada del cliente conservador y con una diversificada; revisar que las alertas tienen sentido. Commit: `feat(analizador): coste de comisiones, riesgo orientativo, encaje y alertas`.
+
+### Sesión 2.3 — Página Cartera e informe
+**Tareas**
+- Página Cartera: carga la cartera del cliente activo o permite editarla (tabla editable con ISIN, pesos y lotes); gráficos de quesito por región y sector; mapa de calor del solapamiento; gráfico del coste de comisiones; encaje con el perfil calculado en la página de Idoneidad (o elegido a mano si no lo hay); y alertas.
+- Informe PDF de la cartera con `comun/pdf.py`.
+- `docs/analizador.md` y `PROGRESS.md`.
+
+**⏸ PARADA 2.3**: flujo: test de idoneidad → página Cartera con el mismo cliente → el encaje usa su perfil sin exportar nada. Commit: `feat(app): página de análisis de cartera e informe PDF` + `docs(analizador): documentación del módulo`.
+
+---
+
+## MÓDULO 3 — Fiscalidad y plan de migración
+
+**Valor que demuestra**: conocimiento fiscal específico de España (traspasos, FIFO, base del ahorro) aplicado a una decisión real del asesor: cómo pasar de la cartera actual a la recomendada con el menor coste fiscal.
+
+### Sesión 3.1 — IRPF del ahorro
+**Tareas**
+- `config/fiscal_es.yaml` **organizado por ejercicio**. Desde 2025: 19 / 21 / 23 / 27 / 30 %, con cortes en 6.000 / 50.000 / 200.000 / 300.000 €. El ejercicio 2026 lleva `# TODO-VERIFICAR` frente a la fuente oficial (AEAT).
+- `asesor_core/fiscal/irpf_ahorro.py`: `cuota_ahorro(base, ejercicio, otras_rentas_ahorro=0) -> Decimal`. Devuelve la cuota **incremental** que corresponde a `base` cuando ese año ya hay `otras_rentas_ahorro`, aplicando los tramos de forma progresiva.
+- Tests: cuota en cada límite de tramo, base cero y base negativa. Propiedades con hypothesis: la cuota es monótona, el tipo marginal no supera el máximo del YAML y la cuota con otras rentas es mayor o igual que sin ellas.
+
+**⏸ PARADA 3.1**: revisar los tramos frente a la fuente oficial. Commit: `feat(fiscal): tramos del IRPF del ahorro por ejercicio`.
+
+### Sesión 3.2 — FIFO, requisitos del traspaso y simulador
+**Tareas**
+- `asesor_core/fiscal/fifo.py`: `reembolso_fifo(lotes, participaciones, precio) -> (ganancia, lotes_restantes)`. Propiedad: se conservan las participaciones.
+- `asesor_core/fiscal/traspasos.py`:
+  - `es_traspasable(fondo) -> (bool, motivos)`, con los requisitos del régimen de diferimiento del art. 94 LIRPF: IIC españolas; en las extranjeras, que estén registradas en la CNMV y tengan más de 500 partícipes; los ETF quedan fuera por regla general. Todo con `# TODO-VERIFICAR` y con su fuente.
+  - `simular(...)`: compara dos escenarios a N años con capital inicial, aportaciones periódicas, rentabilidad anual esperada, TER de cada fondo, número de cambios de fondo, ejercicio fiscal y otras rentas del ahorro del cliente:
+    - **A, traspaso**: no se tributa en cada cambio. Se muestran el patrimonio **antes y después** del reembolso final.
+    - **B, reembolso y reinversión**: se tributa en cada cambio (con el efecto de los tramos) y se reinvierte el neto. Las pérdidas se compensan dentro del mismo ejercicio.
+  - En un docstring se documentan los límites del modelo, sin implementarlos: la compensación de pérdidas entre ejercicios (4 años, 25 % entre rendimientos y ganancias) y la regla de los 2 meses con valores homogéneos, ambas con `# TODO-VERIFICAR`.
+- Salida: serie anual de ambos escenarios, impuestos pagados, patrimonio final y diferencia en euros y en %.
+- Tests: FIFO con varios lotes; sin cambios de fondo, A y B coinciden tras el reembolso final; con rentabilidad 0, no hay impuestos; con rentabilidad negativa, no hay impuestos y las pérdidas quedan registradas; un ETF no es traspasable.
+
+**⏸ PARADA 3.2**: cuadrar a mano en una hoja de cálculo un caso sencillo (p. ej. 10.000 €, 7 % anual, 2 cambios, 15 años). Commit: `feat(fiscal): FIFO, requisitos del traspaso y simulador de escenarios`.
+
+### Sesión 3.3 — Plan de migración
+**Tareas**
+- `asesor_core/fiscal/migracion.py`: `planificar_migracion(cartera_actual, cartera_objetivo, ejercicio, otras_rentas) -> PlanMigracion`. Para cada fondo de origen:
+  - si el origen y el destino son traspasables → **traspaso**, sin coste fiscal (se mantienen la antigüedad y el coste de adquisición);
+  - si no → **venta** con ganancia o pérdida por FIFO, y la cuota resultante.
+- El plan incluye una tabla de movimientos, el coste fiscal total, el coste fiscal que se evita gracias a los traspasos y alertas (ETF en origen; venta con pérdidas y riesgo de la regla de los 2 meses `TODO-VERIFICAR`).
+- La cartera objetivo se escribe a mano o sale de los productos adecuados para el perfil, y se presenta como "ejemplo ilustrativo", **no como una recomendación**.
+- Tests: migración solo con traspasos (coste 0), migración con un ETF (tributa), compensación de una ganancia y una pérdida en el mismo plan.
+
+**⏸ PARADA 3.3**: revisar a mano el plan de migración del cliente moderado (el que tiene un ETF). Commit: `feat(fiscal): plan de migración de cartera con coste fiscal`.
+
+### Sesión 3.4 — Páginas de Simulador y Plan de migración
+**Tareas**
+- Página Simulador: parámetros en la barra lateral; gráfico Plotly con las dos curvas; tarjetas con "Ahorro por traspasar", "Impuestos diferidos" y "Patrimonio final"; tabla anual que se puede desplegar; y una sección "¿Cuándo se puede traspasar?" con los requisitos en lenguaje claro.
+- Página Plan de migración: la cartera actual del cliente activo, el editor de la cartera objetivo, la tabla de movimientos (traspaso o venta), el coste fiscal y las alertas.
+- PDF de los dos con `comun/pdf.py`.
+- `docs/fiscal.md` y `PROGRESS.md`.
+
+**⏸ PARADA 3.4**: jugar con los parámetros y comprobar que se cumple la intuición (más cambios y más rentabilidad agrandan la diferencia; las otras rentas del ahorro encarecen el escenario B). Commit: `feat(app): páginas de simulador y plan de migración` + `docs(fiscal): documentación del módulo`.
+
+---
+
+## MÓDULO 4 — API REST
+
+**Valor que demuestra**: el motor no está atado a Streamlit. Se puede integrar en un roboadvisor, un CRM o un frontend propio mediante un contrato documentado, versionado y testeado.
+
+### Sesión 4.1 — Endpoints de idoneidad, auditoría y cartera
+**Tareas**
+- `api/esquemas.py`: modelos de petición y respuesta. Se reutilizan los modelos Pydantic de `asesor_core` siempre que se pueda, para no duplicar tipos. Toda respuesta incluye un campo `aviso` con el aviso legal y la `version` de la configuración usada.
+- Rutas bajo `/v1` (funciones finas que solo validan, llaman a `asesor_core` y devuelven el resultado):
+  - `GET /v1/idoneidad/cuestionario`: el cuestionario vigente con su versión.
+  - `POST /v1/idoneidad/perfil`: respuestas → perfil + incoherencias.
+  - `POST /v1/idoneidad/encaje`: perfil + ISIN o producto → encaje con los motivos y el id de cada regla.
+  - `POST /v1/idoneidad/evaluaciones`: registra la evaluación en la auditoría y devuelve el hash de la entrada.
+  - `GET /v1/auditoria/verificacion`: resultado de `verificar_cadena`.
+  - `POST /v1/cartera/analisis`: cartera (+ perfil opcional) → métricas, coste de comisiones, encaje y alertas.
+- Errores con el formato *problem details* (RFC 9457): ISIN no válido o desconocido, pesos que no suman 100 %, versión de cuestionario no vigente.
+- Tests con `TestClient`: un caso feliz y uno de error por endpoint, y una comprobación de que la API devuelve exactamente lo mismo que llamar a `asesor_core` directamente.
+
+**⏸ PARADA 4.1**: `uv run uvicorn api.main:app --reload`, abrir `/docs` y calcular el perfil del cliente conservador desde ahí. Commit: `feat(api): endpoints de idoneidad, auditoría y cartera`.
+
+### Sesión 4.2 — Endpoints fiscales y contrato
+**Tareas**
+- `POST /v1/fiscal/cuota`, `POST /v1/fiscal/simulacion`, `POST /v1/fiscal/migracion` y `GET /v1/fondos/{isin}/traspasable`.
+- `POST /v1/informes/{tipo}`: devuelve el PDF (`application/pdf`) reutilizando los generadores de `comun/pdf.py`.
+- Importes en euros serializados como **cadena decimal** (no como float) para no perder precisión. Se documenta en un ADR (`0003-api-importes-como-cadena.md`).
+- Metadatos OpenAPI cuidados: descripción de cada endpoint en español, ejemplos con los clientes ficticios y etiquetas por módulo.
+- **Test de contrato**: se guarda una instantánea de `openapi.json` en `tests/` y un test falla si cambia sin actualizarla a propósito.
+- `docs/api.md`: cómo arrancarla, ejemplos con `curl` (en PowerShell, `Invoke-RestMethod`) y la política de versionado.
+
+**⏸ PARADA 4.2**: lanzar desde `/docs` el plan de migración del cliente moderado y descargar un informe PDF. Commit: `feat(api): endpoints fiscales, informes y test de contrato` + `docs(api): documentación de la API`.
+
+---
+
+## FASE FINAL — Escaparate
+
+### Sesión F.1 — Caso completo, README y pulido
+**Tareas**
+- En Inicio, un **recorrido guiado** del caso completo con un cliente de ejemplo: idoneidad → análisis de su cartera → plan de migración → descarga de los informes.
+- `README.md` de la raíz: un párrafo de presentación (perfil de ingeniería de software y MiFID II); una tabla de los módulos con su problema, su página y una captura; un diagrama de arquitectura (Mermaid) con el paquete y sus dos adaptadores (app Streamlit y API); una sección sobre la API con una captura de `/docs`; una sección "Seguridad y cumplimiento" (datos ficticios, seudonimización con HMAC, cadena de auditoría con ancla, parámetros versionados con su fuente, matriz normativa); enlaces a los ADR; y cómo ejecutarlo.
+- Cobertura de tests de `asesor_core` ≥ 85 % (umbral en la CI). Sin avisos de ruff ni de pyright.
+- Preguntar si el repositorio pasa a **público** (`gh repo edit --visibility public`). Antes, revisar que el historial no contiene secretos ni datos que no sean ficticios.
+- Revisar todos los `TODO-VERIFICAR` y presentármelos en una lista.
+
+**⏸ PARADA F.1**: leer el README como si fuera el reclutador de una entidad. Commit: `docs: README principal de la suite`.
+
+### Sesión F.2 — Despliegue y demo
+**Tareas**
+- Desplegar en Streamlit Community Cloud. Comprobar si admite `pyproject.toml` con uv o si hace falta exportar un `requirements.txt` (`uv export`). `# TODO-VERIFICAR`.
+- Clave HMAC de demo configurada como *secret* del despliegue, nunca en el repo.
+- Grabar un GIF del recorrido completo y enlazarlo en el README.
+- API: Streamlit Community Cloud no aloja FastAPI. Por defecto la API se documenta para ejecutarla en local; desplegarla aparte (p. ej. en Render, con su plan gratuito y su arranque lento tras un rato sin uso) es opcional y hay que preguntarlo en la parada. `# TODO-VERIFICAR` las condiciones del plan gratuito.
+
+**⏸ PARADA F.2**: abrir la URL pública en una ventana de incógnito y hacer el recorrido completo. Commit: `chore: despliegue en Streamlit Community Cloud` + `docs: GIF de demostración`.
+
+---
+
+## Resumen de sesiones
+
+| Sesión | Contenido |
+|---|---|
+| 0.1–0.2 | Esqueleto, CI, casos ficticios y base documental |
+| 1.1–1.5 | Idoneidad: perfil, coherencia, mercado objetivo, auditoría, páginas y PDF |
+| 2.1–2.3 | Cartera: datos, métricas, comisiones, encaje, alertas, página y PDF |
+| 3.1–3.4 | Fiscalidad: IRPF, FIFO, simulador, plan de migración, páginas y PDF |
+| 4.1–4.2 | API REST: endpoints, errores, informes PDF y test de contrato |
+| F.1–F.2 | Caso completo, README, despliegue y demo |
