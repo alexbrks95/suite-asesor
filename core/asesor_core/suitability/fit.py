@@ -20,9 +20,9 @@ from typing import Self
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from asesor_core.common.config import ConfigError, load_versioned_yaml
-from asesor_core.common.i18n import Language, LocalizedText, format_years
+from asesor_core.common.i18n import Language, LocalizedText, format_years, translate
 from asesor_core.common.paths import CONFIG_DIR
-from asesor_core.suitability.products import ClientType, Product
+from asesor_core.suitability.products import ClientType, Product, ReturnProfile
 from asesor_core.suitability.profile import AssessmentStatus, SuitabilityAssessment
 
 FIT_RULES_PATH = CONFIG_DIR / "product_fit_v1.yaml"
@@ -78,11 +78,15 @@ class FitRule(_Frozen):
 class FitRules(_Frozen):
     version: str
     horizon_min_years: dict[int, int]
+    objective_return_profiles: dict[str, tuple[ReturnProfile, ...]]
     max_sri_by_profile: dict[int, int]
     rules: tuple[FitRule, ...]
 
     @model_validator(mode="after")
     def _check(self) -> Self:
+        if not self.objective_return_profiles or not all(self.objective_return_profiles.values()):
+            raise ValueError("objective_return_profiles must map every objective to a profile")
+
         for name, table, low, high in (
             ("horizon_min_years", self.horizon_min_years, 0, 50),
             ("max_sri_by_profile", self.max_sri_by_profile, 1, 7),
@@ -185,6 +189,10 @@ def assess_fit(
     market = product.target_market
     client_years = rules.horizon_min_years[profile.horizon_level]
     max_sri = rules.max_sri_by_profile[profile.level]
+    try:
+        sought = rules.objective_return_profiles[profile.objective]
+    except KeyError as error:
+        raise ValueError(f"No return profiles for objective {profile.objective!r}") from error
 
     def level_check(rule_id: RuleId, client_level: int, required_level: int) -> FitCheck:
         return FitCheck(
@@ -203,7 +211,14 @@ def assess_fit(
         level_check(RuleId.KNOWLEDGE, profile.knowledge_level, market.min_knowledge_level),
         level_check(RuleId.CAPACITY, profile.capacity_level, market.min_capacity_level),
         level_check(RuleId.TOLERANCE, profile.tolerance_level, market.min_risk_tolerance_level),
-        FitCheck(rule_id=RuleId.OBJECTIVE, passed=profile.objective in market.objectives),
+        FitCheck(
+            rule_id=RuleId.OBJECTIVE,
+            passed=bool(set(sought) & set(market.return_profiles)),
+            params={
+                "client_profiles": ",".join(sought),
+                "product_profiles": ",".join(market.return_profiles),
+            },
+        ),
         FitCheck(
             rule_id=RuleId.HORIZON,
             passed=client_years >= product.recommended_holding_years,
@@ -247,10 +262,17 @@ def fit_message(check: FitCheck, rules: FitRules, lang: Language) -> str:
     """User-facing reason for a failed check, in `lang`.
 
     Besides the check's own parameters, every `<name>_years` value is offered as
-    `<name>_period` in words ("1 año", "menos de 1 año"), so messages never read "1 años".
+    `<name>_period` in words ("1 año", "menos de 1 año"), so messages never read "1 años",
+    and every `<name>_profiles` value (comma-separated return profile ids) is replaced by
+    its translated labels.
     """
     params: dict[str, object] = dict(check.params)
     for name, value in check.params.items():
         if name.endswith("_years") and isinstance(value, int):
             params[name.removesuffix("_years") + "_period"] = format_years(value, lang)
+        elif name.endswith("_profiles") and isinstance(value, str):
+            params[name] = ", ".join(
+                translate(f"suitability.return_profile.{profile}", lang)
+                for profile in value.split(",")
+            )
     return rules.rule(check.rule_id).message.get(lang).format(**params)

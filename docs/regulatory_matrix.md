@@ -35,7 +35,7 @@ Checks run in stages. With unresolved inconsistencies the outcome is *pending cl
 | TM-KNW | Client's knowledge level reaches the target market's | Directive 2014/65/EU, art. 24(2); ESMA35-43-3448, para. 19(b) | suitability | Verified 2026-12-07 |
 | TM-CAP | Client's ability to bear losses reaches the target market's | Directive 2014/65/EU, art. 24(2); ESMA35-43-3448, para. 19(c) | suitability | Verified 2026-12-07 |
 | TM-TOL | Client's risk tolerance reaches the target market's | Directive 2014/65/EU, art. 24(2); ESMA35-43-3448, para. 19(d) | suitability | Verified 2026-12-07 |
-| TM-OBJ | Client's objective is among the target market's | Directive 2014/65/EU, art. 24(2); ESMA35-43-3448, para. 19(e) | suitability | Verified 2026-12-07 |
+| TM-OBJ | The product's return profile serves the client's objective (mapping table `objective_return_profiles`) | Directive 2014/65/EU, art. 24(2); ESMA35-43-3448, para. 19(e); Internal policy (demo) for the mapping table | suitability | Source verified 2026-12-07; mapping is a design choice |
 | TM-HOR | Client's horizon covers the recommended holding period | Directive 2014/65/EU, art. 24(2); Delegated Regulation (EU) 2017/565, art. 54(5); ESMA35-43-3448, para. 19(e) | suitability | Verified 2026-12-07 |
 | POL-SRI | Product SRI not above the firm's maximum for the profile (table in the YAML) | Internal policy (demo) based on Directive 2014/65/EU, art. 25(2) and ESMA35-43-3448, para. 19(d) | suitability | Verified 2026-12-07 |
 | POL-CPX | Complex products only for clients who meet KNW-01 | Delegated Regulation (EU) 2017/565, art. 54(2)(c); ESMA35-43-3172, general guideline 7, para. 72 | suitability | Verified 2026-12-07 |

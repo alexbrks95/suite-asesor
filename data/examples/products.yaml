@@ -2,9 +2,9 @@
 # fictitious prefix ZZ, and names, figures and target markets are illustrative.
 #
 # Target market thresholds use this tool's scales: knowledge 1-3; ability to bear losses
-# (capacity) and risk tolerance 1-5. `objectives` are option ids of the questionnaire's
-# objective question (o_purpose). `taxonomy_pct` and `sustainable_pct` are the minimum
-# proportions the product commits to.
+# (capacity) and risk tolerance 1-5. `return_profiles` say what the product is designed
+# for (see objective_return_profiles in config/product_fit_v1.yaml). `taxonomy_pct` and
+# `sustainable_pct` are the minimum proportions the product commits to.
 
 products:
   - isin: ZZPRD0000013
@@ -23,7 +23,7 @@ products:
       min_knowledge_level: 1
       min_capacity_level: 1
       min_risk_tolerance_level: 1
-      objectives: [preserve_capital, regular_income, home_purchase]
+      return_profiles: [preservation]
 
   - isin: ZZPRD0000021
     name: {es: "Fondo Renta Fija Corto Plazo Sostenible (demo)", en: "Sustainable Short-Term Bond Fund (demo)"}
@@ -41,7 +41,7 @@ products:
       min_knowledge_level: 1
       min_capacity_level: 1
       min_risk_tolerance_level: 1
-      objectives: [preserve_capital, regular_income, home_purchase]
+      return_profiles: [preservation, income]
 
   - isin: ZZPRD0000039
     name: {es: "Fondo Renta Fija Global (demo)", en: "Global Bond Fund (demo)"}
@@ -59,7 +59,7 @@ products:
       min_knowledge_level: 1
       min_capacity_level: 2
       min_risk_tolerance_level: 2
-      objectives: [regular_income, retirement, wealth_growth]
+      return_profiles: [preservation, income]
 
   - isin: ZZPRD0000047
     name: {es: "Fondo Mixto Conservador ESG (demo)", en: "Conservative Multi-Asset ESG Fund (demo)"}
@@ -77,7 +77,7 @@ products:
       min_knowledge_level: 1
       min_capacity_level: 2
       min_risk_tolerance_level: 2
-      objectives: [regular_income, retirement, wealth_growth]
+      return_profiles: [preservation, income]
 
   - isin: ZZPRD0000054
     name: {es: "Fondo Mixto Equilibrado ESG (demo)", en: "Balanced Multi-Asset ESG Fund (demo)"}
@@ -95,7 +95,7 @@ products:
       min_knowledge_level: 1
       min_capacity_level: 3
       min_risk_tolerance_level: 3
-      objectives: [retirement, wealth_growth]
+      return_profiles: [income, growth]
 
   - isin: ZZPRD0000062
     name: {es: "Fondo Indexado Renta Variable Global (demo)", en: "Global Equity Index Fund (demo)"}
@@ -113,7 +113,7 @@ products:
       min_knowledge_level: 1
       min_capacity_level: 3
       min_risk_tolerance_level: 3
-      objectives: [retirement, wealth_growth]
+      return_profiles: [growth]
 
   - isin: ZZPRD0000070
     name: {es: "ETF Renta Variable Mundial ESG (demo)", en: "World Equity ESG ETF (demo)"}
@@ -131,7 +131,7 @@ products:
       min_knowledge_level: 2
       min_capacity_level: 3
       min_risk_tolerance_level: 3
-      objectives: [retirement, wealth_growth]
+      return_profiles: [growth]
 
   - isin: ZZPRD0000088
     name: {es: "Fondo Renta Variable Transición Climática (demo)", en: "Climate Transition Equity Fund (demo)"}
@@ -149,7 +149,7 @@ products:
       min_knowledge_level: 2
       min_capacity_level: 4
       min_risk_tolerance_level: 4
-      objectives: [retirement, wealth_growth]
+      return_profiles: [growth]
 
   - isin: ZZPRD0000096
     name: {es: "Fondo Renta Variable Emergentes (demo)", en: "Emerging Markets Equity Fund (demo)"}
@@ -167,7 +167,7 @@ products:
       min_knowledge_level: 2
       min_capacity_level: 4
       min_risk_tolerance_level: 4
-      objectives: [wealth_growth]
+      return_profiles: [growth]
 
   - isin: ZZPRD0000104
     name: {es: "Bono Estructurado Autocancelable (demo)", en: "Autocallable Structured Note (demo)"}
@@ -185,7 +185,7 @@ products:
       min_knowledge_level: 3
       min_capacity_level: 4
       min_risk_tolerance_level: 4
-      objectives: [regular_income, wealth_growth]
+      return_profiles: [income]
 
   - isin: ZZPRD0000112
     name: {es: "ETP Apalancado x3 sobre Índice (demo)", en: "3x Leveraged Index ETP (demo)"}
@@ -203,4 +203,4 @@ products:
       min_knowledge_level: 3
       min_capacity_level: 5
       min_risk_tolerance_level: 5
-      objectives: [short_term_speculation]
+      return_profiles: [speculation]

@@ -18,7 +18,8 @@
 #   - Every sustainability preference the client sets must be met by the product.
 #
 # Messages are user-facing text with {placeholders}; the code supplies the values. Every
-# `<name>_years` value is also available as `{<name>_period}`, written out in words.
+# `<name>_years` value is also available as `{<name>_period}`, written out in words, and
+# every `<name>_profiles` value (return profile ids) is written out as translated labels.
 
 version: "1"
 validity:
@@ -39,6 +40,21 @@ horizon_min_years:
   3: 3
   4: 5
   5: 10
+
+# Return profiles that serve each answer to the objective question (o_purpose); TM-OBJ
+# passes if the product's target market has at least one of them. Internal policy (demo):
+# - Return-oriented answers map to their own profile.
+# - Life goals (retirement, home purchase) say what the money is for, not which return is
+#   sought: the horizon (TM-HOR), risk tolerance and ability to bear losses already limit
+#   the products. Retirement admits every non-speculative profile; a home purchase, being a
+#   planned expense, only preservation.
+objective_return_profiles:
+  preserve_capital: [preservation]
+  regular_income: [income]
+  retirement: [preservation, income, growth]
+  home_purchase: [preservation]
+  wealth_growth: [growth]
+  short_term_speculation: [speculation]
 
 # Highest PRIIPs summary risk indicator (SRI, 1-7) the firm allows for each risk profile.
 max_sri_by_profile:
@@ -101,13 +117,13 @@ rules:
 
   - id: TM-OBJ
     stage: target_market
-    source: "Directive 2014/65/EU, art. 24(2); ESMA35-43-3448, para. 19(e)"
+    source: "Directive 2014/65/EU, art. 24(2); ESMA35-43-3448, para. 19(e); Internal policy (demo): table objective_return_profiles"
     description:
-      es: "El objetivo de inversión del cliente es uno de los del mercado objetivo."
-      en: "The client's investment objective is one of those of the target market."
+      es: "El producto está pensado para lo que busca el cliente con su objetivo de inversión."
+      en: "The product is designed for what the client seeks with their investment objective."
     message:
-      es: "El objetivo de inversión del cliente no está entre los del mercado objetivo del producto."
-      en: "The client's investment objective is not among those of the product's target market."
+      es: "Con su objetivo, el cliente busca: {client_profiles}. El producto está pensado para: {product_profiles}."
+      en: "With their objective, the client seeks: {client_profiles}. The product is designed for: {product_profiles}."
 
   - id: TM-HOR
     stage: target_market

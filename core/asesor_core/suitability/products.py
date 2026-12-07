@@ -6,7 +6,8 @@ experience, ability to bear losses, risk tolerance, and objectives and needs (in
 the recommended holding period and sustainability-related features).
 
 The thresholds are expressed in the scales of this tool (knowledge 1-3, the other
-dimensions 1-5), so they can be compared directly with a `RiskProfile`.
+dimensions 1-5), so they can be compared directly with a `RiskProfile`. Objectives are
+return profiles (`ReturnProfile`); the fit rules map each client objective onto them.
 """
 
 from enum import IntEnum, StrEnum
@@ -52,6 +53,20 @@ class SfdrArticle(IntEnum):
     ARTICLE_9 = 9
 
 
+class ReturnProfile(StrEnum):
+    """What the product is designed to deliver: the "objectives" of its target market.
+
+    Modelled on the return profile of the European MiFID Template (EMT); hedging and
+    "other" are left out because no example product needs them. # TODO-VERIFY field
+    names and values against the EMT if a real data source is ever connected.
+    """
+
+    PRESERVATION = "preservation"
+    INCOME = "income"
+    GROWTH = "growth"
+    SPECULATION = "speculation"
+
+
 class _Frozen(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
@@ -63,8 +78,8 @@ class TargetMarket(_Frozen):
     min_knowledge_level: int = Field(ge=1, le=3)
     min_capacity_level: int = Field(ge=1, le=5, description="Ability to bear losses")
     min_risk_tolerance_level: int = Field(ge=1, le=5)
-    objectives: tuple[str, ...] = Field(
-        min_length=1, description="Compatible options of the questionnaire's objective question"
+    return_profiles: tuple[ReturnProfile, ...] = Field(
+        min_length=1, description="Objectives the product is designed for"
     )
 
 

@@ -70,6 +70,7 @@ The Streamlit page (`app/views/suitability.py`) and, later, the API are thin ada
   - A test checks that every rule has a source and appears in the regulatory matrix.
   - Rules that are this tool's own choice rather than a literal legal requirement are marked "Internal policy (demo)".
 - **Target market first, then the firm's policy.** Fit is not only "SRI ≤ maximum": the product's target market is compared category by category with the client. This is how MiFID II product governance works, and it lets the reason name the exact category that failed. The firm's own limits form a separate layer, so they can be tuned without touching the target market.
+- **Objectives through return profiles.** The questionnaire's objective question mixes the return the client seeks (preserve capital, income, growth, speculation) with life goals (retirement, a home purchase). Products declare what they are designed for as return profiles, modelled on the European MiFID Template, and a versioned table in `product_fit_v1.yaml` maps each answer onto them. Life goals say what the money is for, not which return is sought, so they map broadly: the horizon, risk tolerance and ability to bear losses already narrow the products. The table is an internal policy choice and the reason for TM-OBJ names both sides ("the client seeks capital preservation; the product is designed for capital growth"). Splitting the question in two would be a questionnaire v2.
 - **Sustainability as a second step.** A product that only fails the client's sustainability preferences is not simply rejected. ESMA allows the client to adapt their preferences, and the outcome says so.
 - **Inconsistencies block conclusions, not the profile.** The adviser sees the profile and the contradictions together, but no product is marked suitable until the answers are clarified.
 - **HMAC chain plus anchor** (see [ADR 0003](adr/0003-audit-retention-vs-erasure.md)).
@@ -84,7 +85,6 @@ The Streamlit page (`app/views/suitability.py`) and, later, the API are thin ada
 ## Limitations
 
 - The report is an assessment record, not the statement on suitability that a firm must give a retail client with each piece of advice (Delegated Regulation (EU) 2017/565, art. 54(12)). That statement explains why a *specific recommendation* meets the client's objectives and circumstances. This tool makes no recommendation, so it does not produce one; the report says so on its first page.
-
 - The products, clients and thresholds are fictitious. The results are an illustrative example and recommend no real product.
 - Each product is assessed on its own. Holding a product outside its positive target market for diversification, with a portfolio approach (ESMA35-43-3448, para. 62), belongs to the portfolio analysis (module 2).
 - The target market fields follow this tool's scales, not the European MiFID Template field by field (`TODO-VERIFY` in [PROGRESS.md](../PROGRESS.md)).

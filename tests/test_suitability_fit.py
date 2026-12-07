@@ -56,7 +56,7 @@ BASE_PRODUCT = Product.model_validate(
             "min_knowledge_level": 2,
             "min_capacity_level": 4,
             "min_risk_tolerance_level": 3,
-            "objectives": ["retirement"],
+            "return_profiles": ["growth"],
         },
     }
 )
@@ -222,7 +222,11 @@ def test_tm_type(client_type: ClientType) -> None:
         ("TM-KNW", {"min_knowledge_level": 3}, {"client_level": 2, "required_level": 3}),
         ("TM-CAP", {"min_capacity_level": 5}, {"client_level": 4, "required_level": 5}),
         ("TM-TOL", {"min_risk_tolerance_level": 4}, {"client_level": 3, "required_level": 4}),
-        ("TM-OBJ", {"objectives": ("wealth_growth",)}, {}),
+        (
+            "TM-OBJ",
+            {"return_profiles": ("speculation",)},
+            {"client_profiles": "preservation,income,growth", "product_profiles": "speculation"},
+        ),
     ],
 )
 def test_target_market_dimension_fails_one_level_above(
@@ -375,7 +379,7 @@ def test_fit_messages_in_both_languages() -> None:
                 "min_knowledge_level": 3,
                 "min_capacity_level": 5,
                 "min_risk_tolerance_level": 5,
-                "objectives": ("wealth_growth",),
+                "return_profiles": ("speculation",),
                 "client_types": ("professional",),
             },
         ),
@@ -391,6 +395,58 @@ def test_fit_messages_in_both_languages() -> None:
         "El SRI del producto (6) supera el máximo de la entidad para este perfil (3)."
     )
     assert "10 years" in fit_message(failed[RuleId.HORIZON], RULES, Language.EN)
+    assert fit_message(failed[RuleId.OBJECTIVE], RULES, Language.ES) == (
+        "Con su objetivo, el cliente busca: conservar el capital, obtener rentas, hacer crecer "
+        "el capital. El producto está pensado para: especular o apalancarse."
+    )
+
+
+# --- Objectives and return profiles ----------------------------------------------------------
+
+
+def test_every_objective_option_has_return_profiles() -> None:
+    options = {option.id for option in QUESTIONNAIRE.objective_question.options}
+
+    assert set(RULES.objective_return_profiles) == options
+
+
+@pytest.mark.parametrize(
+    ("objective", "profiles", "fits"),
+    [
+        ("preserve_capital", ("preservation", "income"), True),
+        ("preserve_capital", ("growth",), False),
+        ("wealth_growth", ("preservation",), False),
+        ("retirement", ("preservation",), True),
+        ("home_purchase", ("growth",), False),
+        ("short_term_speculation", ("growth",), False),
+    ],
+)
+def test_tm_obj_uses_the_mapping_table(
+    objective: str, profiles: tuple[str, ...], fits: bool
+) -> None:
+    result = assess_fit(
+        assessment(o_purpose=objective),
+        product(target_market={"return_profiles": profiles}),
+        RULES,
+    )
+    objective_check = next(c for c in result.checks if c.rule_id == "TM-OBJ")
+
+    assert objective_check.passed is fits
+
+
+def test_rules_reject_an_objective_without_profiles() -> None:
+    raw = RULES.model_dump()
+    raw["objective_return_profiles"]["retirement"] = ()
+
+    with pytest.raises(ValueError, match="objective_return_profiles"):
+        type(RULES).model_validate(raw)
+
+
+def test_unknown_objective_is_an_error() -> None:
+    rules = RULES.model_copy(update={"objective_return_profiles": {"retirement": ("growth",)}})
+
+    with pytest.raises(ValueError, match="No return profiles"):
+        assess_fit(assessment(o_purpose="wealth_growth"), BASE_PRODUCT, rules)
 
 
 # --- Example clients and products ------------------------------------------------------------
@@ -415,7 +471,27 @@ def test_client_2_balanced_shows_every_kind_of_outcome() -> None:
     assert outcomes["ZZPRD0000070"] is FitOutcome.SUITABLE  # ESG ETF
     assert outcomes["ZZPRD0000062"] is FitOutcome.SUITABLE_IF_PREFERENCES_ADAPTED  # Art. 6
     assert outcomes["ZZPRD0000088"] is FitOutcome.NOT_SUITABLE  # SRI 5 > 4
-    assert outcomes["ZZPRD0000013"] is FitOutcome.NOT_SUITABLE  # objective
+    # Retirement admits preservation, so the money market fund now only fails the
+    # sustainability preferences.
+    assert outcomes["ZZPRD0000013"] is FitOutcome.SUITABLE_IF_PREFERENCES_ADAPTED
+    assert outcomes["ZZPRD0000021"] is FitOutcome.SUITABLE  # short-term bond, Art. 8
+
+
+def test_client_1_preserve_capital_fails_objective_only_for_growth_products() -> None:
+    client = assess_suitability(
+        Answers(questionnaire_version="1", choices=CLIENT_ANSWERS[0]), QUESTIONNAIRE
+    )
+    failing_objective = {
+        isin
+        for isin, item in PRODUCTS.items()
+        if not next(
+            c for c in assess_fit(client, item, RULES).checks if c.rule_id == "TM-OBJ"
+        ).passed
+    }
+
+    assert "ZZPRD0000039" not in failing_objective  # global bond fund
+    assert "ZZPRD0000047" not in failing_objective  # conservative multi-asset fund
+    assert "ZZPRD0000062" in failing_objective  # equity index fund
 
 
 def test_client_3_is_pending_for_every_product() -> None:

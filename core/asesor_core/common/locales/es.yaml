@@ -126,6 +126,11 @@ suitability:
     structured_product: "Producto estructurado"
     leveraged_etp: "Producto cotizado apalancado"
   sfdr_article: "Artículo {article} del SFDR"
+  return_profile:
+    preservation: "conservar el capital"
+    income: "obtener rentas"
+    growth: "hacer crecer el capital"
+    speculation: "especular o apalancarse"
   fit:
     title: "Encaje con los productos de ejemplo"
     intro: "Productos ficticios evaluados frente a su mercado objetivo, la política de la entidad y las preferencias de sostenibilidad. Ejemplo ilustrativo: no es una recomendación de ningún producto."

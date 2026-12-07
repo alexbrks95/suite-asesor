@@ -126,6 +126,11 @@ suitability:
     structured_product: "Structured product"
     leveraged_etp: "Leveraged exchange-traded product"
   sfdr_article: "SFDR Article {article}"
+  return_profile:
+    preservation: "capital preservation"
+    income: "income"
+    growth: "capital growth"
+    speculation: "speculation or leverage"
   fit:
     title: "Fit with the example products"
     intro: "Fictitious products assessed against their target market, the firm's policy and the sustainability preferences. Illustrative example: not a recommendation of any product."

@@ -12,9 +12,9 @@ from asesor_core.suitability.products import (
     Product,
     ProductsError,
     ProductType,
+    ReturnProfile,
     load_products,
 )
-from asesor_core.suitability.questionnaire import load_questionnaire
 
 
 def _raw_products() -> list[dict]:
@@ -36,11 +36,13 @@ def test_example_products_load() -> None:
     assert {product.sfdr_article for product in products} == {6, 8, 9}
 
 
-def test_objectives_are_options_of_the_questionnaire() -> None:
-    options = {option.id for option in load_questionnaire().objective_question.options}
+def test_every_return_profile_is_used_and_labelled() -> None:
+    used = {p for product in load_products() for p in product.target_market.return_profiles}
 
-    for product in load_products():
-        assert set(product.target_market.objectives) <= options, product.isin
+    assert used == set(ReturnProfile)
+    for lang in Language:
+        for profile in ReturnProfile:
+            assert translate(f"suitability.return_profile.{profile.value}", lang)
 
 
 def test_every_enum_value_has_a_label_in_both_languages() -> None:
