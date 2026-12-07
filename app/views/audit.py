@@ -42,13 +42,15 @@ else:
             {
                 t("audit.page.column.seq"): entry.seq,
                 t("audit.page.column.timestamp"): entry.timestamp[:19].replace("T", " "),
-                t("audit.page.column.client"): client_label(entry.client_id),
+                # Short columns first so the result stays visible in a narrow window;
+                # the long client label goes last.
                 t("audit.page.column.profile"): t(
                     f"suitability.profile_level.{entry.profile.level}"
                 ),
-                t("audit.page.column.status"): t(f"suitability.status.{entry.status.value}"),
+                t("audit.page.column.status"): t(f"suitability.status_short.{entry.status.value}"),
                 t("audit.page.column.inconsistencies"): ", ".join(entry.inconsistencies),
-                t("audit.page.column.hash"): entry.hash[:16] + "…",
+                t("audit.page.column.hash"): entry.hash[:12] + "…",
+                t("audit.page.column.client"): client_label(entry.client_id),
             }
             for entry in entries
         ],

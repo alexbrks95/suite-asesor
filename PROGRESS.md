@@ -18,7 +18,11 @@
 
 - Sesión 1.5: plantilla PDF base con fpdf2 (`common/pdf.py`: cabecera, títulos, párrafos, viñetas, clave-valor, avisos, tablas y pie con el aviso legal, versiones, firma y "Página X de Y"), fuente Lato incluida en el repo, informe de idoneidad en PDF (`suitability/report.py`) en el idioma elegido y botón de descarga en la página. Las explicaciones que comparten la página y el PDF están en `suitability/presentation.py`. Documentación del módulo en `docs/suitability.md`. 287 tests, cobertura del 99 %.
 
+- Revisión del módulo 1 en la app (ambos idiomas, los 3 casos, cliente nuevo y Auditoría). Correcciones: periodos en palabras ("1 año", "menos de 1 año") en la página y en TM-HOR; Inicio explica cómo empezar; título de la pestaña traducido; errata en inglés; tabla de dimensiones que ajusta el texto; tabla de Auditoría con estado corto y el cliente al final.
+
 ## Pendiente
+- Decidir cómo tratar TM-OBJ: hoy es la regla que más productos descarta (p. ej. el monetario para un perfil Equilibrado, o el mixto conservador para quien quiere conservar el capital). Opciones: ampliar los objetivos del mercado objetivo de los productos de ejemplo o una tabla de objetivos compatibles en el YAML.
+- Avisar en la página de Idoneidad si el cliente ya tiene evaluaciones registradas (sesión 2.1 o F.1).
 - Añadir la cartera al estado compartido (`app/state.py`) y al fichero del caso cuando exista su modelo (sesión 2.1).
 - TODO-VERIFY: que el prefijo ficticio `ZZ` no lo use ninguna agencia de codificación (ANNA) para emitir ISIN.
 - TODO-VERIFY: correspondencia de los campos del mercado objetivo con el European MiFID Template (EMT), si algún día se conecta una fuente real.

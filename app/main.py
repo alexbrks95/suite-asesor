@@ -22,7 +22,7 @@ from state import t
 # (deployment secrets) take precedence.
 load_dotenv(PROJECT_ROOT / ".env")
 
-st.set_page_config(page_title="Suite del Asesor", page_icon="📊", layout="wide")
+st.set_page_config(page_title=t("app.page_title"), page_icon="📊", layout="wide")
 
 NEW_CLIENT = "new"
 
@@ -105,7 +105,10 @@ with st.sidebar.expander(t("case.title")):
 def home() -> None:
     st.title(t("app.title"))
     st.write(t("app.intro"))
-    st.info(t("app.skeleton_notice"))
+    st.subheader(t("app.start_title"))
+    steps = ("step_client", "step_suitability", "step_record", "step_case")
+    st.markdown("\n".join(f"{n}. {t(f'app.{step}')}" for n, step in enumerate(steps, start=1)))
+    st.info(t("app.coming_soon"))
     st.caption(t("app.version", version=__version__))
 
 

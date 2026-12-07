@@ -37,7 +37,7 @@ blocks:
         dimension: knowledge
         text:
           es: "¿Qué relación tiene su formación o profesión con los mercados financieros?"
-          en: "How are your education or profession related to financial markets?"
+          en: "How is your education or profession related to financial markets?"
         options:
           - id: none
             points: 0
