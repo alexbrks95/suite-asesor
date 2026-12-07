@@ -1,0 +1,64 @@
+"""The whole analysis of a portfolio in one result, shared by the app, the PDF and the API.
+
+`analyse_portfolio` runs every metric once: value and weights, ongoing charges, the cost of
+those charges over time, exposure, overlap, indicative risk and alerts. The fit with the
+client is separate (`fit.assess_portfolio_fit`) because it needs a suitability assessment.
+"""
+
+from decimal import Decimal
+
+from pydantic import BaseModel, ConfigDict
+
+from asesor_core.portfolio.alerts import Alert, portfolio_alerts
+from asesor_core.portfolio.data import FundDataProvider, Region, Sector
+from asesor_core.portfolio.fees import FeeProjection, project_fee_cost
+from asesor_core.portfolio.fit import indicative_sri
+from asesor_core.portfolio.metrics import (
+    FundOverlap,
+    exposure_by_region,
+    exposure_by_sector,
+    pairwise_overlaps,
+    portfolio_weights,
+    position_values,
+    weighted_ter,
+)
+from asesor_core.portfolio.model import Portfolio
+from asesor_core.portfolio.rules import PortfolioRules
+
+
+class PortfolioAnalysis(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    values: dict[str, Decimal]
+    total_value: Decimal
+    weights: dict[str, Decimal]
+    ter_pct: Decimal
+    fees: FeeProjection
+    regions: dict[Region, Decimal]
+    sectors: dict[Sector, Decimal]
+    overlaps: tuple[FundOverlap, ...]
+    indicative_sri: Decimal
+    alerts: tuple[Alert, ...]
+    rules_version: str
+
+
+def analyse_portfolio(
+    portfolio: Portfolio, provider: FundDataProvider, rules: PortfolioRules
+) -> PortfolioAnalysis:
+    values = position_values(portfolio, provider)
+    total = sum(values.values(), Decimal(0))
+    weights = portfolio_weights(portfolio, provider)
+    ter = weighted_ter(weights, provider)
+    return PortfolioAnalysis(
+        values=values,
+        total_value=total,
+        weights=weights,
+        ter_pct=ter,
+        fees=project_fee_cost(total, ter, rules.fee_projection),
+        regions=exposure_by_region(weights, provider),
+        sectors=exposure_by_sector(weights, provider),
+        overlaps=pairwise_overlaps(weights, provider),
+        indicative_sri=indicative_sri(weights, provider),
+        alerts=portfolio_alerts(weights, provider, rules),
+        rules_version=rules.version,
+    )

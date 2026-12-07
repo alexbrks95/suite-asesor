@@ -3,6 +3,8 @@
 import streamlit as st
 
 from asesor_core.common.clients import ExampleClient, load_clients
+from asesor_core.portfolio.data import LocalFundDataProvider
+from asesor_core.portfolio.rules import PortfolioRules, load_portfolio_rules
 from asesor_core.suitability.fit import FitRules, load_fit_rules
 from asesor_core.suitability.products import Product, load_products
 from asesor_core.suitability.questionnaire import Questionnaire, load_questionnaire
@@ -26,6 +28,16 @@ def products() -> tuple[Product, ...]:
 @st.cache_resource
 def fit_rules() -> FitRules:
     return load_fit_rules()
+
+
+@st.cache_resource
+def fund_provider() -> LocalFundDataProvider:
+    return LocalFundDataProvider()
+
+
+@st.cache_resource
+def portfolio_rules() -> PortfolioRules:
+    return load_portfolio_rules()
 
 
 def example_client(client_id: object) -> ExampleClient | None:

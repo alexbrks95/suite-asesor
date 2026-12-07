@@ -365,7 +365,9 @@ def test_every_rule_message_formats_in_both_languages() -> None:
         rule_id=PortfolioRuleId.TER,
         params={"ter_pct": Decimal("1.234"), "threshold_pct": Decimal(1)},
     )
-    assert "1,2 %" in portfolio_message(sample, RULES, REAL, Language.ES)
+    # Ongoing charges are shown with two decimal places, as in the summary.
+    assert "1,23 %" in portfolio_message(sample, RULES, REAL, Language.ES)
+    assert "1,00 %" in portfolio_message(sample, RULES, REAL, Language.ES)
 
     result = fit(client(0), weights(**{MONEY_MARKET: 50, WORLD_INDEX: 50}))
     for check in result.checks:

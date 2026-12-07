@@ -156,9 +156,11 @@ def portfolio_message(
 ) -> str:
     """User-facing text for a check or an alert, in `lang`.
 
-    `*_pct` values become percentages, other decimals numbers with one decimal place,
-    `*_isin` and `*_isins` values fund names, and `region` and `sector` translated labels.
+    `*_pct` values become percentages (with two decimal places for ongoing charges, as
+    elsewhere), other decimals numbers with one decimal place, `*_isin` and `*_isins` values
+    fund names, and `region` and `sector` translated labels.
     """
+    pct_decimals = 2 if result.rule_id is PortfolioRuleId.TER else 1
     params: dict[str, object] = {}
     for name, value in result.params.items():
         if name.endswith("_isins") and isinstance(value, str):
@@ -170,7 +172,7 @@ def portfolio_message(
         elif name in ("region", "sector"):
             params[name] = translate(f"portfolio.{name}.{value}", lang)
         elif name.endswith("_pct") and isinstance(value, Decimal):
-            params[name] = format_percent(value, lang)
+            params[name] = format_percent(value, lang, decimals=pct_decimals)
         elif isinstance(value, Decimal):
             params[name] = format_number(value, lang, decimals=1)
         else:

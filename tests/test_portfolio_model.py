@@ -8,9 +8,16 @@ from pydantic import ValidationError
 
 from asesor_core.common.clients import load_clients
 from asesor_core.portfolio.data import LocalFundDataProvider
-from asesor_core.portfolio.model import Lot, Portfolio, Position
+from asesor_core.portfolio.model import (
+    Lot,
+    LotRowError,
+    Portfolio,
+    Position,
+    portfolio_from_rows,
+)
 
 ISIN = "ZZFND0000013"
+OTHER_ISIN = "ZZFND0000021"
 
 
 def lot(day: date, units: str, price: str) -> Lot:
@@ -97,3 +104,63 @@ def test_example_portfolios_tell_their_stories() -> None:
             for position in portfolio.positions
             for item in position.lots
         )
+
+
+# --- Flat lots, as an edited table holds them ------------------------------------------------
+
+
+def test_lot_rows_and_from_lots_round_trip() -> None:
+    for client in load_clients():
+        if client.portfolio is not None:
+            assert Portfolio.from_lots(client.portfolio.lot_rows()) == client.portfolio
+
+
+def test_from_lots_groups_by_fund_and_sorts_each_fund_by_date() -> None:
+    rows = [
+        (ISIN, lot(date(2022, 1, 1), "1", "10")),
+        (OTHER_ISIN, lot(date(2021, 1, 1), "2", "20")),
+        (ISIN, lot(date(2020, 1, 1), "3", "30")),
+    ]
+    portfolio = Portfolio.from_lots(rows)
+
+    assert portfolio.isins == (ISIN, OTHER_ISIN)
+    dates = [item.purchase_date for item in portfolio.positions[0].lots]
+    assert dates == [date(2020, 1, 1), date(2022, 1, 1)]
+
+
+def test_portfolio_from_rows_reads_numbers_and_strings_as_decimals() -> None:
+    portfolio = portfolio_from_rows(
+        [
+            (ISIN, date(2020, 1, 1), 1.1, "10.25"),
+            (None, None, None, None),  # a blank row is skipped
+            (OTHER_ISIN, date(2021, 1, 1), Decimal("2"), 20),
+        ]
+    )
+
+    assert portfolio is not None
+    first = portfolio.positions[0].lots[0]
+    assert first.units == Decimal("1.1")  # not the binary float 1.100000000000000088...
+    assert first.unit_price == Decimal("10.25")
+    assert portfolio.isins == (ISIN, OTHER_ISIN)
+
+
+def test_portfolio_from_rows_without_lots_is_none() -> None:
+    assert portfolio_from_rows([]) is None
+    assert portfolio_from_rows([(None, None, None, None)]) is None
+
+
+@pytest.mark.parametrize(
+    "row",
+    [
+        (ISIN, None, 1, 10),  # incomplete
+        ("", date(2020, 1, 1), 1, 10),
+        (ISIN, date(2020, 1, 1), 0, 10),  # not positive
+        (ISIN, date(2020, 1, 1), 1, -5),
+        (ISIN, date(2020, 1, 1), "abc", 10),  # unreadable
+        (ISIN, date(2020, 1, 1), float("nan"), 10),
+        ("ZZFND0000014", date(2020, 1, 1), 1, 10),  # wrong check digit
+    ],
+)
+def test_portfolio_from_rows_rejects_invalid_rows(row: tuple) -> None:
+    with pytest.raises(LotRowError):
+        portfolio_from_rows([row])

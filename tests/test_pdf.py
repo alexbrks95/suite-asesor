@@ -7,7 +7,7 @@ import pytest
 from pypdf import PdfReader
 
 from asesor_core.common.i18n import Language, translate
-from asesor_core.common.pdf import ReportPDF, _escape_markdown, format_datetime
+from asesor_core.common.pdf import NBSP, ReportPDF, _escape_markdown, format_datetime
 
 MOMENT = datetime(2026, 12, 7, 15, 30, tzinfo=UTC)
 
@@ -85,3 +85,19 @@ def test_format_datetime_by_language():
 
 def test_escape_markdown_escapes_every_marker():
     assert _escape_markdown("a**b__c~~d--e") == "a\\**b\\__c\\~~d\\--e"
+
+
+def test_bar_rows_print_labels_and_values():
+    pdf = ReportPDF("T", Language.ES)
+    pdf.bar_rows([("Europa", 1.0, "49,1 %"), ("Japón", 0.06, "2,9 %"), ("Vacía", 0.0, "0,0 %")])
+    text = text_of(pdf.render()).replace(NBSP, " ")
+    for fragment in ("Europa", "49,1 %", "Japón", "2,9 %", "Vacía"):
+        assert fragment in text
+
+
+def test_bar_rows_clamp_shares_and_break_pages():
+    pdf = ReportPDF("T", Language.ES)
+    pdf.bar_rows([(f"Fila {n}", 1.5 if n % 2 else -1.0, f"{n} %") for n in range(80)])
+    reader = PdfReader(BytesIO(pdf.render()))
+    assert len(reader.pages) > 1
+    assert "Fila 79" in reader.pages[-1].extract_text()

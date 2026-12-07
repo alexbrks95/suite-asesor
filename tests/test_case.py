@@ -7,17 +7,22 @@ import pytest
 
 from asesor_core.case import CaseError, CaseFile, check_choices, export_case, import_case
 from asesor_core.common.clients import load_clients
+from asesor_core.common.isin import generate_fictitious_isin
+from asesor_core.portfolio.data import LocalFundDataProvider
+from asesor_core.portfolio.model import Portfolio
 from asesor_core.suitability.questionnaire import load_questionnaire
 
 QUESTIONNAIRE = load_questionnaire()
+PROVIDER = LocalFundDataProvider()
 
 
-def _case(choices: dict[str, str] | None = None) -> CaseFile:
+def _case(choices: dict[str, str] | None = None, portfolio: Portfolio | None = None) -> CaseFile:
     client = load_clients()[0]
     return CaseFile(
         client_id=client.id,
         questionnaire_version=QUESTIONNAIRE.version,
         choices=(client.suitability_answers or {}) if choices is None else choices,
+        portfolio=portfolio,
     )
 
 
@@ -69,3 +74,31 @@ def test_unknown_questions_or_options_are_rejected(choices: dict[str, str]) -> N
         check_choices(choices, QUESTIONNAIRE)
     with pytest.raises(CaseError):
         import_case(export_case(_case(choices)), QUESTIONNAIRE)
+
+
+def test_round_trip_with_portfolio() -> None:
+    portfolio = load_clients()[0].portfolio
+    assert portfolio is not None
+    case = _case(portfolio=portfolio)
+
+    imported = import_case(export_case(case), QUESTIONNAIRE, PROVIDER)
+
+    assert imported == case
+    assert imported.portfolio == portfolio
+
+
+def test_case_without_portfolio_is_still_valid() -> None:
+    data = json.loads(export_case(_case()))
+    del data["portfolio"]  # files exported before the portfolio was added
+    assert import_case(json.dumps(data).encode(), QUESTIONNAIRE, PROVIDER).portfolio is None
+
+
+def test_portfolio_with_an_unknown_fund_is_rejected() -> None:
+    portfolio = load_clients()[0].portfolio
+    assert portfolio is not None
+    unknown = generate_fictitious_isin("FND999999")
+    data = json.loads(export_case(_case(portfolio=portfolio)))
+    data["portfolio"]["positions"][0]["isin"] = unknown
+
+    with pytest.raises(CaseError, match="unknown fund"):
+        import_case(json.dumps(data).encode(), QUESTIONNAIRE, PROVIDER)

@@ -99,6 +99,22 @@ def indicative_sri(weights: Mapping[str, Decimal], provider: FundDataProvider) -
     )
 
 
+def risk_check(
+    weights: Mapping[str, Decimal],
+    provider: FundDataProvider,
+    fit_rules: FitRules,
+    profile_level: int,
+) -> PortfolioCheck:
+    """PF-RISK on its own: usable with just a profile level, before a full assessment."""
+    risk = indicative_sri(weights, provider)
+    max_sri = fit_rules.max_sri_by_profile[profile_level]
+    return PortfolioCheck(
+        rule_id=PortfolioRuleId.RISK,
+        passed=risk <= max_sri,
+        params={"indicative_sri": risk, "max_sri": max_sri},
+    )
+
+
 def assess_portfolio_fit(
     assessment: SuitabilityAssessment,
     weights: Mapping[str, Decimal],
@@ -128,8 +144,7 @@ def assess_portfolio_fit(
     outside_pct = sum((f.weight_pct for f in funds if f.outside_target_market), Decimal(0))
     unmet_pct = sum((f.weight_pct for f in funds if f.preferences_unmet), Decimal(0))
     max_outside = rules.diversification.max_outside_target_market_pct
-    risk = indicative_sri(weights, provider)
-    max_sri = fit_rules.max_sri_by_profile[assessment.profile.level]
+    risk = risk_check(weights, provider, fit_rules, assessment.profile.level)
 
     checks = (
         PortfolioCheck(
@@ -142,11 +157,7 @@ def assess_portfolio_fit(
             passed=outside_pct <= max_outside,
             params={"outside_pct": outside_pct, "max_pct": max_outside},
         ),
-        PortfolioCheck(
-            rule_id=PortfolioRuleId.RISK,
-            passed=risk <= max_sri,
-            params={"indicative_sri": risk, "max_sri": max_sri},
-        ),
+        risk,
     )
 
     if assessment.status is not AssessmentStatus.COMPLETE:
@@ -164,8 +175,8 @@ def assess_portfolio_fit(
         outcome=outcome,
         funds=tuple(funds),
         checks=checks,
-        indicative_sri=risk,
-        max_sri=max_sri,
+        indicative_sri=Decimal(risk.params["indicative_sri"]),
+        max_sri=int(risk.params["max_sri"]),
         outside_target_market_pct=outside_pct,
         preferences_unmet_pct=unmet_pct,
         rules_version=rules.version,

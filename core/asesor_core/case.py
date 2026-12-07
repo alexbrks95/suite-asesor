@@ -1,9 +1,9 @@
 """Client case file: what the app exports and imports as JSON.
 
-A case holds the client's pseudonym and their questionnaire answers, possibly incomplete
-(so work in progress can be saved). Results are never imported: they are computed again
-from the answers, so a hand-edited file cannot inject a profile. The portfolio is added
-to the case in module 2.
+A case holds the client's pseudonym, their questionnaire answers, possibly incomplete (so
+work in progress can be saved), and their current portfolio as tax lots, if any. Results
+are never imported: they are computed again from the answers and the portfolio, so a
+hand-edited file cannot inject a profile or a valuation.
 """
 
 from typing import Literal
@@ -11,6 +11,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, ValidationError
 
+from asesor_core.portfolio.data import FundDataProvider, UnknownFundError
+from asesor_core.portfolio.model import Portfolio
 from asesor_core.suitability.questionnaire import Questionnaire
 
 CASE_FORMAT_VERSION = 1
@@ -27,6 +29,7 @@ class CaseFile(BaseModel):
     client_id: UUID
     questionnaire_version: str
     choices: dict[str, str]
+    portfolio: Portfolio | None = None
 
 
 def check_choices(choices: dict[str, str], questionnaire: Questionnaire) -> None:
@@ -46,8 +49,10 @@ def export_case(case: CaseFile) -> bytes:
     return case.model_dump_json(indent=2).encode("utf-8")
 
 
-def import_case(data: bytes, questionnaire: Questionnaire) -> CaseFile:
-    """Parse and check a case file against the current questionnaire."""
+def import_case(
+    data: bytes, questionnaire: Questionnaire, provider: FundDataProvider | None = None
+) -> CaseFile:
+    """Parse and check a case file against the current questionnaire and fund data."""
     try:
         case = CaseFile.model_validate_json(data)
     except ValidationError as error:
@@ -58,4 +63,10 @@ def import_case(data: bytes, questionnaire: Questionnaire) -> CaseFile:
             f"not {questionnaire.version!r}"
         )
     check_choices(case.choices, questionnaire)
+    if case.portfolio is not None and provider is not None:
+        for isin in case.portfolio.isins:
+            try:
+                provider.get_fund(isin)
+            except UnknownFundError as error:
+                raise CaseError(f"The portfolio holds an unknown fund {isin!r}") from error
     return case

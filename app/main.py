@@ -33,7 +33,9 @@ def _select_client() -> None:
     if client is None:
         state.set_client(uuid4(), {}, NEW_CLIENT)
     else:
-        state.set_client(client.id, client.suitability_answers or {}, str(client.id))
+        state.set_client(
+            client.id, client.suitability_answers or {}, str(client.id), client.portfolio
+        )
 
 
 def _import_case() -> None:
@@ -41,12 +43,13 @@ def _import_case() -> None:
     if upload is None:
         return
     try:
-        case = import_case(upload.getvalue(), loaders.questionnaire())
+        case = import_case(upload.getvalue(), loaders.questionnaire(), loaders.fund_provider())
     except CaseError:
         state.flash("error", t("case.import_error"))
         return
     client = loaders.example_client(case.client_id)
-    state.set_client(case.client_id, case.choices, str(case.client_id) if client else NEW_CLIENT)
+    selector_value = str(case.client_id) if client else NEW_CLIENT
+    state.set_client(case.client_id, case.choices, selector_value, case.portfolio)
     state.flash("success", t("case.imported", answers=len(case.choices)))
 
 
@@ -57,7 +60,7 @@ def _client_label(value: str) -> str:
 
 if state.get_client_id() is None:
     first = loaders.clients()[0]
-    state.set_client(first.id, first.suitability_answers or {}, str(first.id))
+    state.set_client(first.id, first.suitability_answers or {}, str(first.id), first.portfolio)
 
 # The language selector goes first so that page titles are already translated.
 st.sidebar.radio(
@@ -88,6 +91,7 @@ with st.sidebar.expander(t("case.title")):
                     client_id=client_id,
                     questionnaire_version=questionnaire.version,
                     choices=state.get_choices(),
+                    portfolio=state.get_portfolio(),
                 )
             ),
             file_name=f"case-{client_id}.json",
@@ -106,7 +110,7 @@ def home() -> None:
     st.title(t("app.title"))
     st.write(t("app.intro"))
     st.subheader(t("app.start_title"))
-    steps = ("step_client", "step_suitability", "step_record", "step_case")
+    steps = ("step_client", "step_suitability", "step_record", "step_portfolio", "step_case")
     st.markdown("\n".join(f"{n}. {t(f'app.{step}')}" for n, step in enumerate(steps, start=1)))
     st.info(t("app.coming_soon"))
     st.caption(t("app.version", version=__version__))

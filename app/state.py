@@ -2,8 +2,8 @@
 
 Pages must not read or write `st.session_state` directly: they go through this module.
 The shared state is the language, the active client (pseudonym), their questionnaire
-answers, the current step of the questionnaire, the assessment and the last audit entry.
-The portfolio is added in module 2.
+answers, the current step of the questionnaire, the assessment, the last audit entry and
+the client's current portfolio (tax lots).
 
 Answers are kept in a plain dict, not only in the widgets: Streamlit drops the state of a
 widget that is not drawn in a run (another page, another step), so each radio button
@@ -16,11 +16,13 @@ from uuid import UUID
 import streamlit as st
 
 from asesor_core.common.i18n import DEFAULT_LANGUAGE, Language, translate
+from asesor_core.portfolio.model import Portfolio
 from asesor_core.suitability.audit import AuditEntry
 from asesor_core.suitability.profile import SuitabilityAssessment
 
 LANGUAGE_KEY = "language"
 CASE_UPLOAD_KEY = "case_upload"
+MANUAL_PROFILE_KEY = "portfolio_manual_profile"
 
 _CLIENT_ID = "client_id"
 _CHOICES = "choices"
@@ -32,6 +34,8 @@ _GENERATION = "answers_generation"
 _SELECTOR_VALUE = "client_selector_value"
 _SELECTOR_WIDGET_PREFIX = "client_selector::"
 _ANSWER_WIDGET_PREFIX = "answer::"
+_PORTFOLIO = "portfolio"
+_PORTFOLIO_EDITOR_PREFIX = "portfolio_editor::"
 
 
 # --- Language -------------------------------------------------------------------------------
@@ -53,20 +57,27 @@ def get_client_id() -> UUID | None:
     return st.session_state.get(_CLIENT_ID)
 
 
-def set_client(client_id: UUID, choices: dict[str, str], selector_value: str) -> None:
-    """Make `client_id` the active client and start their questionnaire from `choices`.
+def set_client(
+    client_id: UUID,
+    choices: dict[str, str],
+    selector_value: str,
+    portfolio: Portfolio | None = None,
+) -> None:
+    """Make `client_id` the active client, with their answers and their portfolio.
 
     Call it from a widget callback (before the selector is drawn), never mid-script.
     """
     st.session_state[_CLIENT_ID] = client_id
     st.session_state[_CHOICES] = dict(choices)
+    st.session_state[_PORTFOLIO] = portfolio
     st.session_state[_STEP] = 0
     st.session_state[_SELECTOR_VALUE] = selector_value
+    st.session_state.pop(MANUAL_PROFILE_KEY, None)
     _clear_results()
     # New widget keys for the new answers. Deleting the old keys is not enough: the
     # browser still holds the old radios' values and sends them back with the next
     # click, which would overwrite the new client's answers.
-    widget_prefixes = (_ANSWER_WIDGET_PREFIX, _SELECTOR_WIDGET_PREFIX)
+    widget_prefixes = (_ANSWER_WIDGET_PREFIX, _SELECTOR_WIDGET_PREFIX, _PORTFOLIO_EDITOR_PREFIX)
     for key in [k for k in st.session_state if str(k).startswith(widget_prefixes)]:
         del st.session_state[key]
     st.session_state[_GENERATION] = st.session_state.get(_GENERATION, 0) + 1
@@ -140,6 +151,26 @@ def set_audit_entry(entry: AuditEntry) -> None:
 def _clear_results() -> None:
     st.session_state.pop(_ASSESSMENT, None)
     st.session_state.pop(_AUDIT_ENTRY, None)
+
+
+# --- Portfolio ------------------------------------------------------------------------------
+
+
+def get_portfolio() -> Portfolio | None:
+    return st.session_state.get(_PORTFOLIO)
+
+
+def set_portfolio(portfolio: Portfolio | None) -> None:
+    """Replace the portfolio and start a fresh editor (call it from a widget callback)."""
+    st.session_state[_PORTFOLIO] = portfolio
+    for key in [k for k in st.session_state if str(k).startswith(_PORTFOLIO_EDITOR_PREFIX)]:
+        del st.session_state[key]
+    st.session_state[_GENERATION] = st.session_state.get(_GENERATION, 0) + 1
+
+
+def portfolio_editor_key() -> str:
+    """Widget key of the lots editor; it changes whenever the portfolio is replaced."""
+    return f"{_PORTFOLIO_EDITOR_PREFIX}{st.session_state.get(_GENERATION, 0)}"
 
 
 # --- One-off messages -----------------------------------------------------------------------

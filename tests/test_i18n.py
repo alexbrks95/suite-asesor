@@ -1,6 +1,7 @@
 """Tests for the user-facing text catalogues and translation helpers."""
 
 import re
+from datetime import date
 from decimal import Decimal
 from string import Formatter
 
@@ -13,6 +14,7 @@ from asesor_core.common.i18n import (
     LocalizedText,
     MissingTranslationError,
     format_amount,
+    format_date,
     format_number,
     format_percent,
     format_years,
@@ -133,3 +135,8 @@ def test_format_amount() -> None:
     assert format_amount(Decimal("149875.2"), Language.EN) == "€149,875.20"
     assert format_amount(Decimal("-550.149"), Language.EN) == "-€550.15"
     assert format_amount(Decimal("-0.001"), Language.EN) == "€0.00"
+
+
+def test_format_date() -> None:
+    assert format_date(date(2026, 3, 5), Language.ES) == "05/03/2026"
+    assert format_date(date(2026, 3, 5), Language.EN) == "2026-03-05"

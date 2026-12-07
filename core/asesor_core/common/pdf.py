@@ -114,6 +114,8 @@ class ReportPDF(FPDF):
     def _reset_body(self) -> None:
         self.set_font(FONT_FAMILY, "", BODY_SIZE)
         self.set_text_color(*INK)
+        # Tables fill their unstriped rows with the current colour: keep it neutral.
+        self.set_fill_color(255, 255, 255)
 
     def title_block(self, title: str, subtitle: str = "") -> None:
         self.set_font(FONT_FAMILY, "B", 18)
@@ -141,6 +143,9 @@ class ReportPDF(FPDF):
         self._reset_body()
 
     def subheading(self, text: str) -> None:
+        """A sub-heading; starts a new page rather than stay alone at the bottom of one."""
+        if self.get_y() > self.h - MARGIN - 30:
+            self.add_page()
         self.ln(1)
         self.set_font(FONT_FAMILY, "B", 10)
         self.set_text_color(*INK)
@@ -221,6 +226,27 @@ class ReportPDF(FPDF):
                 row = table.row()
                 for value in values:
                     row.cell(value)
+        self.ln(2)
+        self._reset_body()
+
+    def bar_rows(self, rows: Sequence[tuple[str, float, str]], label_width: float = 62) -> None:
+        """Horizontal bars: (label, share of the longest bar 0-1, value text) per row."""
+        value_width = 22
+        bar_space = self.w - 2 * MARGIN - label_width - value_width - 2
+        self.set_font(FONT_FAMILY, "", BODY_SIZE - 0.5)
+        for label, share, value in rows:
+            if self.get_y() > self.h - MARGIN - 12:
+                self.add_page()
+            y = self.get_y()
+            self.set_x(MARGIN)
+            self.cell(label_width, LINE_HEIGHT, label)
+            self.set_fill_color(*ACCENT)
+            width = max(0.0, min(1.0, share)) * bar_space
+            if width > 0:
+                self.rect(MARGIN + label_width, y + 1, width, LINE_HEIGHT - 2, style="F")
+            self.set_xy(MARGIN + label_width + bar_space + 2, y)
+            self.cell(value_width, LINE_HEIGHT, value, align="R")
+            self.set_xy(MARGIN, y + LINE_HEIGHT + 0.6)
         self.ln(2)
         self._reset_body()
 

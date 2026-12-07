@@ -8,12 +8,17 @@ The portfolio stores units, not weights: weights are derived from units and each
 net asset value (`metrics.portfolio_weights`), so they always add up to 100%.
 """
 
+from collections.abc import Iterable
 from datetime import date
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
 from asesor_core.common.isin import is_valid_isin
+
+
+class LotRowError(ValueError):
+    """A row of an edited lots table is incomplete or invalid."""
 
 
 class _Frozen(BaseModel):
@@ -73,3 +78,56 @@ class Portfolio(_Frozen):
     @property
     def isins(self) -> tuple[str, ...]:
         return tuple(position.isin for position in self.positions)
+
+    def lot_rows(self) -> list[tuple[str, Lot]]:
+        """Every lot with its fund, in portfolio order: the flat form a table edits."""
+        return [(position.isin, lot) for position in self.positions for lot in position.lots]
+
+    @classmethod
+    def from_lots(cls, rows: Iterable[tuple[str, Lot]]) -> "Portfolio":
+        """Group (isin, lot) rows into positions, in order of first appearance.
+
+        Each fund's lots are sorted by purchase date, so rows can come in any order.
+        """
+        grouped: dict[str, list[Lot]] = {}
+        for isin, lot in rows:
+            grouped.setdefault(isin, []).append(lot)
+        return cls(
+            positions=tuple(
+                Position(isin=isin, lots=tuple(sorted(lots, key=lambda lot: lot.purchase_date)))
+                for isin, lots in grouped.items()
+            )
+        )
+
+
+LotRow = tuple[str | None, date | None, object, object]
+
+
+def portfolio_from_rows(rows: Iterable[LotRow]) -> Portfolio | None:
+    """A portfolio from the rows of an edited table: (ISIN, purchase date, units, price).
+
+    Blank rows (every cell empty) are skipped; None means no lots at all. Units and prices
+    may come as numbers or strings and are read as decimals. Raises `LotRowError` for an
+    incomplete row, a non-positive or unreadable amount, or an invalid ISIN.
+    """
+    lots: list[tuple[str, Lot]] = []
+    for index, (isin, purchase_date, units, price) in enumerate(rows):
+        if isin is None and purchase_date is None and units is None and price is None:
+            continue
+        if not isin or purchase_date is None or units is None or price is None:
+            raise LotRowError(f"Row {index + 1} is incomplete")
+        try:
+            lot = Lot(
+                purchase_date=purchase_date,
+                units=Decimal(str(units)),
+                unit_price=Decimal(str(price)),
+            )
+        except (ValidationError, InvalidOperation) as error:
+            raise LotRowError(f"Row {index + 1} is not a valid lot") from error
+        lots.append((isin, lot))
+    if not lots:
+        return None
+    try:
+        return Portfolio.from_lots(lots)
+    except ValidationError as error:
+        raise LotRowError(f"Not a valid portfolio: {error}") from error

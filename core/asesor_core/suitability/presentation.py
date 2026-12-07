@@ -16,10 +16,15 @@ from asesor_core.suitability.questionnaire import Dimension, Questionnaire
 OUTCOME_ORDER = tuple(FitOutcome)
 
 
+def profile_level_label(level: int, lang: Language) -> str:
+    """For example "1 · Conservador"."""
+    name = translate(f"suitability.profile_level.{level}", lang)
+    return translate("suitability.result.profile_value", lang, level=level, name=name)
+
+
 def profile_label(profile: RiskProfile, lang: Language) -> str:
     """For example "1 · Conservador"."""
-    name = translate(f"suitability.profile_level.{profile.level}", lang)
-    return translate("suitability.result.profile_value", lang, level=profile.level, name=name)
+    return profile_level_label(profile.level, lang)
 
 
 def dimension_rows(profile: RiskProfile, lang: Language) -> list[tuple[str, str, str]]:

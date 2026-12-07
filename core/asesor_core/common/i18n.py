@@ -9,6 +9,7 @@ Business logic returns message keys and parameters; translation happens when the
 is presented (app, API or PDF).
 """
 
+from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 from enum import StrEnum
 from functools import cache
@@ -103,6 +104,11 @@ def format_amount(value: Decimal | int, lang: Language = DEFAULT_LANGUAGE) -> st
         return f"{format_number(value, lang)} €"
     number = format_number(abs(Decimal(value)), lang)
     return f"-€{number}" if Decimal(value) < 0 and number != "0.00" else f"€{number}"
+
+
+def format_date(day: date, lang: Language = DEFAULT_LANGUAGE) -> str:
+    """A date: "30/11/2026" in Spanish, "2026-11-30" in English."""
+    return day.strftime("%d/%m/%Y" if lang is Language.ES else "%Y-%m-%d")
 
 
 def format_years(years: int, lang: Language = DEFAULT_LANGUAGE) -> str:
