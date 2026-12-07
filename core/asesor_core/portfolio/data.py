@@ -1,15 +1,16 @@
 """Fund data behind a provider interface (fictitious example data).
 
-`FundDataProvider` is the only way the rest of the package reads fund data. The demo uses
-`LocalFundDataProvider`, which reads a hand-maintained YAML file; a real source (a data
-vendor or the firm's product database) can be plugged in later by implementing the same
-protocol.
+`FundDataProvider` is the only way the rest of the package reads fund data, and
+`FundHistoryProvider` adds the monthly histories (funds, benchmarks and the cash rate) that
+performance and risk statistics need. The demo uses `LocalFundDataProvider`, which reads a
+hand-maintained YAML file and synthetic history files; a real source (a data vendor or the
+firm's product database) can be plugged in later by implementing the same protocols.
 
 A `Fund` is a `Product` (so `assess_fit` works on it unchanged) plus the data needed to
 analyse a portfolio and, in module 3, the tax treatment of a fund transfer: the index it
-replicates (for index funds and ETFs), ongoing charges, domicile, CNMV registration,
-number of unitholders, net asset value, region and sector breakdowns and the top 10
-holdings.
+replicates (for index funds and ETFs), the benchmark it is compared with, ongoing charges,
+domicile, CNMV registration, number of unitholders, net asset value, region and sector
+breakdowns and the top 10 holdings.
 """
 
 from datetime import date
@@ -19,12 +20,23 @@ from pathlib import Path
 from typing import Protocol, runtime_checkable
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    ValidationError,
+    field_validator,
+    model_validator,
+)
 
 from asesor_core.common.paths import EXAMPLES_DIR
+from asesor_core.portfolio.history import HistoryError, PriceHistory, read_histories
 from asesor_core.suitability.products import Product, ProductType
 
 FUNDS_PATH = EXAMPLES_DIR / "funds.yaml"
+NAV_HISTORY_PATH = EXAMPLES_DIR / "nav_history.csv"
+BENCHMARK_HISTORY_PATH = EXAMPLES_DIR / "benchmark_history.csv"
+RISK_FREE = "€STR"  # the benchmark history used as the risk-free rate
 
 HUNDRED = Decimal(100)
 MAX_TOP_HOLDINGS = 10
@@ -90,6 +102,9 @@ class Fund(Product):
     tracked_index: str | None = Field(
         min_length=1, description="Index the fund replicates; None if actively managed"
     )
+    benchmark: str = Field(
+        min_length=1, description="Index the fund is compared with (alpha, beta, tracking error)"
+    )
     ter_pct: Decimal = Field(ge=0, le=10, description="Ongoing charges, % per year")
     domicile: str = Field(pattern=r"^[A-Z]{2}$", description="ISO 3166-1 country code")
     cnmv_registered: bool = Field(description="Registered with the CNMV for marketing in Spain")
@@ -109,6 +124,12 @@ class Fund(Product):
     @property
     def is_spanish(self) -> bool:
         return self.domicile == "ES"
+
+    @model_validator(mode="after")
+    def _index_fund_benchmark(self) -> "Fund":
+        if self.tracked_index is not None and self.benchmark != self.tracked_index:
+            raise ValueError("An index fund is compared with the index it tracks")
+        return self
 
     @field_validator("regions", "sectors")
     @classmethod
@@ -135,6 +156,17 @@ class FundDataProvider(Protocol):
     def list_funds(self) -> tuple[Fund, ...]: ...
 
 
+@runtime_checkable
+class FundHistoryProvider(FundDataProvider, Protocol):
+    """Fund data plus monthly histories: net asset values, benchmarks and the cash rate."""
+
+    def get_nav_history(self, isin: str) -> PriceHistory: ...
+
+    def get_benchmark_history(self, benchmark: str) -> PriceHistory: ...
+
+    def get_risk_free_history(self) -> PriceHistory: ...
+
+
 def load_funds(path: Path = FUNDS_PATH) -> tuple[Fund, ...]:
     """Read and validate the funds file. ISINs must be unique."""
     try:
@@ -157,10 +189,40 @@ def load_funds(path: Path = FUNDS_PATH) -> tuple[Fund, ...]:
 
 
 class LocalFundDataProvider:
-    """Fund data read once from a local YAML file (the demo dataset by default)."""
+    """Fund data and histories read once from local files (the demo dataset by default).
 
-    def __init__(self, path: Path = FUNDS_PATH) -> None:
+    The histories are checked against the funds when loading: every fund has one that ends
+    at its `nav_date` with its `nav`, and its benchmark covers the same months.
+    """
+
+    def __init__(
+        self,
+        path: Path = FUNDS_PATH,
+        nav_history_path: Path = NAV_HISTORY_PATH,
+        benchmark_history_path: Path = BENCHMARK_HISTORY_PATH,
+    ) -> None:
         self._funds = {fund.isin: fund for fund in load_funds(path)}
+        try:
+            self._navs = read_histories(nav_history_path)
+            self._benchmarks = read_histories(benchmark_history_path)
+        except HistoryError as error:
+            raise FundsError(str(error)) from error
+        self._check_histories()
+
+    def _check_histories(self) -> None:
+        if RISK_FREE not in self._benchmarks:
+            raise FundsError(f"No risk-free history ({RISK_FREE})")
+        for fund in self._funds.values():
+            nav = self._navs.get(fund.isin)
+            if nav is None:
+                raise FundsError(f"No NAV history for {fund.isin}")
+            if nav.end != fund.nav_date or nav.values[-1] != float(fund.nav):
+                raise FundsError(f"The NAV history of {fund.isin} does not end at its NAV")
+            benchmark = self._benchmarks.get(fund.benchmark)
+            if benchmark is None:
+                raise FundsError(f"No history for the benchmark {fund.benchmark!r}")
+            if benchmark.start > nav.start or benchmark.end != nav.end:
+                raise FundsError(f"The benchmark of {fund.isin} does not cover its history")
 
     def get_fund(self, isin: str) -> Fund:
         try:
@@ -170,3 +232,16 @@ class LocalFundDataProvider:
 
     def list_funds(self) -> tuple[Fund, ...]:
         return tuple(self._funds.values())
+
+    def get_nav_history(self, isin: str) -> PriceHistory:
+        self.get_fund(isin)  # UnknownFundError for an unknown ISIN
+        return self._navs[isin]
+
+    def get_benchmark_history(self, benchmark: str) -> PriceHistory:
+        try:
+            return self._benchmarks[benchmark]
+        except KeyError:
+            raise HistoryError(f"No history for the benchmark {benchmark!r}") from None
+
+    def get_risk_free_history(self) -> PriceHistory:
+        return self._benchmarks[RISK_FREE]

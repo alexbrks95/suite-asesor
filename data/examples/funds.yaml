@@ -5,6 +5,9 @@
 # assessed, plus the data needed to analyse a portfolio:
 # - tracked_index: index the fund replicates (index funds and ETFs); null if actively
 #   managed. Two funds tracking the same index hold almost the same securities.
+# - benchmark: index the fund is compared with (alpha, beta, tracking error); for an
+#   index fund, the index it tracks. Its history, like the funds', is synthetic
+#   (nav_history.csv and benchmark_history.csv, from scripts/generate_nav_history.py).
 # - ter_pct: ongoing charges, % per year.
 # - domicile, cnmv_registered and unitholders: needed to tell whether a transfer between
 #   funds defers tax (module 3). unitholders is left empty for ETFs.
@@ -23,6 +26,7 @@ funds:
     name: {es: "Fondo Mixto Flexible Patrimonio (demo)", en: "Flexible Wealth Multi-Asset Fund (demo)"}
     manager: "Gestora Atalaya (demo)"
     tracked_index: null
+    benchmark: "80% MSCI World + 20% Bloomberg Euro Aggregate"
     product_type: mixed_fund
     sri: 4
     complex: false
@@ -74,6 +78,7 @@ funds:
     name: {es: "Fondo Mixto Moderado Global (demo)", en: "Global Moderate Multi-Asset Fund (demo)"}
     manager: "Gestora Atalaya (demo)"
     tracked_index: null
+    benchmark: "25% MSCI World + 75% Bloomberg Euro Aggregate"
     product_type: mixed_fund
     sri: 3
     complex: false
@@ -124,6 +129,7 @@ funds:
     name: {es: "Fondo Renta Variable Global Selección (demo)", en: "Global Equity Select Fund (demo)"}
     manager: "Gestora Atalaya (demo)"
     tracked_index: null
+    benchmark: "MSCI World"
     product_type: equity_fund
     sri: 4
     complex: false
@@ -179,6 +185,7 @@ funds:
     name: {es: "Fondo Índice MSCI World (demo)", en: "MSCI World Index Fund (demo)"}
     manager: "Northgate Asset Management (demo)"
     tracked_index: "MSCI World"
+    benchmark: "MSCI World"
     product_type: equity_fund
     sri: 4
     complex: false
@@ -229,6 +236,7 @@ funds:
     name: {es: "Fondo Índice Mercados Emergentes (demo)", en: "Emerging Markets Index Fund (demo)"}
     manager: "Northgate Asset Management (demo)"
     tracked_index: "MSCI Emerging Markets"
+    benchmark: "MSCI Emerging Markets"
     product_type: equity_fund
     sri: 4
     complex: false
@@ -279,6 +287,7 @@ funds:
     name: {es: "ETF MSCI World (demo)", en: "MSCI World ETF (demo)"}
     manager: "Lumen Investments (demo)"
     tracked_index: "MSCI World"
+    benchmark: "MSCI World"
     product_type: etf
     sri: 4
     complex: false
@@ -319,6 +328,7 @@ funds:
     name: {es: "Fondo Índice S&P 500 (demo)", en: "S&P 500 Index Fund (demo)"}
     manager: "Ibérica Gestión (demo)"
     tracked_index: "S&P 500"
+    benchmark: "S&P 500"
     product_type: equity_fund
     sri: 4
     complex: false
@@ -369,6 +379,7 @@ funds:
     name: {es: "Fondo Renta Fija Corto Plazo (demo)", en: "Short-Term Bond Fund (demo)"}
     manager: "Ibérica Gestión (demo)"
     tracked_index: null
+    benchmark: "Bloomberg Euro Aggregate 1-3 Year"
     product_type: bond_fund
     sri: 2
     complex: false
@@ -415,6 +426,7 @@ funds:
     name: {es: "Fondo Monetario Tesorería (demo)", en: "Treasury Money Market Fund (demo)"}
     manager: "Ibérica Gestión (demo)"
     tracked_index: null
+    benchmark: "€STR"
     product_type: money_market_fund
     sri: 1
     complex: false
@@ -454,6 +466,7 @@ funds:
     name: {es: "Fondo Índice Renta Fija Global (demo)", en: "Global Aggregate Bond Index Fund (demo)"}
     manager: "Northgate Asset Management (demo)"
     tracked_index: "Bloomberg Global Aggregate (EUR hedged)"
+    benchmark: "Bloomberg Global Aggregate (EUR hedged)"
     product_type: bond_fund
     sri: 3
     complex: false
@@ -510,6 +523,7 @@ funds:
     name: {es: "Fondo Value Europeo (demo)", en: "European Value Fund (demo)"}
     manager: "Rhine Valley Capital (demo)"
     tracked_index: null
+    benchmark: "MSCI Europe Value"
     product_type: equity_fund
     sri: 4
     complex: false
@@ -560,6 +574,7 @@ funds:
     name: {es: "Fondo Tecnología Global (demo)", en: "Global Technology Fund (demo)"}
     manager: "Rhine Valley Capital (demo)"
     tracked_index: null
+    benchmark: "MSCI World Information Technology"
     product_type: equity_fund
     sri: 5
     complex: false

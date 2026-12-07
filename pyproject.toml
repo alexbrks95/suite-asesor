@@ -10,6 +10,7 @@ dependencies = [
     "pydantic>=2.9",
     "pyyaml>=6.0",
     "pandas>=2.2",
+    "numpy>=2.0",
     "fpdf2>=2.8",
     "fastapi>=0.115",
     "uvicorn>=0.32",
@@ -69,7 +70,7 @@ known-first-party = ["asesor_core", "api", "state", "loaders", "charts"]
 # --- Type checking -------------------------------------------------------
 
 [tool.pyright]
-include = ["core", "app", "api", "tests"]
+include = ["core", "app", "api", "scripts", "tests"]
 pythonVersion = "3.12"
 typeCheckingMode = "basic"
 venvPath = "."

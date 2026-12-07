@@ -27,6 +27,17 @@ The module makes each of these points visible and measurable, with the same trac
 
 All amounts are `Decimal` and are rounded only when shown. Percentages are on a 0–100 scale.
 
+## Price histories
+
+Returns, volatility, alpha, beta, tracking error and correlation need the past of each fund. The funds are fictitious, so their past is **synthetic**: `scripts/generate_nav_history.py` builds 10 years of month-end values from a small factor model (equity by region, technology and value styles, euro, global and short-term bonds, a cash rate) with fixed means, volatilities and correlations, two market episodes (the fall of early 2020, and the fall of both equities and bonds in 2022) and a fixed seed. The output is versioned in `data/examples/nav_history.csv` and `data/examples/benchmark_history.csv`, and a test checks that the script still writes exactly those files.
+
+- Each fund has a `benchmark`. An index fund follows the index it tracks minus its ongoing charges, with a small tracking error; an actively managed fund has a beta to its benchmark, a gross alpha before charges and a larger tracking error. Benchmarks carry the names of real indices, but their values are illustrative, like the funds' holdings.
+- The model removes the sample mean of each factor in every 5-year block, so that 5- and 10-year returns are not the product of a lucky draw. The seed is the first one that passes explicit plausibility checks (each fund's volatility in the band of its SRI, no extreme calendar year, both episodes visible, funds tracking the same index moving together, bonds and equities loosely correlated), which are in the script and run as a test.
+- One fund (the global bond index fund) was launched in January 2022: periods it does not cover have no figure, rather than a zero.
+- When loading, the provider checks that every history ends at the fund's `nav` and `nav_date` and that its benchmark covers the same months.
+
+A **portfolio's history** is a simulation with its current weights, rebalanced every month, and its **composite benchmark** combines the funds' benchmarks with the same weights. Both start when the youngest fund starts. This is not the return the client has had, which would need the dates and amounts of their purchases (a money-weighted return).
+
 ## Exposure and overlap
 
 **Exposure** is computed "look-through": the weight of each fund multiplied by its declared breakdown, summed over the funds. Sectors follow GICS, plus "government debt" and "cash"; corporate bonds count in the sector of their issuer.
@@ -82,6 +93,7 @@ The page describes the current portfolio. It never recommends a product: the tar
 
 ## Limitations
 
+- Price histories are synthetic (see above), so performance and risk figures illustrate the method, not any real fund.
 - The fund data is a small, hand-maintained, fictitious dataset. Holdings are real companies and bonds with illustrative weights, not the composition of any real index or fund.
 - Overlap uses only the top 10 holdings (a lower bound).
 - The indicative risk is not the SRI of the portfolio (see above).

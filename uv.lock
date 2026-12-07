@@ -868,6 +868,7 @@ source = { editable = "." }
 dependencies = [
     { name = "fastapi" },
     { name = "fpdf2" },
+    { name = "numpy" },
     { name = "pandas" },
     { name = "plotly" },
     { name = "pydantic" },
@@ -892,6 +893,7 @@ dev = [
 requires-dist = [
     { name = "fastapi", specifier = ">=0.115" },
     { name = "fpdf2", specifier = ">=2.8" },
+    { name = "numpy", specifier = ">=2.0" },
     { name = "pandas", specifier = ">=2.2" },
     { name = "plotly", specifier = ">=5.24" },
     { name = "pydantic", specifier = ">=2.9" },
