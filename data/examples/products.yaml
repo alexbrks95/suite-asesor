@@ -102,7 +102,7 @@ products:
     product_type: equity_fund
     sri: 4
     complex: false
-    recommended_holding_years: 7
+    recommended_holding_years: 5
     sfdr_article: 6
     taxonomy_pct: 0
     sustainable_pct: 0
@@ -120,7 +120,7 @@ products:
     product_type: etf
     sri: 4
     complex: false
-    recommended_holding_years: 7
+    recommended_holding_years: 5
     sfdr_article: 8
     taxonomy_pct: 2
     sustainable_pct: 15
@@ -138,7 +138,7 @@ products:
     product_type: equity_fund
     sri: 5
     complex: false
-    recommended_holding_years: 7
+    recommended_holding_years: 5
     sfdr_article: 9
     taxonomy_pct: 30
     sustainable_pct: 85
@@ -156,7 +156,7 @@ products:
     product_type: equity_fund
     sri: 5
     complex: false
-    recommended_holding_years: 7
+    recommended_holding_years: 5
     sfdr_article: 6
     taxonomy_pct: 0
     sustainable_pct: 0
