@@ -125,8 +125,8 @@ rules:
       es: "El indicador de riesgo (SRI) del producto no supera el máximo de la entidad para el perfil del cliente."
       en: "The product's summary risk indicator (SRI) does not exceed the firm's maximum for the client's profile."
     message:
-      es: "El indicador de riesgo del producto (SRI {sri}) supera el máximo de la entidad para el perfil del cliente (SRI {max_sri})."
-      en: "The product's risk indicator (SRI {sri}) exceeds the firm's maximum for the client's profile (SRI {max_sri})."
+      es: "El SRI del producto ({sri}) supera el máximo de la entidad para este perfil ({max_sri})."
+      en: "The product's SRI ({sri}) exceeds the firm's maximum for this profile ({max_sri})."
 
   - id: POL-CPX
     stage: firm_policy
@@ -145,8 +145,8 @@ rules:
       es: "El producto alcanza la proporción mínima de inversiones sostenibles según la Taxonomía que pide el cliente."
       en: "The product reaches the client's minimum proportion of taxonomy-aligned investments."
     message:
-      es: "El producto invierte como mínimo un {product_pct} % en actividades sostenibles según la Taxonomía y el cliente pide al menos un {client_pct} %."
-      en: "The product invests at least {product_pct}% in taxonomy-aligned activities and the client asks for at least {client_pct}%."
+      es: "El producto solo se compromete a invertir un {product_pct} % en actividades sostenibles según la Taxonomía y el cliente pide al menos un {client_pct} %."
+      en: "The product only commits to investing {product_pct}% in taxonomy-aligned activities and the client asks for at least {client_pct}%."
 
   - id: SUS-SFDR
     stage: sustainability
@@ -155,8 +155,8 @@ rules:
       es: "El producto alcanza la proporción mínima de inversiones sostenibles según el SFDR que pide el cliente."
       en: "The product reaches the client's minimum proportion of SFDR sustainable investments."
     message:
-      es: "El producto tiene como mínimo un {product_pct} % de inversiones sostenibles según el SFDR y el cliente pide al menos un {client_pct} %."
-      en: "The product has at least {product_pct}% of SFDR sustainable investments and the client asks for at least {client_pct}%."
+      es: "El producto solo se compromete a un {product_pct} % de inversiones sostenibles según el SFDR y el cliente pide al menos un {client_pct} %."
+      en: "The product only commits to {product_pct}% of SFDR sustainable investments and the client asks for at least {client_pct}%."
 
   - id: SUS-PAI-ENV
     stage: sustainability

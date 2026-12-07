@@ -1,11 +1,20 @@
-"""Suitability page: questionnaire by steps, profile, product fit and audit record."""
+"""Suitability page: questionnaire by steps, profile, product fit, audit record and report."""
 
 import streamlit as st
 
 import loaders
 import state
 from asesor_core.suitability.audit import AuditError, append_entry, load_audit_key
-from asesor_core.suitability.fit import FitAssessment, FitOutcome, assess_fit, fit_message
+from asesor_core.suitability.fit import FitAssessment, FitOutcome, fit_message
+from asesor_core.suitability.presentation import (
+    assess_products,
+    dimension_rows,
+    inconsistency_items,
+    outcome_text,
+    profile_label,
+    profile_rule_notes,
+    sustainability_items,
+)
 from asesor_core.suitability.products import Product
 from asesor_core.suitability.profile import (
     Answers,
@@ -15,7 +24,8 @@ from asesor_core.suitability.profile import (
     SuitabilityAssessment,
     assess_suitability,
 )
-from asesor_core.suitability.questionnaire import Block, Dimension, Question
+from asesor_core.suitability.questionnaire import Block, Question
+from asesor_core.suitability.report import suitability_report
 from state import t
 
 OUTCOME_ICONS = {
@@ -33,6 +43,10 @@ questionnaire = loaders.questionnaire()
 
 def option_text(question: Question, option_id: str) -> str:
     return question.option(option_id).text.get(lang)
+
+
+def bullet_list(items: list[tuple[str, str]]) -> str:
+    return "\n".join(f"- **{label}** · {text}" if label else f"- {text}" for label, text in items)
 
 
 def show_block(step: int) -> None:
@@ -89,94 +103,43 @@ def show_status(assessment: SuitabilityAssessment) -> None:
     if assessment.status is AssessmentStatus.COMPLETE:
         st.success(t("suitability.status.complete"))
         return
-    lines = [t("suitability.status.pending_clarification"), t("suitability.result.clarify_help")]
-    for inconsistency in assessment.inconsistencies:
-        rule = questionnaire.inconsistency_rule(inconsistency.rule_id)
-        lines.append(f"- **{rule.id}** · {rule.message.get(lang)}")
-    st.warning("\n\n".join(lines), icon="⚠️")
+    st.warning(
+        "\n\n".join(
+            (
+                t("suitability.status.pending_clarification"),
+                t("suitability.result.clarify_help"),
+                bullet_list(inconsistency_items(assessment, questionnaire, lang)),
+            )
+        ),
+        icon="⚠️",
+    )
 
 
 def show_profile(profile: RiskProfile) -> None:
     st.subheader(t("suitability.result.title"))
-    st.metric(
-        t("suitability.result.profile"),
-        t(
-            "suitability.result.profile_value",
-            level=profile.level,
-            name=t(f"suitability.profile_level.{profile.level}"),
-        ),
-    )
-    levels = {
-        Dimension.TOLERANCE: t("suitability.result.level_of", level=profile.tolerance_level),
-        Dimension.CAPACITY: t("suitability.result.level_of", level=profile.capacity_level),
-        Dimension.HORIZON: t("suitability.result.level_of", level=profile.horizon_level),
-        Dimension.KNOWLEDGE: t(f"suitability.knowledge_level.{profile.knowledge_level}"),
-    }
+    st.metric(t("suitability.result.profile"), profile_label(profile, lang))
+    columns = ("dimension", "level", "effect")
     st.dataframe(
         [
-            {
-                t("suitability.result.column.dimension"): t(f"suitability.dimension.{d.value}"),
-                t("suitability.result.column.level"): level,
-                t("suitability.result.column.effect"): t(
-                    "suitability.result.effect.knowledge"
-                    if d is Dimension.KNOWLEDGE
-                    else "suitability.result.effect.limits"
-                    if d in profile.limiting_dimensions
-                    else "suitability.result.effect.none"
-                ),
-            }
-            for d, level in levels.items()
+            {t(f"suitability.result.column.{c}"): v for c, v in zip(columns, row, strict=True)}
+            for row in dimension_rows(profile, lang)
         ],
         hide_index=True,
         width="stretch",
     )
-
-    final_rule = questionnaire.profile_rules.final_profile
-    limiting = ", ".join(
-        t(f"suitability.dimension.{d.value}").lower() for d in profile.limiting_dimensions
-    )
-    complex_rule = questionnaire.profile_rules.complex_products
-    complex_key = (
-        "suitability.result.complex_allowed"
-        if profile.complex_products_allowed
-        else "suitability.result.complex_not_allowed"
-    )
-    st.markdown(
-        "\n".join(
-            (
-                f"- **{final_rule.id}** · {final_rule.description.get(lang)} "
-                + t("suitability.result.limited_by", dimensions=limiting),
-                f"- **{complex_rule.id}** · {t(complex_key)}",
-            )
-        )
-    )
-
-    preferences = profile.sustainability
+    st.markdown(bullet_list(profile_rule_notes(profile, questionnaire, lang)))
     st.markdown(f"**{t('suitability.result.sustainability_title')}**")
-    if not preferences.has_preferences:
-        st.markdown(t("suitability.result.sustainability_neutral"))
-        return
-    items = []
-    if preferences.min_taxonomy_pct:
-        items.append(t("suitability.result.min_taxonomy", pct=preferences.min_taxonomy_pct))
-    if preferences.min_sustainable_pct:
-        items.append(t("suitability.result.min_sustainable", pct=preferences.min_sustainable_pct))
-    if preferences.pai_environment:
-        items.append(t("suitability.result.pai_environment"))
-    if preferences.pai_social:
-        items.append(t("suitability.result.pai_social"))
-    if not items:
-        items.append(t("suitability.result.sustainability_no_minimum"))
-    st.markdown("\n".join(f"- {item}" for item in items))
+    st.markdown(bullet_list([("", item) for item in sustainability_items(profile, lang)]))
 
 
 def outcome_label(outcome: FitOutcome) -> str:
-    return f"{OUTCOME_ICONS[outcome]} {t(f'suitability.fit.outcome.{outcome.value}')}"
+    return f"{OUTCOME_ICONS[outcome]} {outcome_text(outcome, lang, short=True)}"
 
 
 def show_product(product: Product, fit: FitAssessment) -> None:
     rules = loaders.fit_rules()
     with st.expander(f"{product.name.get(lang)} — {outcome_label(fit.outcome)}"):
+        st.markdown(f"**{outcome_text(fit.outcome, lang)}**")
         st.caption(
             t(
                 "suitability.fit.details",
@@ -190,9 +153,8 @@ def show_product(product: Product, fit: FitAssessment) -> None:
         )
         if fit.failed_checks:
             st.markdown(
-                "\n".join(
-                    f"- **{c.rule_id.value}** · {fit_message(c, rules, lang)}"
-                    for c in fit.failed_checks
+                bullet_list(
+                    [(c.rule_id.value, fit_message(c, rules, lang)) for c in fit.failed_checks]
                 )
             )
         st.dataframe(
@@ -215,12 +177,7 @@ def show_product(product: Product, fit: FitAssessment) -> None:
 def show_fit(assessment: SuitabilityAssessment) -> None:
     st.subheader(t("suitability.fit.title"))
     st.caption(t("suitability.fit.intro"))
-    rules = loaders.fit_rules()
-    order = list(FitOutcome)
-    results = sorted(
-        ((product, assess_fit(assessment, product, rules)) for product in loaders.products()),
-        key=lambda pair: order.index(pair[1].outcome),
-    )
+    results = assess_products(assessment, loaders.products(), loaders.fit_rules())
     st.dataframe(
         [
             {
@@ -264,6 +221,36 @@ def show_record(assessment: SuitabilityAssessment, answers: Answers) -> None:
     st.rerun()
 
 
+def show_report(assessment: SuitabilityAssessment, answers: Answers) -> None:
+    client_id = state.get_client_id()
+    if client_id is None:
+        return
+    entry = state.get_audit_entry()
+    client = loaders.example_client(client_id)
+    if entry is None:
+        st.caption(t("report.download_help"))
+    data = suitability_report(
+        answers=answers,
+        assessment=assessment,
+        questionnaire=questionnaire,
+        products=loaders.products(),
+        fit_rules=loaders.fit_rules(),
+        client_id=client_id,
+        lang=lang,
+        client_label=client.label.get(lang) if client else None,
+        audit_entry=entry,
+    )
+    suffix = f"-{entry.seq}" if entry else ""
+    st.download_button(
+        t("report.download"),
+        data=data,
+        file_name=f"suitability-report-{str(client_id)[:8]}{suffix}-{lang.value}.pdf",
+        mime="application/pdf",
+        on_click="ignore",
+        icon="📄",
+    )
+
+
 def show_result() -> None:
     st.progress(1.0, text=t("suitability.page.done"))
     answers = Answers(questionnaire_version=questionnaire.version, choices=state.get_choices())
@@ -282,6 +269,7 @@ def show_result() -> None:
     show_fit(assessment)
     st.divider()
     show_record(assessment, answers)
+    show_report(assessment, answers)
 
 
 st.title(t("nav.suitability"))

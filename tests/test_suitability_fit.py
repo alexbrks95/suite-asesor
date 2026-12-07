@@ -374,8 +374,7 @@ def test_fit_messages_in_both_languages() -> None:
         for lang in Language:
             assert "{" not in fit_message(check, RULES, lang)
     assert fit_message(failed[RuleId.MAX_SRI], RULES, Language.ES) == (
-        "El indicador de riesgo del producto (SRI 6) supera el máximo de la entidad para el "
-        "perfil del cliente (SRI 3)."
+        "El SRI del producto (6) supera el máximo de la entidad para este perfil (3)."
     )
     assert "10 years" in fit_message(failed[RuleId.HORIZON], RULES, Language.EN)
 
