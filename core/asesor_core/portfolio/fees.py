@@ -16,9 +16,11 @@ Two separate questions, neither of which compares the portfolio with an index po
    Each year a value grows by (gross return - TER), so with a constant return the yearly
    **reduction in yield** is the TER itself. This follows the idea of the MiFID II
    illustration of the cumulative effect of costs on return (Delegated Regulation (EU)
-   2017/565, art. 50; # TODO-VERIFY its exact requirements). Only ongoing charges are
+   2017/565, art. 50(10): the effect of the overall costs on the return, any anticipated
+   spikes or fluctuations in the costs, and a description). Only ongoing charges are
    counted: subscription and redemption fees, transaction costs and advice fees are not in
-   the dataset. It is an illustration under fixed assumptions, not a forecast.
+   the dataset, so there are no spikes to show. It is an illustration under fixed
+   assumptions, not a forecast.
 
 2. **Whether each fund earns its charges** (`cost_justification`): its results net of
    charges against its own benchmark, from the monthly histories. Jensen's alpha is already

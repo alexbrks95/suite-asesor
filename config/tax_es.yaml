@@ -23,9 +23,9 @@
 # personal_minimum (arts. 56-61): state amounts in euros. The minimum goes first to the
 # general taxable base and only the rest to the savings base (art. 56.2). The regions may
 # change these amounts for the regional half (art. 56.3); that is not modelled.
-# Ages are the age on 31 December (art. 61.3.ª). TODO-VERIFY: the law says "superior a 65
-# años" and "superior a 75 años"; the amounts are applied here from the year the person
-# turns 65 or 75, as the AEAT forms do.
+# Ages are the age on 31 December (art. 61.3.ª). The amounts apply from the year the
+# person turns 65 or 75: the AEAT's Manual práctico de Renta 2025 reads "edad igual o
+# superior a 65 años" and "a 75 años" (verified 2026-12-08).
 #
 # transfers (art. 94): the deferral regime for switching between collective investment
 # schemes. Units of Spanish investment funds qualify; units of UCITS domiciled in another

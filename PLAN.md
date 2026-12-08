@@ -384,10 +384,10 @@ Añadida tras la parada 3.1. `savings_tax` no cambia: sigue recibiendo la base y
 
 ### Sesión F.2 — Despliegue y demo
 **Tareas**
-- Desplegar en Streamlit Community Cloud. Comprobar si admite `pyproject.toml` con uv o si hace falta exportar un `requirements.txt` (`uv export`). `# TODO-VERIFY`.
+- Desplegar en Streamlit Community Cloud. Lee las dependencias de `uv.lock` (es el primer fichero que busca), así que no hace falta exportar un `requirements.txt` (comprobado en su documentación el 2026-12-08). Fijar la versión de Python 3.12 en la configuración avanzada del despliegue.
 - Clave HMAC de demo configurada como *secret* del despliegue, nunca en el repo.
 - Grabar un GIF del recorrido completo y enlazarlo en el README.
-- API: Streamlit Community Cloud no aloja FastAPI. Por defecto la API se documenta para ejecutarla en local; desplegarla aparte (p. ej. en Render, con su plan gratuito y su arranque lento tras un rato sin uso) es opcional y hay que preguntarlo en la parada. `# TODO-VERIFY` las condiciones del plan gratuito.
+- API: Streamlit Community Cloud no aloja FastAPI. Por defecto la API se documenta para ejecutarla en local; desplegarla aparte (p. ej. en Render) es opcional y hay que preguntarlo en la parada. Plan gratuito de Render (comprobado el 2026-12-08): se duerme tras 15 minutos sin peticiones y tarda alrededor de un minuto en volver; 750 horas al mes; disco efímero, así que el registro de auditoría de la API se perdería en cada reinicio (habría que avisarlo o usar un disco o una base de datos externos).
 
 **⏸ PARADA F.2**: abrir la URL pública en una ventana de incógnito y hacer el recorrido completo. Commit: `chore: despliegue en Streamlit Community Cloud` + `docs: GIF de demostración`.
 

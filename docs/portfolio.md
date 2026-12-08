@@ -83,15 +83,22 @@ In the app, the fit uses the profile from the suitability test of the active cli
 
 ### Indicative risk
 
-The SRI of a fund is a risk class from 1 to 7 that combines a market risk class, set by bands of VaR-equivalent volatility, with a credit risk class (PRIIPs, Delegated Regulation (EU) 2017/653, Annex II). It is not additive, so the funds' SRIs cannot be averaged. Instead, the module takes the **portfolio's own volatility**: the annualised volatility of the monthly returns of the portfolio's history (current weights, rebalanced monthly), and the class is the band that holds it (`risk_class` in the YAML):
+The SRI of a fund is a risk class from 1 to 7 that combines a market risk class with a credit risk class (PRIIPs, Delegated Regulation (EU) 2017/653, Annex II). It is not additive, so the funds' SRIs cannot be averaged. Instead, the module computes the **portfolio's own PRIIPs market risk class**, treating the portfolio (current weights, rebalanced monthly) as a Category 2 product (`asesor_core/portfolio/priips.py`; checked against Annex II, Part 1, as amended by Delegated Regulation (EU) 2021/2268):
+
+1. The log returns of the portfolio's monthly prices over the past 5 years (points 9 to 11). With monthly prices the regulation requires the full 5 years.
+2. Their volatility, skew and excess kurtosis (moments divided by the number of observations), and the Cornish-Fisher VaR at 97.5 % over the recommended holding period (point 12).
+3. The VaR-equivalent volatility, VEV = (√(3.842 − 2·VaR) − 1.96) / √T, with T the holding period in years (point 13).
+4. The class is the band that holds the VEV (point 2; a band includes its lower limit):
 
 | Class | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
 |---|---|---|---|---|---|---|---|
-| Volatility | < 0.5 % | 0.5–5 % | 5–12 % | 12–20 % | 20–30 % | 30–80 % | ≥ 80 % |
+| VEV | < 0.5 % | 0.5–5 % | 5–12 % | 12–20 % | 20–30 % | 30–80 % | ≥ 80 % |
 
-The volatility covers 5 years when the portfolio has them, otherwise every month available if there are at least 3 years (the page says how many months were used). With less history, the class falls back to the highest SRI among the funds, and the page says so. PF-RISK compares this class with the firm's maximum SRI for the profile.
+The portfolio's recommended holding period is the average of its funds' recommended holding periods, weighted by their weight, and at least 1 year (internal policy for the demo). With normal returns the VEV is just the annualised volatility; fat tails and negative skew raise it.
 
-This is an approximation, and it is presented as such: PRIIPs derives the VaR-equivalent volatility from a Cornish-Fisher VaR over the recommended holding period, not from plain historical volatility, and adds credit risk, which is left out here (`# TODO-VERIFY`). The bands themselves were checked against Annex II, Part 1.
+With less than 5 years of history, the class falls back to the highest SRI among the funds, and the page says so. PF-RISK compares this class with the firm's maximum SRI for the profile.
+
+What is left out, and said on the page: **credit risk** (Part 2), so the class is not an SRI; the rule for flexible funds (point 14); and the **extra class for monthly prices** (point 15). The regulation adds one class when only monthly prices are available. The synthetic monthly series stand in for the daily prices a real fund would use, so the extra class is set to 0 in the YAML (`monthly_data_class_increase`); with it, each single-fund portfolio would get one class more than its fund's SRI. With real monthly-only data it should be set to 1.
 
 ## Costs
 
@@ -105,9 +112,9 @@ From the current value of the portfolio and at the same gross return, the module
 - the same portfolio **with typical charges**: each fund at the reference TER of its category (table below). This is the comparison shown, because it is realistic and neutral: same kinds of funds at typical prices, with no assumption that the client should index. The **difference** is what the current charges cost over typical ones, and it is negative when the portfolio is cheaper than typical;
 - the **charges paid**: what the current charges take, including the return that money would have earned (the value with no charges at all minus the value with the current ones). A portfolio is never free, so the value without charges is only used to measure this; it is not shown as an alternative.
 
-Each year a value grows by (gross return − TER), so with a constant return the yearly **reduction in yield** is exactly the TER. The gross return (4 % a year) and the horizons (10, 20 and 30 years) are in the YAML. With the example cases, case 1 (1.67 % against a typical 1.43 %) pays about 22,100 € more than typical over 30 years; cases 2 and 3 are cheaper than typical.
+Each year a value grows by (gross return − TER), so with a constant return the yearly **reduction in yield** is exactly the TER. The gross return (4 % a year) and the horizons (10, 20 and 30 years) are in the YAML. With the example cases, case 1 (1.67 % against a typical 1.50 %) pays about 15,700 € more than typical over 30 years; cases 2 and 3 are cheaper than typical.
 
-This follows the idea of the illustration of the cumulative effect of costs on return in MiFID II (Delegated Regulation (EU) 2017/565, art. 50; what exactly that article requires of the illustration is marked `# TODO-VERIFY`). Only ongoing charges are counted: the dataset has no subscription or redemption fees, transaction costs or advice fees. It is an illustration with fixed assumptions, without taxes, contributions or withdrawals; it is not a forecast, and the page and the report say so.
+This follows the idea of the illustration of the cumulative effect of costs on return in MiFID II (Delegated Regulation (EU) 2017/565, art. 50(10), verified 2026-12-08). That article asks the illustration to show the effect of the overall costs on the return, to show any anticipated spikes or fluctuations in the costs, and to describe itself. Only ongoing charges are counted: the dataset has no subscription or redemption fees, transaction costs or advice fees, so there are no spikes; with entry or exit fees, the illustration would have to show them in the years they are paid. It is an illustration with fixed assumptions, without taxes, contributions or withdrawals; it is not a forecast, and the page and the report say so.
 
 ### Whether each fund earns its charges
 
@@ -115,7 +122,7 @@ Each fund is compared with **its own benchmark**, not with an index fund of anot
 
 | Figure | How |
 |---|---|
-| Reference TER | The reference ongoing charges of the fund's category, from `cost_reference` in the YAML (internal policy for the demo, `# TODO-VERIFY` against real category medians) |
+| Reference TER | The reference ongoing charges of the fund's category, from `cost_reference` in the YAML: the average TER of retail active UCITS of that strategy in 2024, weighted by net assets, from ESMA's 2025 cost report (statistical annex ESMA50-1949966494-4048, table AMR-CP-S.161): equity 1.43 %, sector equity 1.75 %, bonds 0.83 %, mixed 1.52 %. ESMA leaves out money market and alternative funds and has no short-term bond strategy, so those three stay demo values (`# TODO-VERIFY`) |
 | Net alpha | Jensen's alpha against the benchmark over 5 years, or 3 if the fund is younger. It is already net of charges: positive means the results have more than covered them over the period |
 | Excess return | Annualised return of the fund minus that of its benchmark, over 3 and 5 years |
 | Information ratio | Over the same window as the alpha |

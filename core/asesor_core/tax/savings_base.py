@@ -18,8 +18,11 @@ base imponible del ahorro"), the offsetting runs in this order:
    `carry_forward_years` (4) years after its own and is lost afterwards (art. 49.2: always the
    maximum amount each year).
 
-Pending balances are applied oldest first. TODO-VERIFY: the law does not set the order
-between balances of different years; oldest first is the one that loses least.
+Pending balances are applied oldest first. The law does not set the order between
+balances of different years; oldest first is the one that loses least, and the worked
+example of the AEAT's Manual práctico de Renta 2025 ("Integración y compensación de
+rentas en la base imponible del ahorro") offsets 2021 before 2022. TODO-VERIFY: that is
+consistent with it, not a rule.
 
 Amounts are `Decimal` and never rounded.
 """
