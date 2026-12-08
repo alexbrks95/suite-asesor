@@ -269,7 +269,7 @@ def show_risk(analysis: PortfolioAnalysis) -> None:
         options=list(RISK_MONTHS),
         default=analysis.performance.default_months,
         format_func=lambda months: format_years(months // 12, lang),
-        key="risk_period",
+        key=f"risk_period::{lang.value}",  # translated labels: one widget per language
     )
     months = months or analysis.performance.default_months
     table(
@@ -366,7 +366,7 @@ def show_fit(analysis: PortfolioAnalysis, assessment: SuitabilityAssessment | No
             options=sorted(fit_rules.max_sri_by_profile),
             index=None,
             format_func=lambda level: profile_level_label(level, lang),
-            key=state.MANUAL_PROFILE_KEY,
+            key=state.manual_profile_key(),
         )
         if level is None:
             return None, None, None

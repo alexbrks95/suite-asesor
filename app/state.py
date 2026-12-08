@@ -23,7 +23,7 @@ from asesor_core.suitability.profile import SuitabilityAssessment
 
 LANGUAGE_KEY = "language"
 CASE_UPLOAD_KEY = "case_upload"
-MANUAL_PROFILE_KEY = "portfolio_manual_profile"
+_MANUAL_PROFILE_PREFIX = "portfolio_manual_profile::"
 
 _CLIENT_ID = "client_id"
 _CHOICES = "choices"
@@ -76,7 +76,6 @@ def set_client(
     st.session_state.pop(_TARGET, None)
     st.session_state[_STEP] = 0
     st.session_state[_SELECTOR_VALUE] = selector_value
-    st.session_state.pop(MANUAL_PROFILE_KEY, None)
     _clear_results()
     # New widget keys for the new answers. Deleting the old keys is not enough: the
     # browser still holds the old radios' values and sends them back with the next
@@ -86,6 +85,7 @@ def set_client(
         _SELECTOR_WIDGET_PREFIX,
         _PORTFOLIO_EDITOR_PREFIX,
         _TARGET_EDITOR_PREFIX,
+        _MANUAL_PROFILE_PREFIX,
     )
     for key in [k for k in st.session_state if str(k).startswith(widget_prefixes)]:
         del st.session_state[key]
@@ -109,12 +109,26 @@ def get_selector_value() -> str | None:
     return st.session_state.get(f"{_SELECTOR_WIDGET_PREFIX}{get_language().value}")
 
 
+def manual_profile_key() -> str:
+    """Widget key of the profile chosen by hand on the portfolio page (one per language,
+    for the reason given in `answer_widget_key`)."""
+    return f"{_MANUAL_PROFILE_PREFIX}{get_language().value}"
+
+
 def get_choices() -> dict[str, str]:
     return dict(st.session_state.get(_CHOICES, {}))
 
 
 def answer_widget_key(question_id: str) -> str:
-    return f"{_ANSWER_WIDGET_PREFIX}{st.session_state.get(_GENERATION, 0)}::{question_id}"
+    """Widget key of an answer, seeded from the stored answers when it is created.
+
+    The key changes with the language, like every widget whose options are shown through a
+    translated `format_func`: Streamlit sends the option back as its label, so a widget
+    that outlived a change of language would return the label in the old language instead
+    of the option id.
+    """
+    generation = st.session_state.get(_GENERATION, 0)
+    return f"{_ANSWER_WIDGET_PREFIX}{generation}::{get_language().value}::{question_id}"
 
 
 def store_answer(question_id: str) -> None:
