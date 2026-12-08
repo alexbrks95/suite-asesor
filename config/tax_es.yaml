@@ -12,13 +12,27 @@
 # updated 25/11/2026): the scale below was set by Ley 7/2024, de 20 de diciembre, final
 # provision 7 (BOE-A-2024-26694), for tax years from 1 January 2025, and has not been amended
 # since. A new tax year is added only after checking the BOE again.
+#
+# offsetting (art. 49): the two parts of the savings base (income from capital, and capital
+# gains and losses) are each netted; a negative balance of one offsets the positive balance
+# of the other up to cross_limit_pct of it, and what is left is carried forward for
+# carry_forward_years years. The cap is shared with the losses of earlier years (AEAT, Manual
+# práctico de Renta 2025, "Integración y compensación de rentas en la base imponible del
+# ahorro").
+#
+# personal_minimum (arts. 56-61): state amounts in euros. The minimum goes first to the
+# general taxable base and only the rest to the savings base (art. 56.2). The regions may
+# change these amounts for the regional half (art. 56.3); that is not modelled.
+# Ages are the age on 31 December (art. 61.3.ª). TODO-VERIFY: the law says "superior a 65
+# años" and "superior a 75 años"; the amounts are applied here from the year the person
+# turns 65 or 75, as the AEAT forms do.
 
 version: "1"
 validity:
   valid_from: 2025-01-01
   valid_to: null
 source:
-  - "Ley 35/2006 del IRPF, arts. 46, 49, 66.1 and 76"
+  - "Ley 35/2006 del IRPF, arts. 46, 49, 50, 56-61, 66.1 and 76"
   - "Ley 7/2024, de 20 de diciembre, final provision 7.1 and 7.2 (BOE-A-2024-26694)"
 last_reviewed: 2026-12-08
 
@@ -28,6 +42,16 @@ rules:
     description:
       es: "La base liquidable del ahorro tributa por tramos progresivos: 19 % hasta 6.000 €, 21 % hasta 50.000 €, 23 % hasta 200.000 €, 27 % hasta 300.000 € y 30 % por encima (mitad estatal y mitad autonómica)."
       en: "The taxable savings base is taxed in progressive brackets: 19% up to €6,000, 21% up to €50,000, 23% up to €200,000, 27% up to €300,000 and 30% above that (half state, half regional)."
+  - id: TAX-INT
+    source: "Ley 35/2006, art. 49; AEAT, Manual práctico de Renta 2025 (integración y compensación en la base imponible del ahorro)"
+    description:
+      es: "Los rendimientos del capital mobiliario y las ganancias y pérdidas se compensan cada uno entre sí; el saldo negativo de uno compensa el positivo del otro hasta el 25 % de este, y lo que queda se compensa en los 4 años siguientes."
+      en: "Income from capital and capital gains and losses are each netted; a negative balance of one offsets the positive balance of the other up to 25% of it, and what is left is offset over the next 4 years."
+  - id: TAX-MIN
+    source: "Ley 35/2006, arts. 56-61, 66.1.2.º and 76.2.º"
+    description:
+      es: "El mínimo personal y familiar se aplica primero a la base general; lo que sobra va a la base del ahorro, y la cuota de esa parte, calculada con la escala del ahorro, se resta."
+      en: "The personal and family minimum goes first to the general base; the rest goes to the savings base, and the tax on that part, at the savings scale, is subtracted."
 
 tax_years:
   2025:
@@ -37,6 +61,26 @@ tax_years:
       - {lower: "50000", state_pct: "11.5", regional_pct: "11.5"}
       - {lower: "200000", state_pct: "13.5", regional_pct: "13.5"}
       - {lower: "300000", state_pct: "15", regional_pct: "15"}
+    offsetting:
+      cross_limit_pct: "25"
+      carry_forward_years: 4
+    personal_minimum:
+      taxpayer: "5550"
+      senior_increase: "1150"          # age 65 or over
+      elderly_increase: "1400"         # age 75 or over, on top of the above
+      descendants: ["2400", "2700", "4000", "4500"]   # first, second, third, fourth and following
+      young_child_increase: "2800"     # descendant under 3
+      ascendant: "1150"
+      ascendant_elderly_increase: "1400"
+      disability: "3000"               # degree of 33 % or more
+      severe_disability: "9000"        # degree of 65 % or more
+      assistance: "3000"               # needs help or reduced mobility, or degree of 65 % or more
+      senior_age: 65
+      elderly_age: 75
+      descendant_age_limit: 25         # under 25, or with a disability at any age
+      young_child_age_limit: 3
+      disability_degree_pct: 33
+      severe_disability_degree_pct: 65
   2026:
     savings_brackets:
       - {lower: "0", state_pct: "9.5", regional_pct: "9.5"}
@@ -44,3 +88,23 @@ tax_years:
       - {lower: "50000", state_pct: "11.5", regional_pct: "11.5"}
       - {lower: "200000", state_pct: "13.5", regional_pct: "13.5"}
       - {lower: "300000", state_pct: "15", regional_pct: "15"}
+    offsetting:
+      cross_limit_pct: "25"
+      carry_forward_years: 4
+    personal_minimum:
+      taxpayer: "5550"
+      senior_increase: "1150"          # age 65 or over
+      elderly_increase: "1400"         # age 75 or over, on top of the above
+      descendants: ["2400", "2700", "4000", "4500"]   # first, second, third, fourth and following
+      young_child_increase: "2800"     # descendant under 3
+      ascendant: "1150"
+      ascendant_elderly_increase: "1400"
+      disability: "3000"               # degree of 33 % or more
+      severe_disability: "9000"        # degree of 65 % or more
+      assistance: "3000"               # needs help or reduced mobility, or degree of 65 % or more
+      senior_age: 65
+      elderly_age: 75
+      descendant_age_limit: 25         # under 25, or with a disability at any age
+      young_child_age_limit: 3
+      disability_degree_pct: 33
+      severe_disability_degree_pct: 65

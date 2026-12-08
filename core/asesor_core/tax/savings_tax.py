@@ -1,18 +1,22 @@
 """Savings income tax (IRPF, renta del ahorro) by tax year (`config/tax_es.yaml`).
 
 The savings base is taxed with a progressive scale: each slice of the base pays the rate of
-its bracket (Ley 35/2006, arts. 66.1 and 76). Amounts are `Decimal` and are never rounded
-here; round only when presenting.
+its bracket (Ley 35/2006, arts. 66.1 and 76). The part of the savings base covered by the
+personal and family minimum is taxed at the same scale and that amount is subtracted
+(arts. 66.1.2.º and 76.2.º), so the minimum takes the lowest brackets. Amounts are `Decimal`
+and are never rounded here; round only when presenting.
+
+This module also loads the tax parameters used by `savings_base` (offsetting, art. 49) and
+`personal_minimum` (arts. 56-61).
 
 Limits of the model (not implemented):
 
-- The tax is the full scale applied to the savings base. The part of the personal and
-  family minimum that falls on the savings base (arts. 66.1.2º and 76.2º), deductions and
-  the special scale for taxpayers resident abroad (art. 66.2) are left out.
-- Offsetting between the two parts of the savings base (art. 49: income from capital, and
-  capital gains and losses) is the caller's job: `base` is already the net amount. A
-  negative balance offsets the other part only up to 25 % of it, and the rest is carried
-  forward to the next four years; neither is modelled here.
+- Deductions from the tax due are left out.
+- The regions may change the personal and family minimum for the regional half (art. 56.3);
+  the state amounts are used for both halves.
+- Taxpayers resident abroad under arts. 8.2 and 10.1 pay the scale of art. 66.2, which has
+  the same total rates, all of them state, so the result is the same. Non-residents pay the
+  non-resident income tax (IRNR), which is out of scope.
 """
 
 from datetime import date
@@ -29,6 +33,9 @@ from asesor_core.common.paths import CONFIG_DIR
 
 TAX_RULES_PATH = CONFIG_DIR / "tax_es.yaml"
 SAVINGS_SCALE_RULE = "TAX-SAV"
+OFFSETTING_RULE = "TAX-INT"
+MINIMUM_RULE = "TAX-MIN"
+REQUIRED_RULES = (SAVINGS_SCALE_RULE, OFFSETTING_RULE, MINIMUM_RULE)
 
 _HUNDRED = Decimal(100)
 _ZERO = Decimal(0)
@@ -54,10 +61,50 @@ class SavingsBracket(_Frozen):
         return self.state_pct + self.regional_pct
 
 
-class SavingsScale(_Frozen):
-    """The progressive savings scale of one tax year."""
+class OffsettingParams(_Frozen):
+    """Offsetting between the two parts of the savings base (art. 49)."""
+
+    cross_limit_pct: Decimal = Field(ge=0, le=100)
+    carry_forward_years: int = Field(ge=0, le=20)
+
+
+class MinimumParams(_Frozen):
+    """State amounts of the personal and family minimum (arts. 57-60), in euros."""
+
+    taxpayer: Decimal = Field(ge=0)
+    senior_increase: Decimal = Field(ge=0)
+    elderly_increase: Decimal = Field(ge=0)
+    descendants: tuple[Decimal, ...] = Field(min_length=1)
+    young_child_increase: Decimal = Field(ge=0)
+    ascendant: Decimal = Field(ge=0)
+    ascendant_elderly_increase: Decimal = Field(ge=0)
+    disability: Decimal = Field(ge=0)
+    severe_disability: Decimal = Field(ge=0)
+    assistance: Decimal = Field(ge=0)
+    senior_age: int = Field(ge=0, le=120)
+    elderly_age: int = Field(ge=0, le=120)
+    descendant_age_limit: int = Field(ge=0, le=120)
+    young_child_age_limit: int = Field(ge=0, le=120)
+    disability_degree_pct: int = Field(gt=0, le=100)
+    severe_disability_degree_pct: int = Field(gt=0, le=100)
+
+    @model_validator(mode="after")
+    def _check(self) -> Self:
+        if any(amount < 0 for amount in self.descendants):
+            raise ValueError("descendant minimums cannot be negative")
+        if self.elderly_age <= self.senior_age:
+            raise ValueError("elderly_age must be above senior_age")
+        if self.severe_disability_degree_pct <= self.disability_degree_pct:
+            raise ValueError("severe_disability_degree_pct must be above disability_degree_pct")
+        return self
+
+
+class TaxYear(_Frozen):
+    """The savings scale and the other tax parameters of one tax year."""
 
     savings_brackets: tuple[SavingsBracket, ...] = Field(min_length=1)
+    offsetting: OffsettingParams
+    personal_minimum: MinimumParams
 
     @model_validator(mode="after")
     def _check(self) -> Self:
@@ -77,15 +124,26 @@ class SavingsScale(_Frozen):
         return self.savings_brackets[-1].rate_pct
 
     def tax_on(self, amount: Decimal) -> Decimal:
-        """Tax on a savings base of `amount` euros; zero if it is zero or negative."""
+        """Scale applied to a savings base of `amount` euros; zero if it is zero or negative."""
         tax = _ZERO
         brackets = self.savings_brackets
-        for bracket, upper in zip(brackets, [b.lower for b in brackets[1:]] + [None], strict=True):
+        uppers = [bracket.lower for bracket in brackets[1:]] + [None]
+        for bracket, upper in zip(brackets, uppers, strict=True):
             if amount <= bracket.lower:
                 break
             top = amount if upper is None else min(amount, upper)
             tax += (top - bracket.lower) * bracket.rate_pct / _HUNDRED
         return tax
+
+    def tax_with_minimum(self, amount: Decimal, savings_minimum: Decimal) -> Decimal:
+        """Tax on a savings base of `amount` when `savings_minimum` of the minimum falls on it.
+
+        The part of the base covered by the minimum is taxed at the scale and subtracted
+        (arts. 66.1.2.º and 76.2.º); it is never more than the base itself.
+        """
+        if amount <= 0:
+            return _ZERO
+        return self.tax_on(amount) - self.tax_on(min(savings_minimum, amount))
 
 
 class TaxRule(_Frozen):
@@ -97,24 +155,25 @@ class TaxRule(_Frozen):
 class TaxRules(_Frozen):
     version: str
     rules: tuple[TaxRule, ...] = Field(min_length=1)
-    tax_years: dict[int, SavingsScale] = Field(min_length=1)
+    tax_years: dict[int, TaxYear] = Field(min_length=1)
 
     @model_validator(mode="after")
     def _check(self) -> Self:
         ids = [rule.id for rule in self.rules]
         if len(ids) != len(set(ids)):
             raise ValueError("tax rule ids must be unique")
-        if SAVINGS_SCALE_RULE not in ids:
-            raise ValueError(f"the rules must define {SAVINGS_SCALE_RULE}")
+        missing = [rule for rule in REQUIRED_RULES if rule not in ids]
+        if missing:
+            raise ValueError(f"the rules must define {', '.join(missing)}")
         return self
 
-    def scale(self, tax_year: int) -> SavingsScale:
+    def scale(self, tax_year: int) -> TaxYear:
         try:
             return self.tax_years[tax_year]
         except KeyError:
             known = ", ".join(str(year) for year in sorted(self.tax_years))
             raise UnknownTaxYearError(
-                f"no savings tax scale for tax year {tax_year} (known: {known})"
+                f"no tax parameters for tax year {tax_year} (known: {known})"
             ) from None
 
     def rule_ids(self) -> tuple[str, ...]:
@@ -138,8 +197,20 @@ def load_tax_rules(path: Path = TAX_RULES_PATH) -> TaxRules:
 
 
 @cache
-def _default_rules() -> TaxRules:
+def default_tax_rules() -> TaxRules:
+    """The tax parameters in `config/tax_es.yaml`, loaded once."""
     return load_tax_rules()
+
+
+def savings_minimum(personal_minimum: Decimal, general_base: Decimal) -> Decimal:
+    """Part of the personal and family minimum that falls on the savings base (art. 56.2).
+
+    The minimum goes first to the general taxable base; only what that base does not absorb
+    goes to the savings base. A negative general base counts as zero.
+    """
+    if personal_minimum < 0:
+        raise ValueError("personal_minimum cannot be negative")
+    return max(_ZERO, personal_minimum - max(_ZERO, general_base))
 
 
 def savings_tax(
@@ -147,6 +218,7 @@ def savings_tax(
     tax_year: int,
     other_savings_income: Decimal = _ZERO,
     rules: TaxRules | None = None,
+    minimum: Decimal = _ZERO,
 ) -> Decimal:
     """Tax due on `base` euros of savings income in `tax_year`, unrounded.
 
@@ -154,15 +226,22 @@ def savings_tax(
     `base` is stacked on top of it and pays the rates of the brackets it falls in, so the
     result is the tax on both together minus the tax on the other income alone.
 
+    `minimum` is the part of the personal and family minimum that falls on the savings base
+    (see `savings_minimum`); the first `minimum` euros of the savings base pay no tax.
+
     A zero or negative `base` pays no tax and never lowers the tax on the other income:
-    offsetting losses against gains (art. 49) is done by the caller before this call.
+    offsetting losses against gains (art. 49) is done before, by `savings_base`.
     `other_savings_income` is the other net savings base of the year and cannot be negative.
 
-    Raises `UnknownTaxYearError` if there is no scale for `tax_year`.
+    Raises `UnknownTaxYearError` if there are no parameters for `tax_year`.
     """
     if other_savings_income < 0:
         raise ValueError("other_savings_income cannot be negative")
-    scale = (rules or _default_rules()).scale(tax_year)
+    if minimum < 0:
+        raise ValueError("minimum cannot be negative")
+    year = (rules or default_tax_rules()).scale(tax_year)
     if base <= 0:
         return _ZERO
-    return scale.tax_on(other_savings_income + base) - scale.tax_on(other_savings_income)
+    return year.tax_with_minimum(other_savings_income + base, minimum) - year.tax_with_minimum(
+        other_savings_income, minimum
+    )

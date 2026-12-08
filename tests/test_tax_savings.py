@@ -11,6 +11,7 @@ from hypothesis import strategies as st
 
 from asesor_core.common.config import ConfigError
 from asesor_core.common.paths import PROJECT_ROOT
+from asesor_core.tax.savings_base import savings_base
 from asesor_core.tax.savings_tax import (
     TAX_RULES_PATH,
     UnknownTaxYearError,
@@ -128,6 +129,20 @@ def _brackets(data: dict[str, Any]) -> list[dict[str, Any]]:
     return data["tax_years"][2025]["savings_brackets"]
 
 
+def _minimum(data: dict[str, Any]) -> dict[str, Any]:
+    return data["tax_years"][2025]["personal_minimum"]
+
+
+def test_losses_are_lost_at_once_without_carry_forward(tmp_path: Path) -> None:
+    def no_carry_forward(data: dict[str, Any]) -> None:
+        data["tax_years"][2025]["offsetting"]["carry_forward_years"] = 0
+
+    rules = load_tax_rules(_write_variant(tmp_path, no_carry_forward))
+    result = savings_base(Decimal(-100), Decimal(0), 2025, rules=rules)
+    assert result.pending == ()
+    assert [item.amount for item in result.expired] == [Decimal(100)]
+
+
 def test_yaml_has_metadata_and_every_year() -> None:
     assert RULES.version
     assert YEARS == [2025, 2026]
@@ -143,6 +158,9 @@ def test_yaml_has_metadata_and_every_year() -> None:
         (lambda d: d.update(rules=[]), "rules"),
         (lambda d: d["rules"].append(d["rules"][0]), "unique"),
         (lambda d: d["rules"][0].update(id="TAX-OTHER"), "TAX-SAV"),
+        (lambda d: _minimum(d).update(descendants=["2400", "-1"]), "cannot be negative"),
+        (lambda d: _minimum(d).update(elderly_age=65), "elderly_age"),
+        (lambda d: _minimum(d).update(severe_disability_degree_pct=33), "severe_disability"),
         (lambda d: d["tax_years"].update({2024: d["tax_years"][2025]}), "outside"),
     ],
 )
