@@ -61,6 +61,14 @@ Each fund first goes through the product fit rules above; these rules judge the 
 | ALR-CONC | One fund above a share of the portfolio | Internal policy (demo) | portfolio | — |
 | ALR-TER | A fund's ongoing charges above the reference for its category, not made up for by its net alpha against its benchmark (5 years, or 3) | Internal policy (demo) based on Directive 2014/65/EU, art. 24(4) and Commission Delegated Regulation (EU) 2017/565, art. 50 | portfolio | TODO-VERIFY (reference charges by category) |
 
+### Tax (`config/tax_es.yaml`)
+
+Tax parameters are organised by tax year; a tax year is added only after checking the BOE.
+
+| Rule id | Description | Source | Module | Status |
+|---|---|---|---|---|
+| TAX-SAV | Progressive savings income scale: 19 % up to 6,000 €, 21 % up to 50,000 €, 23 % up to 200,000 €, 27 % up to 300,000 € and 30 % above (state half art. 66.1, regional half art. 76). Tax years 2025 and 2026. The tax on a gain is incremental over the taxpayer's other savings income of the year. Not modelled: the personal minimum on the savings base, deductions, the scale for residents abroad (art. 66.2) and offsetting between the two parts of the savings base (art. 49) | Ley 35/2006, arts. 46, 49, 66.1 and 76, as amended by Ley 7/2024, final provision 7 (BOE-A-2024-26694) | tax | Verified 2026-12-08 (BOE consolidated text of 25/11/2026) |
+
 ### Record keeping (`asesor_core/suitability/audit.py`)
 
 Not a configurable rule but a design requirement; see ADR 0003.
@@ -81,7 +89,7 @@ Sustainability preferences (taxonomy-aligned minimum, SFDR sustainable investmen
 - ESMA Guidelines on certain aspects of the MiFID II suitability requirements, ESMA35-43-3172 (official translations published in April 2023).
 - ESMA Guidelines on MiFID II product governance requirements, ESMA35-43-3448 (2023 revision), and its Final report (March 2023), Annex VI (good practices).
 - Regulation (EU) 2019/2088 (SFDR) and Commission Delegated Regulation (EU) 2022/1288 (SFDR RTS), Annex I.
-- Ley 35/2006 del Impuesto sobre la Renta de las Personas Físicas (LIRPF, Spanish personal income tax act).
+- Ley 35/2006 del Impuesto sobre la Renta de las Personas Físicas (LIRPF, Spanish personal income tax act), consolidated text in the BOE (BOE-A-2006-20764); Ley 7/2024, de 20 de diciembre, final provision 7 (savings scale from 2025).
 - Regulation (EU) 2016/679 (GDPR).
 - Ley 6/2023, de 17 de marzo, de los Mercados de Valores y de los Servicios de Inversión, art. 177; Real Decreto 813/2023, de 8 de noviembre, art. 90.
 

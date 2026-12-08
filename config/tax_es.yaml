@@ -1,0 +1,46 @@
+# Spanish personal income tax (IRPF) parameters, organised by tax year.
+#
+# Savings income (renta del ahorro) is taxed with a progressive scale: a state half (Ley
+# 35/2006, art. 66.1) and a regional half (art. 76), both set by state law and identical
+# since 2025. Each bracket gives the lower bound of the savings base in euros and the two
+# halves of the rate; the rate applied is their sum. A bracket ends where the next begins and
+# the last one has no upper bound.
+#
+# Percentages are 0-100 and amounts are in euros, both quoted so they are read exactly.
+#
+# Verified on 2026-12-08 against the consolidated text of Ley 35/2006 in the BOE (last
+# updated 25/11/2026): the scale below was set by Ley 7/2024, de 20 de diciembre, final
+# provision 7 (BOE-A-2024-26694), for tax years from 1 January 2025, and has not been amended
+# since. A new tax year is added only after checking the BOE again.
+
+version: "1"
+validity:
+  valid_from: 2025-01-01
+  valid_to: null
+source:
+  - "Ley 35/2006 del IRPF, arts. 46, 49, 66.1 and 76"
+  - "Ley 7/2024, de 20 de diciembre, final provision 7.1 and 7.2 (BOE-A-2024-26694)"
+last_reviewed: 2026-12-08
+
+rules:
+  - id: TAX-SAV
+    source: "Ley 35/2006, arts. 66.1 and 76, as amended by Ley 7/2024, final provision 7"
+    description:
+      es: "La base liquidable del ahorro tributa por tramos progresivos: 19 % hasta 6.000 €, 21 % hasta 50.000 €, 23 % hasta 200.000 €, 27 % hasta 300.000 € y 30 % por encima (mitad estatal y mitad autonómica)."
+      en: "The taxable savings base is taxed in progressive brackets: 19% up to €6,000, 21% up to €50,000, 23% up to €200,000, 27% up to €300,000 and 30% above that (half state, half regional)."
+
+tax_years:
+  2025:
+    savings_brackets:
+      - {lower: "0", state_pct: "9.5", regional_pct: "9.5"}
+      - {lower: "6000", state_pct: "10.5", regional_pct: "10.5"}
+      - {lower: "50000", state_pct: "11.5", regional_pct: "11.5"}
+      - {lower: "200000", state_pct: "13.5", regional_pct: "13.5"}
+      - {lower: "300000", state_pct: "15", regional_pct: "15"}
+  2026:
+    savings_brackets:
+      - {lower: "0", state_pct: "9.5", regional_pct: "9.5"}
+      - {lower: "6000", state_pct: "10.5", regional_pct: "10.5"}
+      - {lower: "50000", state_pct: "11.5", regional_pct: "11.5"}
+      - {lower: "200000", state_pct: "13.5", regional_pct: "13.5"}
+      - {lower: "300000", state_pct: "15", regional_pct: "15"}
