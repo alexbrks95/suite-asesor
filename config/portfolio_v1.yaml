@@ -56,8 +56,8 @@ fee_projection:
 # equity, 0.81 bonds and 1.44 mixed for active and passive funds together.
 cost_reference:
   ter_by_category_pct:
-    # TODO-VERIFY: ESMA excludes money market and alternative funds from these figures and
-    # has no short-term bond strategy: these three are demo values with no source.
+    # Internal policy (demo), no public source: ESMA excludes money market and alternative
+    # funds from its cost figures and has no short-term bond strategy.
     money_market: "0.30"
     short_term_bonds: "0.50"
     alternatives: "1.80"

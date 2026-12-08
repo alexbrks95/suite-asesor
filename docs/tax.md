@@ -71,4 +71,4 @@ Both reports are built on the shared template (`common/pdf.py`) in the language 
 - The checks the caller must do are not modelled: the money never reaches the client in a switch, holdings of at most 5 % of an investment company, tax havens.
 - The simulator uses a constant return and the parameters of one tax year for every year.
 - The migration plan values the funds at their latest net asset value; real orders are filled later. It knows only the purchases before the sale: for purchases after it, it only warns.
-- Open point to verify (`TODO-VERIFY`, see `PROGRESS.md`): the order between losses of different years. Oldest first is assumed; the AEAT manual's worked example does the same, but the law sets no order.
+- Losses of different years are used oldest first. This is a design assumption, not a rule in the text: neither the law nor the AEAT manuals state the order. It is the order that loses least, and it agrees with art. 49.2 and the AEAT manual's worked example.
