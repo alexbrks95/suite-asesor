@@ -31,7 +31,15 @@
 # schemes. Units of Spanish investment funds qualify; units of UCITS domiciled in another
 # EU country (eu_countries) qualify if registered with the CNMV for marketing in Spain and,
 # like Spanish investment companies, with more than min_unitholders holders in the sub-fund.
-# Exchange-traded funds never qualify, as origin or as destination.
+# Exchange-traded funds never qualify, as origin or as destination, except foreign ETFs
+# bought before etf_transitional_before and not listed on a Spanish exchange, which may
+# be switched into a fund that is not an ETF (transitional provision 36). The provision
+# only lifts the ETF exclusion (art. 94.2.a).3.º): the other requirements still apply.
+#
+# buy_back (art. 33.5.f): a loss is not computed while units of the same fund bought within
+# window_months before or after the sale remain; it is computed when they are sold. The
+# AEAT treats funds that publish a daily net asset value as securities admitted to trading
+# (help for Modelo 100, 2025, "Integración diferida").
 
 version: "1"
 validity:
@@ -73,6 +81,16 @@ rules:
     description:
       es: "Los fondos cotizados (ETF), españoles o extranjeros, no pueden traspasarse ni recibir traspasos: venderlos tributa."
       en: "Exchange-traded funds (ETFs), Spanish or foreign, cannot be switched from or to: selling them is taxed."
+  - id: TAX-TRF-ETF-DT
+    source: "Ley 35/2006, transitional provision 36"
+    description:
+      es: "Los ETF extranjeros comprados antes del 1 de enero de 2022 y que no cotizan en una bolsa española pueden traspasarse a un fondo que no sea ETF."
+      en: "Foreign ETFs bought before 1 January 2022 and not listed on a Spanish exchange may be switched into a fund that is not an ETF."
+  - id: TAX-BUYBACK
+    source: "Ley 35/2006, art. 33.5.f) and g); AEAT, help for Modelo 100 (2025), \"Integración diferida\""
+    description:
+      es: "Una pérdida no se computa mientras sigan en la cartera participaciones del mismo fondo compradas en los dos meses anteriores o posteriores a la venta; se computa cuando se venden."
+      en: "A loss is not computed while units of the same fund bought within two months before or after the sale remain; it is computed when they are sold."
 
 tax_years:
   2025:
@@ -105,6 +123,9 @@ tax_years:
     transfers:
       min_unitholders: 500
       eu_countries: [AT, BE, BG, CY, CZ, DE, DK, EE, ES, FI, FR, GR, HR, HU, IE, IT, LT, LU, LV, MT, NL, PL, PT, RO, SE, SI, SK]
+      etf_transitional_before: 2022-01-01   # foreign ETFs bought earlier may be switched to a fund
+    buy_back:
+      window_months: 2                    # securities admitted to trading, incl. funds with a daily NAV
   2026:
     savings_brackets:
       - {lower: "0", state_pct: "9.5", regional_pct: "9.5"}
@@ -135,3 +156,6 @@ tax_years:
     transfers:
       min_unitholders: 500
       eu_countries: [AT, BE, BG, CY, CZ, DE, DK, EE, ES, FI, FR, GR, HR, HU, IE, IT, LT, LU, LV, MT, NL, PL, PT, RO, SE, SI, SK]
+      etf_transitional_before: 2022-01-01   # foreign ETFs bought earlier may be switched to a fund
+    buy_back:
+      window_months: 2                    # securities admitted to trading, incl. funds with a daily NAV

@@ -37,7 +37,9 @@ def test_etf_is_not_transferable() -> None:
     result = is_transferable(ETF, 2026)
     assert not result.transferable
     assert result.reasons[0].rule_id == "TAX-TRF-ETF"
-    assert codes(ETF) == [TransferReasonCode.ETF, TransferReasonCode.UNKNOWN_UNITHOLDERS]
+    assert codes(ETF) == [TransferReasonCode.ETF]
+    unknown = ETF.model_copy(update={"unitholders": None})
+    assert codes(unknown) == [TransferReasonCode.ETF, TransferReasonCode.UNKNOWN_UNITHOLDERS]
 
 
 def test_spanish_etf_is_not_transferable() -> None:

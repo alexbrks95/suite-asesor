@@ -38,6 +38,8 @@ MINIMUM_RULE = "TAX-MIN"
 FIFO_RULE = "TAX-FIFO"
 TRANSFER_RULE = "TAX-TRF"
 TRANSFER_ETF_RULE = "TAX-TRF-ETF"
+TRANSFER_ETF_TRANSITIONAL_RULE = "TAX-TRF-ETF-DT"
+BUY_BACK_RULE = "TAX-BUYBACK"
 REQUIRED_RULES = (
     SAVINGS_SCALE_RULE,
     OFFSETTING_RULE,
@@ -45,6 +47,8 @@ REQUIRED_RULES = (
     FIFO_RULE,
     TRANSFER_RULE,
     TRANSFER_ETF_RULE,
+    TRANSFER_ETF_TRANSITIONAL_RULE,
+    BUY_BACK_RULE,
 )
 
 _HUNDRED = Decimal(100)
@@ -114,6 +118,13 @@ class TransferParams(_Frozen):
 
     min_unitholders: int = Field(ge=0)
     eu_countries: frozenset[str] = Field(min_length=1)
+    etf_transitional_before: date
+
+
+class BuyBackParams(_Frozen):
+    """Losses on units of the same fund bought back (art. 33.5.f)."""
+
+    window_months: int = Field(ge=0, le=24)
 
 
 class TaxYear(_Frozen):
@@ -123,6 +134,7 @@ class TaxYear(_Frozen):
     offsetting: OffsettingParams
     personal_minimum: MinimumParams
     transfers: TransferParams
+    buy_back: BuyBackParams
 
     @model_validator(mode="after")
     def _check(self) -> Self:

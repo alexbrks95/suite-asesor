@@ -130,7 +130,10 @@ class Fund(Product):
     cnmv_registered: bool = Field(description="Registered with the CNMV for marketing in Spain")
     legal_form: FundLegalForm
     unitholders: int | None = Field(
-        ge=0, description="Number of unitholders; unknown (None) for exchange-traded funds"
+        ge=0, description="Number of unitholders or shareholders; None if unknown"
+    )
+    listed_in_spain: bool = Field(
+        default=False, description="Listed on a Spanish stock exchange (exchange-traded funds)"
     )
     nav: Decimal = Field(gt=0, description="Net asset value per unit, in euros")
     nav_date: date

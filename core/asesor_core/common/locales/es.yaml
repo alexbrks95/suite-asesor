@@ -401,3 +401,10 @@ tax:
     not_registered: "No está registrado en la CNMV para su comercialización en España ({rule})."
     few_unitholders: "Es una sociedad de inversión con {unitholders} accionistas; hacen falta más de {minimum} ({rule})."
     unknown_unitholders: "Es una sociedad de inversión y no se conoce su número de accionistas; hacen falta más de {minimum} ({rule})."
+  migration_alert:
+    sold_not_transferable: "{fund} no admite traspasos: se vende y la ganancia o pérdida tributa ({rule})."
+    sold_for_purchase: "Parte de {fund} se vende, y tributa, para comprar un fondo que no admite traspasos ({rule})."
+    etf_transitional: "{fund} es un ETF extranjero: las participaciones compradas antes del {cutoff} se traspasan a un fondo que no es ETF, sin tributar ({rule})."
+    purchase_not_transferable: "{fund} no admite traspasos: cambiarlo más adelante por otro fondo tributará ({rule})."
+    loss_buy_back: "{fund} se vende con pérdidas: si se vuelve a comprar en los {months} meses siguientes, la pérdida no se computará hasta que se venda ({rule})."
+    loss_deferred: "{fund}: quedan participaciones compradas en los dos meses anteriores, así que {loss} de pérdida no se computan este año ({rule})."

@@ -323,7 +323,8 @@ funds:
     domicile: IE
     cnmv_registered: true
     legal_form: corporate
-    unitholders: null
+    unitholders: 25000
+    listed_in_spain: false
     nav: "98.35"
     nav_date: 2026-11-30
     regions: {north_america: "75.0", europe: "16.0", japan: "5.5", pacific_ex_japan: "3.5"}

@@ -401,3 +401,10 @@ tax:
     not_registered: "It is not registered with the CNMV for marketing in Spain ({rule})."
     few_unitholders: "It is an investment company with {unitholders} shareholders; more than {minimum} are needed ({rule})."
     unknown_unitholders: "It is an investment company whose number of shareholders is unknown; more than {minimum} are needed ({rule})."
+  migration_alert:
+    sold_not_transferable: "{fund} cannot be switched: it is sold and the gain or loss is taxed ({rule})."
+    sold_for_purchase: "Part of {fund} is sold, and taxed, to buy a fund that cannot be switched to ({rule})."
+    etf_transitional: "{fund} is a foreign ETF: the units bought before {cutoff} are switched into a fund that is not an ETF, without tax ({rule})."
+    purchase_not_transferable: "{fund} cannot be switched: changing it for another fund later will be taxed ({rule})."
+    loss_buy_back: "{fund} is sold at a loss: if it is bought again within the next {months} months, the loss will not count until it is sold ({rule})."
+    loss_deferred: "{fund}: units bought in the previous two months remain, so {loss} of the loss does not count this year ({rule})."
