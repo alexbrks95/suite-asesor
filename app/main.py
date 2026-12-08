@@ -81,7 +81,8 @@ st.sidebar.radio(
     label=t("language.label"),
     options=list(Language),
     format_func=lambda lang: translate(f"language.{lang.value}", state.get_language()),
-    key=state.LANGUAGE_KEY,
+    key=state.language_selector_key(),
+    on_change=state.store_language,
     horizontal=True,
 )
 st.sidebar.selectbox(

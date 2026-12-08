@@ -21,8 +21,9 @@ from asesor_core.portfolio.model import Portfolio
 from asesor_core.suitability.audit import AuditEntry
 from asesor_core.suitability.profile import SuitabilityAssessment
 
-LANGUAGE_KEY = "language"
 CASE_UPLOAD_KEY = "case_upload"
+_LANGUAGE = "language"
+_LANGUAGE_WIDGET = "language_selector"
 _MANUAL_PROFILE_PREFIX = "portfolio_manual_profile::"
 
 _CLIENT_ID = "client_id"
@@ -45,7 +46,24 @@ _TARGET_EDITOR_PREFIX = "target_editor::"
 
 
 def get_language() -> Language:
-    return Language(st.session_state.get(LANGUAGE_KEY, DEFAULT_LANGUAGE))
+    return Language(st.session_state.get(_LANGUAGE, DEFAULT_LANGUAGE))
+
+
+def language_selector_key() -> str:
+    """Widget key of the language selector, seeded with the language in use.
+
+    The language is kept apart from the widget, like the answers: `st.switch_page` reruns
+    without the widgets' state, so a language read from the widget would fall back to the
+    default on the new page while the selector still showed the previous choice.
+    """
+    if _LANGUAGE_WIDGET not in st.session_state:
+        st.session_state[_LANGUAGE_WIDGET] = get_language()
+    return _LANGUAGE_WIDGET
+
+
+def store_language() -> None:
+    """Callback of the language selector: keep the chosen language."""
+    st.session_state[_LANGUAGE] = Language(st.session_state[_LANGUAGE_WIDGET])
 
 
 def t(key: str, **params: object) -> str:
