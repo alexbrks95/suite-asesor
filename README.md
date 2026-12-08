@@ -6,7 +6,9 @@ A tool for financial advisers in Spain that follows one client case from start t
 
 > ⚠️ **Demonstration tool. It does not constitute financial or tax advice.** All client, fund and market data is fictitious. A target portfolio is always an illustrative example, never a recommendation of specific products.
 
-![Home: walkthrough of the full case](docs/images/home.jpg)
+**Live demo: <https://suite-asesor.streamlit.app>** (it may take a minute to wake up if nobody has opened it for a while).
+
+![Walkthrough of a client case: suitability test, audit log, portfolio analysis, fund switch simulator, migration plan and reports](docs/images/walkthrough.gif)
 
 ## The full case
 
@@ -18,6 +20,8 @@ The Home page walks through the active client's case in four steps, each with it
 4. **Reports**: one PDF per step, in the chosen language.
 
 Three fictitious clients ship with the app: a conservative investor close to retirement with an expensive, overlapping portfolio; a moderate investor with index funds and an ETF; and a client with a high tolerance for risk but little ability to bear losses, whose answers contradict each other, so the assessment stays pending clarification.
+
+[<img src="docs/images/home.jpg" width="480" alt="Home: walkthrough of the full case">](docs/images/home.jpg)
 
 ## Modules
 
@@ -108,6 +112,16 @@ uv run pytest --cov=asesor_core
 uv run ruff check .
 uv run pyright
 ```
+
+### Deployment
+
+The public demo runs on [Streamlit Community Cloud](https://streamlit.io/cloud), which installs the dependencies from `uv.lock`. Its settings:
+
+- Repository `alexbrks95/suite-asesor`, branch `main`, main file `app/main.py`, Python 3.12.
+- Secrets: `AUDIT_HMAC_KEY = "..."`, a random key of at least 32 bytes that exists only in the platform's secrets (not the demo key of `.env.example`). Root-level secrets reach the app as environment variables, which is where it reads the key.
+- The audit log is written to the app's local disk: it is shared by every visitor of the demo and is lost whenever the app restarts. A real deployment would keep it in durable, access-controlled storage.
+
+Community Cloud hosts Streamlit apps only, so the public demo does not include the REST API.
 
 The working plan and its progress are in [PLAN.md](PLAN.md) and [PROGRESS.md](PROGRESS.md) (in Spanish).
 
