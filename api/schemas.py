@@ -235,8 +235,16 @@ class MigrationPlanRequest(_Request):
         default=(), description="Losses of earlier years still to offset"
     )
     on: date | None = Field(
-        default=None, description="Date of the moves (by default, the latest NAV date)"
+        default=None,
+        description="Date of the moves, in `tax_year` and after every purchase of the lots "
+        "(by default, the latest NAV date)",
     )
+
+    @model_validator(mode="after")
+    def _earlier_losses(self) -> Self:
+        if any(loss.tax_year >= self.tax_year for loss in self.pending_losses):
+            raise ValueError("`pending_losses` must be from tax years before `tax_year`")
+        return self
 
 
 class LabelValue(BaseModel):

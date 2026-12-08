@@ -40,6 +40,7 @@ class ProblemType(StrEnum):
     AUDIT_CONFLICT = "audit-conflict"
     NOT_FOUND = "not-found"
     METHOD_NOT_ALLOWED = "method-not-allowed"
+    HTTP_ERROR = "http-error"
 
 
 _STATUS = {
@@ -55,6 +56,7 @@ _STATUS = {
     ProblemType.AUDIT_CONFLICT: status.HTTP_409_CONFLICT,
     ProblemType.NOT_FOUND: status.HTTP_404_NOT_FOUND,
     ProblemType.METHOD_NOT_ALLOWED: status.HTTP_405_METHOD_NOT_ALLOWED,
+    ProblemType.HTTP_ERROR: status.HTTP_400_BAD_REQUEST,  # replaced by the error's own status
 }
 
 
@@ -153,17 +155,22 @@ async def _on_validation(request: Request, error: Exception) -> JSONResponse:
         if any(issue.type == INVALID_ISIN_ERROR for issue in issues)
         else ProblemType.VALIDATION
     )
-    return problem_response(request, problem, {"count": len(issues)}, issues)
+    return problem_response(request, problem, errors=issues)
 
 
 async def _on_http_error(request: Request, error: Exception) -> JSONResponse:
+    """Unknown path or method; any other HTTP error keeps its own status."""
     assert isinstance(error, StarletteHTTPException)
-    problem = (
-        ProblemType.METHOD_NOT_ALLOWED
-        if error.status_code == status.HTTP_405_METHOD_NOT_ALLOWED
-        else ProblemType.NOT_FOUND
+    if error.status_code == status.HTTP_404_NOT_FOUND:
+        return problem_response(request, ProblemType.NOT_FOUND)
+    if error.status_code == status.HTTP_405_METHOD_NOT_ALLOWED:
+        return problem_response(request, ProblemType.METHOD_NOT_ALLOWED)
+    return problem_response(
+        request,
+        ProblemType.HTTP_ERROR,
+        {"status": error.status_code},
+        status_code=error.status_code,
     )
-    return problem_response(request, problem)
 
 
 def install_problem_handlers(app: FastAPI) -> None:

@@ -71,8 +71,8 @@ Errors are *problem details* (RFC 9457), with the media type `application/proble
 
 | `type` (after `urn:suite-asesor:problem:`) | Status | When |
 |---|---|---|
-| `validation` | 422 | The request does not match its schema |
-| `invalid-isin` | 422 | An ISIN with a wrong format or check digit |
+| `validation` | 422 | The request does not match its schema, or its values do not fit together (for example, a migration plan whose date of the moves is not in its tax year) |
+| `invalid-isin` | 422 | An ISIN with a wrong format or check digit (or, in a product sent in full, without the fictitious prefix) |
 | `unknown-fund` | 422 (404 in the path) | No data for that fund |
 | `unknown-product` | 422 | No example product or fund with that ISIN |
 | `invalid-weights` | 422 | Weights that are not positive or do not add up to 100 % |
@@ -82,6 +82,7 @@ Errors are *problem details* (RFC 9457), with the media type `application/proble
 | `audit-conflict` | 409 | The audit log and its anchor disagree: nothing is recorded until it is verified |
 | `audit-unavailable` | 503 | The server has no audit key |
 | `not-found`, `method-not-allowed` | 404, 405 | Unknown path or method |
+| `http-error` | Its own | Any other HTTP error, with its status |
 
 ## Examples from PowerShell
 

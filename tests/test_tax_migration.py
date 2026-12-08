@@ -14,10 +14,12 @@ from asesor_core.portfolio.metrics import WeightsError, portfolio_weights, posit
 from asesor_core.portfolio.model import Lot, Portfolio, Position
 from asesor_core.tax.migration import (
     MigrationAlertCode,
+    MoveDateError,
     MoveKind,
     _months_before,
     _units_bought_back,
     migration_alert_text,
+    moves_date,
     plan_migration,
 )
 from asesor_core.tax.savings_base import PendingLoss, SavingsPart
@@ -224,6 +226,47 @@ def test_loss_with_recent_purchases_is_deferred() -> None:
     assert abs(sale.deferred_loss - loss * 4 / 6) < TOLERANCE
     assert abs(plan.realised_gain - loss * 2 / 6) < TOLERANCE
     assert MigrationAlertCode.LOSS_DEFERRED in codes(plan)
+
+
+def test_switch_as_a_hypothetical_sale_follows_the_buy_back_rule() -> None:
+    # 6 of 10 units are switched at a loss of 10 € each, and the 4 bought in the two months
+    # before remain: as a sale, the loss on 4 of the 6 units would be deferred.
+    nav = PROVIDER.get_fund(SPANISH_BONDS).nav
+    price = str(nav + 10)
+    current = Portfolio(
+        positions=(
+            Position(
+                isin=SPANISH_BONDS,
+                lots=(lot("2020-01-10", "6", price), lot("2026-10-15", "4", price)),
+            ),
+        )
+    )
+    target = {SPANISH_BONDS: D(40), SPANISH_EQUITY: D(60)}
+    plan = plan_migration(current, target, PROVIDER, 2026, other_savings_income=D(1000))
+
+    (switch,) = plan.moves_of(MoveKind.TRANSFER)
+    assert switch.gain is not None and abs(switch.gain - D(-60)) < TOLERANCE
+    assert plan.tax == 0
+    # Only the 20 € of loss not deferred would offset the other income, at 19 %.
+    assert abs(plan.tax_avoided - D(-20) * D("0.19")) < TOLERANCE
+
+
+def test_moves_date_must_be_in_the_tax_year_and_after_the_purchases() -> None:
+    target = {SPANISH_EQUITY: D(100)}
+    with pytest.raises(MoveDateError) as error:
+        plan_migration(CONSERVATIVE, target, PROVIDER, 2026, on=date(2025, 12, 31))
+    assert error.value.code == "tax_year"
+    with pytest.raises(MoveDateError) as error:
+        plan_migration(CONSERVATIVE, target, PROVIDER, 2025)  # dated at the 2026 NAVs
+    assert error.value.code == "tax_year"
+
+    late = Portfolio(
+        positions=(Position(isin=SPANISH_BONDS, lots=(lot("2026-12-01", "10", "10.00"),)),)
+    )
+    with pytest.raises(MoveDateError) as error:
+        plan_migration(late, target, PROVIDER, 2026)
+    assert error.value.code == "before_purchase"
+    assert moves_date(CONSERVATIVE, PROVIDER) == date(2026, 11, 30)
 
 
 def test_units_bought_back_follow_the_aeat_procedure() -> None:

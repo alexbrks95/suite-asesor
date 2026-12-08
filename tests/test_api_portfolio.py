@@ -4,8 +4,11 @@ from decimal import Decimal
 from typing import Any
 
 import pytest
+from fastapi import FastAPI, HTTPException
+from fastapi.testclient import TestClient
 
 from api.deps import fund_provider, portfolio_rules
+from api.problems import install_problem_handlers
 from asesor_core.common.i18n import Language
 from asesor_core.common.isin import generate_fictitious_isin
 from asesor_core.portfolio.analysis import analyse_portfolio, analyse_weights
@@ -176,6 +179,21 @@ def test_unknown_route_is_a_problem() -> None:
 
 def test_wrong_method_is_a_problem() -> None:
     assert_problem(client.get("/v1/portfolio/analysis"), 405, "method-not-allowed")
+
+
+@pytest.mark.parametrize("status", [400, 401, 413])
+def test_other_http_errors_keep_their_status(status: int) -> None:
+    app = FastAPI()
+    install_problem_handlers(app)
+
+    @app.get("/fails")
+    def fails() -> None:
+        raise HTTPException(status_code=status)
+
+    response = TestClient(app).get("/fails", params={"lang": "en"})
+
+    body = assert_problem(response, status, "http-error")
+    assert f"HTTP {status}" in body["detail"]
 
 
 def test_problems_are_documented() -> None:

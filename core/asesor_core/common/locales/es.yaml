@@ -501,7 +501,7 @@ tax:
     moves_title: "Movimientos"
     moves_help: "Cada fondo conserva lo que ya tiene de la cartera objetivo. El resto se traspasa cuando los dos fondos lo admiten y, si no, se vende; con el dinero de las ventas se compran los fondos que faltan."
     cost_title: "Coste fiscal"
-    cost_help: "La cuota es la que añade el plan, sobre las otras rentas del ahorro indicadas. «Impuesto evitado» es lo que costaría hacer todos los movimientos como ventas menos lo que cuesta el plan."
+    cost_help: "La cuota es la que añade el plan, sobre las otras rentas del ahorro indicadas. «Impuesto evitado» es lo que costaría hacer todos los movimientos como ventas menos lo que cuesta el plan. Si es negativo, los traspasos aplazan pérdidas que, vendiendo, se compensarían este año."
     alerts_title: "Alertas"
     alerts_none: "El plan no tiene alertas."
     total_value: "Valor de la cartera"
@@ -535,15 +535,18 @@ tax:
       invalid_duplicate: "Un fondo aparece en más de una fila."
       invalid_weights: "Los pesos deben ser positivos y sumar 100 %."
       summary_title: "Resumen del plan"
+      tax_year_help: "El de la fecha de los movimientos: la del último valor liquidativo ({date})."
+      date_tax_year: "No hay parámetros fiscales del ejercicio {year}, el de la fecha de los movimientos ({date})."
+      date_before_purchase: "Hay compras posteriores a la fecha de los movimientos ({date}): revisa las fechas de los lotes en la página Análisis de cartera."
 
 api:
   problem:
     validation:
       title: "Petición no válida"
-      detail: "La petición tiene {count} errores de validación: revisa `errors`."
+      detail: "La petición tiene errores de validación: revisa `errors`."
     invalid-isin:
       title: "ISIN no válido"
-      detail: "Uno o más ISIN no tienen un formato o un dígito de control correctos: revisa `errors`."
+      detail: "Uno o más ISIN no tienen un formato o un dígito de control correctos (o, en un producto enviado completo, no son ficticios): revisa `errors`."
     unknown-fund:
       title: "Fondo desconocido"
       detail: "No hay datos del fondo {isin}."
@@ -574,3 +577,6 @@ api:
     method-not-allowed:
       title: "Método no permitido"
       detail: "Esta ruta no admite este método HTTP."
+    http-error:
+      title: "Petición no atendida"
+      detail: "El servidor no ha podido atender la petición (HTTP {status})."

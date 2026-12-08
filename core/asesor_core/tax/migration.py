@@ -15,12 +15,16 @@ recommendation. The plan works at the funds' latest net asset values:
 4. The tax is what the sales add to the year's tax: their net gain is offset with the other
    savings income and earlier losses (art. 49, `savings_base`), taxed at the savings scale,
    and the tax on the other income alone is subtracted. The tax avoided is the extra tax if
-   every switch had been a sale.
+   every switch had been a sale (with the same buy-back rule as the sales). It is negative
+   when the switches defer losses that a sale would offset this year.
 5. A loss is not computed while units of the same fund bought within two months before the
    sale remain (art. 33.5.f), following the AEAT's procedure: units bought in the window
    count as bought back up to the units left after the sale, unless they were a single
    purchase and no units were held when the window began. Buying the same fund back in the
    two months after the sale would also defer the loss: an alert says so.
+
+The moves are dated on one day of the tax year, after every purchase of the current lots
+(gains are computed in the year of the transfer, Ley 35/2006, art. 14.1.c).
 
 The tax is shown as a cost; the amounts to invest are not reduced by it. Amounts are
 `Decimal`, never rounded. The result carries alert codes, rule ids and parameters, never
@@ -72,6 +76,14 @@ class MigrationAlertCode(StrEnum):
     PURCHASE_NOT_TRANSFERABLE = "purchase_not_transferable"
     LOSS_BUY_BACK = "loss_buy_back"
     LOSS_DEFERRED = "loss_deferred"
+
+
+class MoveDateError(ValueError):
+    """The date of the moves is not in the tax year, or comes before a purchase of the lots."""
+
+    def __init__(self, code: str, message: str) -> None:
+        super().__init__(message)
+        self.code = code  # "tax_year" or "before_purchase"; the adapters translate it
 
 
 class _Frozen(BaseModel):
@@ -131,7 +143,8 @@ class MigrationPlan(_Frozen):
     @computed_field
     @property
     def tax_avoided(self) -> Decimal:
-        """Extra tax there would be if every switch were a sale."""
+        """Extra tax there would be if every switch were a sale; negative when the switches
+        defer losses that a sale would offset this year."""
         return self.tax_if_all_sold - self.tax
 
 
@@ -158,6 +171,32 @@ def _units_bought_back(lots: Sequence[Lot], left: Sequence[Lot], start: date, on
     bought = sum((lot.units for lot in window), _ZERO)
     remaining = sum((lot.units for lot in left), _ZERO)
     return min(bought, remaining)
+
+
+def _deferred_loss(
+    gain: Decimal, units: Decimal, lots: Sequence[Lot], left: Sequence[Lot], start: date, on: date
+) -> Decimal:
+    """Part of the loss of selling `units` (from `lots`, leaving `left`) that is not computed
+    because units bought back remain (art. 33.5.f); zero for a gain."""
+    if gain >= 0:
+        return _ZERO
+    return gain * min(_units_bought_back(lots, left, start, on), units) / units
+
+
+def moves_date(current: Portfolio, provider: FundDataProvider) -> date:
+    """Default date of the moves: the latest net asset value date of the current funds."""
+    return max(provider.get_fund(isin).nav_date for isin in current.isins)
+
+
+def check_moves_date(current: Portfolio, on: date, tax_year: int) -> None:
+    """Raise `MoveDateError` unless `on` is in `tax_year` and after every purchase."""
+    if on.year != tax_year:
+        raise MoveDateError("tax_year", f"the moves dated {on} are not in tax year {tax_year}")
+    last = max(lot.purchase_date for position in current.positions for lot in position.lots)
+    if last > on:
+        raise MoveDateError(
+            "before_purchase", f"the moves dated {on} come before a purchase on {last}"
+        )
 
 
 def _transitional_units(
@@ -208,8 +247,11 @@ def plan_migration(
     """Plan the moves from `current` to `target_weights` (% of the portfolio, adding to 100).
 
     `on` is the date of the moves, by default the latest net asset value date of the
-    current funds; it sets the window of the buy-back rule. `other_savings_income`,
+    current funds (`moves_date`); it sets the window of the buy-back rule. `other_savings_income`,
     `pending` and `minimum` are as in `savings_tax` and `savings_base`.
+
+    Raises `MoveDateError` if `on` is not in `tax_year` or comes before a purchase of the
+    current lots.
     """
     if other_savings_income < 0:
         raise ValueError("other_savings_income cannot be negative")
@@ -217,7 +259,9 @@ def plan_migration(
     rules = rules or default_tax_rules()
     year = rules.scale(tax_year)
     funds = {isin: provider.get_fund(isin) for isin in [*current.isins, *target_weights]}
-    on = on or max(funds[isin].nav_date for isin in current.isins)
+    on = on or moves_date(current, provider)
+    check_moves_date(current, on, tax_year)
+    window_start = _months_before(on, year.buy_back.window_months)
 
     values = {p.isin: p.units * funds[p.isin].nav for p in current.positions}
     total = sum(values.values(), _ZERO)
@@ -271,6 +315,7 @@ def plan_migration(
             if lacking <= 0 or not transferable[destination]:
                 continue
             amount = min(switchable, lacking)
+            before = lots[origin]
             units, cost = take(origin, amount)
             moves.append(
                 Move(
@@ -282,7 +327,11 @@ def plan_migration(
                     cost=cost,
                 )
             )
-            hypothetical_gain += amount - cost
+            # As a sale, the switch would follow the same buy-back rule as the real sales.
+            gain = amount - cost
+            hypothetical_gain += gain - _deferred_loss(
+                gain, units, before, lots[origin], window_start, on
+            )
             need[destination] -= amount
             switchable -= amount
             already = any(
@@ -299,7 +348,6 @@ def plan_migration(
                 )
 
     # 3. Sales of everything else released, and purchases with the money.
-    window_start = _months_before(on, year.buy_back.window_months)
     for origin in current.isins:
         amount = released[origin]
         if amount <= 0:
@@ -313,10 +361,8 @@ def plan_migration(
         lots[origin] = list(redemption.remaining)
         released[origin] = _ZERO
         gain = amount - redemption.cost
-        deferred = _ZERO
+        deferred = _deferred_loss(gain, units, held_lots, redemption.remaining, window_start, on)
         if gain < 0:
-            bought_back = _units_bought_back(held_lots, redemption.remaining, window_start, on)
-            deferred = gain * min(bought_back, units) / units
             alerts.append(
                 MigrationAlert(
                     code=MigrationAlertCode.LOSS_BUY_BACK,

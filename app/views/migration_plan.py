@@ -10,7 +10,7 @@ import streamlit as st
 
 import loaders
 import state
-from asesor_core.common.i18n import format_amount
+from asesor_core.common.i18n import format_amount, format_date
 from asesor_core.portfolio.metrics import WeightsError, portfolio_weights, position_values
 from asesor_core.suitability.profile import (
     Answers,
@@ -19,8 +19,11 @@ from asesor_core.suitability.profile import (
     assess_suitability,
 )
 from asesor_core.tax.migration import (
+    MoveDateError,
     TargetRowError,
+    check_moves_date,
     illustrative_target,
+    moves_date,
     plan_migration,
     target_from_rows,
 )
@@ -175,11 +178,23 @@ if portfolio is None:
     st.info(t("tax.migration.page.no_portfolio"))
     st.stop()
 
+# The moves are dated at the latest net asset value: the tax year is that date's year.
+on = moves_date(portfolio, provider)
+tax_year = on.year
+if tax_year not in rules.tax_years:
+    st.error(t("tax.migration.page.date_tax_year", year=tax_year, date=format_date(on, lang)))
+    st.stop()
+try:
+    check_moves_date(portfolio, on, tax_year)
+except MoveDateError:
+    st.error(t("tax.migration.page.date_before_purchase", date=format_date(on, lang)))
+    st.stop()
+
 year_column, income_column = st.columns(2)
-tax_year = year_column.selectbox(
+year_column.metric(
     t("tax.migration.tax_year"),
-    options=sorted(rules.tax_years, reverse=True),
-    key="migration_tax_year",
+    str(tax_year),
+    help=t("tax.migration.page.tax_year_help", date=format_date(on, lang)),
 )
 other_income = income_column.number_input(
     t("tax.migration.other_income"),
@@ -205,6 +220,7 @@ plan = plan_migration(
     provider,
     tax_year,
     other_savings_income=Decimal(other_income),
+    on=on,
     rules=rules,
 )
 st.warning(t("tax.migration.illustrative"), icon="ℹ️")

@@ -1091,7 +1091,7 @@
             "type": "string"
           },
           "tax_avoided": {
-            "description": "Extra tax there would be if every switch were a sale.",
+            "description": "Extra tax there would be if every switch were a sale; negative when the switches\ndefer losses that a sale would offset this year.",
             "readOnly": true,
             "title": "Tax Avoided",
             "type": "string"
@@ -1138,7 +1138,7 @@
                 "type": "null"
               }
             ],
-            "description": "Date of the moves (by default, the latest NAV date)",
+            "description": "Date of the moves, in `tax_year` and after every purchase of the lots (by default, the latest NAV date)",
             "title": "On"
           },
           "other_savings_income": {
@@ -1289,7 +1289,7 @@
                 "type": "null"
               }
             ],
-            "description": "Date of the moves (by default, the latest NAV date)",
+            "description": "Date of the moves, in `tax_year` and after every purchase of the lots (by default, the latest NAV date)",
             "title": "On"
           },
           "other_savings_income": {

@@ -501,7 +501,7 @@ tax:
     moves_title: "Moves"
     moves_help: "Each fund keeps what it already holds of the target portfolio. The rest is switched when both funds allow it and sold otherwise; the money from the sales buys the funds still missing."
     cost_title: "Tax cost"
-    cost_help: "The tax is the extra tax the plan causes, on top of the other savings income entered. \"Tax avoided\" is what making every move as a sale would cost minus what the plan costs."
+    cost_help: "The tax is the extra tax the plan causes, on top of the other savings income entered. \"Tax avoided\" is what making every move as a sale would cost minus what the plan costs. A negative value means the switches defer losses that a sale would offset this year."
     alerts_title: "Alerts"
     alerts_none: "The plan has no alerts."
     total_value: "Portfolio value"
@@ -535,15 +535,18 @@ tax:
       invalid_duplicate: "A fund appears in more than one row."
       invalid_weights: "Weights must be positive and add up to 100%."
       summary_title: "Plan summary"
+      tax_year_help: "The tax year of the date of the moves: that of the latest net asset value ({date})."
+      date_tax_year: "There are no tax parameters for {year}, the tax year of the date of the moves ({date})."
+      date_before_purchase: "There are purchases after the date of the moves ({date}): check the dates of the lots on the Portfolio analysis page."
 
 api:
   problem:
     validation:
       title: "Invalid request"
-      detail: "The request has {count} validation errors: see `errors`."
+      detail: "The request has validation errors: see `errors`."
     invalid-isin:
       title: "Invalid ISIN"
-      detail: "One or more ISINs do not have a correct format or check digit: see `errors`."
+      detail: "One or more ISINs do not have a correct format or check digit (or, in a product sent in full, are not fictitious): see `errors`."
     unknown-fund:
       title: "Unknown fund"
       detail: "There is no data for the fund {isin}."
@@ -574,3 +577,6 @@ api:
     method-not-allowed:
       title: "Method not allowed"
       detail: "This path does not accept this HTTP method."
+    http-error:
+      title: "Request not served"
+      detail: "The server could not serve the request (HTTP {status})."

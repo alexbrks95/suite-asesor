@@ -19,7 +19,12 @@ from api.schemas import (
 from asesor_core.common.i18n import Language, format_amount, translate
 from asesor_core.portfolio.data import LocalFundDataProvider, UnknownFundError
 from asesor_core.portfolio.metrics import WeightsError
-from asesor_core.tax.migration import MigrationPlan, migration_alert_text, plan_migration
+from asesor_core.tax.migration import (
+    MigrationPlan,
+    MoveDateError,
+    migration_alert_text,
+    plan_migration,
+)
 from asesor_core.tax.presentation import migration_summary_items, simulation_conclusion
 from asesor_core.tax.savings_tax import TaxRules, savings_tax
 from asesor_core.tax.simulator import SimulationInput, simulate_transfer_vs_redemption
@@ -114,6 +119,15 @@ def plan(
         loc = ("body", "target_weights")
         issue = ValidationIssue(loc=loc, msg=str(error), type="invalid_weights")
         raise ProblemError(ProblemType.INVALID_WEIGHTS, errors=[issue]) from None
+    except MoveDateError as error:
+        if request.on is not None:
+            field = "on"
+        else:
+            field = "tax_year" if error.code == "tax_year" else "portfolio"
+        issue = ValidationIssue(
+            loc=("body", field), msg=str(error), type=f"moves_date_{error.code}"
+        )
+        raise ProblemError(ProblemType.VALIDATION, errors=[issue]) from None
 
 
 def plan_alerts(

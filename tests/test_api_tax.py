@@ -165,6 +165,44 @@ def test_migration_to_an_unknown_fund() -> None:
     assert_problem(response, 422, "unknown-fund")
 
 
+@pytest.mark.parametrize("year", [2026, 2027])
+def test_migration_pending_losses_must_be_from_earlier_years(year: int) -> None:
+    pending = [{"tax_year": year, "part": "capital_gains", "amount": "100"}]
+    for path in ("/v1/tax/migration-plan", "/v1/reports/migration-plan"):
+        body = migration_body(pending_losses=pending)
+        if "reports" in path:
+            body["client_id"] = "6f1c2a52-1d4e-4c43-9b8e-3d1d8a9f2b10"
+        response = client.post(path, json=body)
+
+        body = assert_problem(response, 422, "validation")
+        assert "pending_losses" in body["errors"][0]["msg"]
+
+
+@pytest.mark.parametrize(
+    ("changes", "field", "error_type"),
+    [
+        ({"on": "2025-12-15"}, "on", "moves_date_tax_year"),
+        ({"tax_year": 2025}, "tax_year", "moves_date_tax_year"),
+        ({"on": "2026-01-05", "recent_lot": "2026-02-02"}, "on", "moves_date_before_purchase"),
+        ({"recent_lot": "2026-12-01"}, "portfolio", "moves_date_before_purchase"),
+    ],
+)
+def test_migration_moves_date_must_fit_the_tax_year_and_the_lots(
+    changes: dict[str, Any], field: str, error_type: str
+) -> None:
+    body = migration_body(**changes)
+    recent_lot = body.pop("recent_lot", None)
+    if recent_lot is not None:
+        lot = {"purchase_date": recent_lot, "units": "10", "unit_price": "20"}
+        body["portfolio"]["positions"][0]["lots"].append(lot)
+    response = client.post("/v1/tax/migration-plan", json=body)
+
+    body = assert_problem(response, 422, "validation")
+    assert body["errors"][0]["loc"] == ["body", field]
+    assert body["errors"][0]["type"] == error_type
+    assert body["detail"] == "La petición tiene errores de validación: revisa `errors`."
+
+
 def test_migration_to_an_invalid_isin() -> None:
     response = client.post(
         "/v1/tax/migration-plan", json=migration_body(target_weights={"ZZFND0000048": "100"})

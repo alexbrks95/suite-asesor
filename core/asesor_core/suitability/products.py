@@ -16,9 +16,10 @@ from pathlib import Path
 
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
+from pydantic_core import PydanticCustomError
 
 from asesor_core.common.i18n import LocalizedText
-from asesor_core.common.isin import is_fictitious_isin
+from asesor_core.common.isin import INVALID_ISIN_ERROR, is_fictitious_isin
 from asesor_core.common.paths import EXAMPLES_DIR
 
 PRODUCTS_PATH = EXAMPLES_DIR / "products.yaml"
@@ -108,7 +109,10 @@ class Product(_Frozen):
     @classmethod
     def _fictitious_isin(cls, isin: str) -> str:
         if not is_fictitious_isin(isin):
-            raise ValueError(f"{isin!r} is not a valid fictitious ISIN")
+            # The same error type as `Isin`, so adapters report it as an invalid ISIN.
+            raise PydanticCustomError(
+                INVALID_ISIN_ERROR, "'{isin}' is not a valid fictitious ISIN", {"isin": isin}
+            )
         return isin
 
 

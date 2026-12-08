@@ -199,6 +199,16 @@ def test_fit_with_an_invalid_isin() -> None:
     assert body["errors"][0]["loc"] == ["body", "isin"]
 
 
+@pytest.mark.parametrize("isin", ["ZZFND0000048", "ES0000000000"])
+def test_fit_of_a_product_sent_with_an_invalid_isin(isin: str) -> None:
+    # A wrong check digit, and a real-looking ISIN without the fictitious prefix.
+    product = load_products()[0].model_dump(mode="json") | {"isin": isin}
+    response = client.post("/v1/suitability/fit", json={"answers": answers(0), "product": product})
+
+    body = assert_problem(response, 422, "invalid-isin")
+    assert body["errors"][0]["loc"] == ["body", "product", "isin"]
+
+
 def test_fit_with_an_unknown_isin() -> None:
     unknown = generate_fictitious_isin("FND999999")
     response = client.post("/v1/suitability/fit", json={"answers": answers(0), "isin": unknown})
