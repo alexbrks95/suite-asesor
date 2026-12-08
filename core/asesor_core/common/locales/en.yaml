@@ -235,7 +235,7 @@ portfolio:
     not_covered: "No"
     no_data: "No data (under 3 years)"
   risk_basis:
-    volatility: "from the portfolio's annualised volatility, {volatility_pct} over {months} months"
+    vev: "from the portfolio's VaR-equivalent volatility, {vev_pct} with {months} months of prices and a holding period of {holding_years} years"
     max_fund_sri: "the highest SRI among its funds, as the portfolio does not have {min_months} months of history"
   page:
     intro: "Analysis of the client's current portfolio: performance and risk, exposure, diversification, costs and fit with their profile."
@@ -300,7 +300,7 @@ portfolio:
     fit_funds_title: "Fit of each fund"
     alerts_title: "Alerts"
     alerts_none: "The portfolio raises no alerts."
-    risk_note: "The risk class (1 to 7) is the volatility band of the PRIIPs risk indicator that holds the annualised volatility of the portfolio, simulated with its current weights from synthetic data (5 years, or every month available if there are at least 3). It is an approximation: it leaves out credit risk and is not the SRI of any product."
+    risk_note: "The risk class (1 to 7) is the portfolio's PRIIPs market risk class (Delegated Regulation (EU) 2017/653, Annex II): the band of its VaR-equivalent volatility, computed from the monthly prices of the past 5 years (simulated with its current weights from synthetic data) and its funds' average recommended holding period. It leaves out credit risk, so it is not the SRI of any product."
     answer_yes: "Yes"
     column:
       fund: "Fund"

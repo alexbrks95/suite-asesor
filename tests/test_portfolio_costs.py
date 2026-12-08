@@ -107,10 +107,10 @@ def test_reduction_in_yield_equals_the_ter(
 
 
 def test_reference_ter_weights_each_fund_by_its_category() -> None:
-    # Bonds (0.90 %) and equity (1.50 %), half and half.
+    # Bonds (0.83 %) and equity (1.43 %), half and half.
     weights = {"ZZFND0000138": Decimal(50), "ZZFND0000047": Decimal(50)}
 
-    assert reference_ter(weights, REAL, RULES) == Decimal("1.20")
+    assert reference_ter(weights, REAL, RULES) == Decimal("1.13")
 
 
 def test_case_costs_against_typical_charges() -> None:
@@ -193,7 +193,7 @@ class FakeProvider:
         return CASH
 
 
-# Equity reference: 1.50 %.
+# Equity reference: 1.43 %.
 PROVIDER = FakeProvider(
     {
         "EXPENSIVE_LOSING": (_fund("EXPENSIVE_LOSING", "2.00"), _nav("EXPENSIVE_LOSING", -0.01)),
@@ -219,7 +219,7 @@ def test_net_alpha_decides_whether_the_charges_are_covered() -> None:
     assert excess is not None and excess > 0
     # Below its category's reference: not covered, but not unjustified.
     cheap = by_isin["CHEAP_LOSING"]
-    assert cheap.reference_ter_pct == Decimal("1.50")
+    assert cheap.reference_ter_pct == Decimal("1.43")
     assert cheap.verdict is CostVerdict.NOT_COVERED and not cheap.unjustified
 
 
@@ -257,7 +257,7 @@ def test_ter_alert_only_when_charges_are_high_and_not_made_up_for() -> None:
     (params,) = _ter_alerts("EXPENSIVE_LOSING")
 
     assert params["fund_isin"] == "EXPENSIVE_LOSING"
-    assert params["ter_pct"] == Decimal("2.00") and params["reference_pct"] == Decimal("1.50")
+    assert params["ter_pct"] == Decimal("2.00") and params["reference_pct"] == Decimal("1.43")
     assert params["months"] == 60
     assert Decimal(params["alpha_pct"]) == pytest.approx(Decimal(-1))
     assert _ter_alerts("EXPENSIVE_EARNING") == []  # high, but covered
@@ -270,7 +270,7 @@ def test_no_ter_alert_without_three_years_of_history() -> None:
 
 
 def test_ter_alert_at_the_reference_is_not_raised() -> None:
-    fund = _fund("AT_REFERENCE", "1.50")
+    fund = _fund("AT_REFERENCE", "1.43")
     provider = FakeProvider({"AT_REFERENCE": (fund, _nav("AT_REFERENCE", -0.02))})
     alerts = portfolio_alerts({"AT_REFERENCE": Decimal(100)}, provider, RULES)
 
@@ -287,7 +287,7 @@ def test_ter_alert_message() -> None:
 
     assert text.startswith(
         "Fondo Renta Variable Global Selección (demo) tiene unos gastos corrientes del 1,85 %,"
-        " por encima de la referencia de su categoría (1,50 %), y en los últimos 60 meses"
+        " por encima de la referencia de su categoría (1,43 %), y en los últimos 60 meses"
     )
     assert "sus resultados no han compensado ese coste" in text
     assert "−" in text or "-" in text  # a negative alpha

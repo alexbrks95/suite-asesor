@@ -235,7 +235,7 @@ portfolio:
     not_covered: "No"
     no_data: "Sin datos (menos de 3 años)"
   risk_basis:
-    volatility: "según la volatilidad anualizada de la cartera, del {volatility_pct} en {months} meses"
+    vev: "según la volatilidad equivalente al VaR de la cartera, del {vev_pct} con {months} meses de precios y un periodo de mantenimiento de {holding_years} años"
     max_fund_sri: "el SRI más alto de sus fondos, porque la cartera no tiene {min_months} meses de historia"
   page:
     intro: "Análisis de la cartera actual del cliente: rentabilidad y riesgo, exposición, diversificación, costes y encaje con su perfil."
@@ -300,7 +300,7 @@ portfolio:
     fit_funds_title: "Encaje de cada fondo"
     alerts_title: "Alertas"
     alerts_none: "La cartera no activa ninguna alerta."
-    risk_note: "La clase de riesgo (1 a 7) es el tramo de volatilidad del indicador de riesgo de PRIIPs en el que cae la volatilidad anualizada de la cartera, simulada con sus pesos actuales a partir de datos sintéticos (5 años, o todos los meses disponibles si hay al menos 3). Es una aproximación: no incluye el riesgo de crédito y no es el SRI de ningún producto."
+    risk_note: "La clase de riesgo (1 a 7) es la clase de riesgo de mercado de PRIIPs de la cartera (Reglamento Delegado (UE) 2017/653, anexo II): el tramo de su volatilidad equivalente al VaR, calculada con los precios mensuales de los últimos 5 años (simulados con sus pesos actuales a partir de datos sintéticos) y con el periodo de mantenimiento recomendado medio de sus fondos. No incluye el riesgo de crédito, así que no es el SRI de ningún producto."
     answer_yes: "Sí"
     column:
       fund: "Fondo"

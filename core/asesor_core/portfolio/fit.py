@@ -11,15 +11,17 @@ means three checks (`config/portfolio_v1.yaml`):
 - PF-RISK: the portfolio's indicative risk class stays within the firm's maximum SRI for
   the client's profile.
 
-**The indicative risk class is an approximation.** The PRIIPs summary risk indicator (SRI)
-of a product combines a market risk class, set by bands of VaR-equivalent volatility, with
-a credit risk class (Delegated Regulation (EU) 2017/653, Annex II). The SRI is not additive,
-so the funds' SRIs cannot be averaged. Instead, the portfolio's history (its current
-weights, rebalanced monthly) gives an annualised volatility, and the class is the band that
-holds it: over 5 years when the history has them, otherwise over every month available if
-there are at least 3 years. With less history, the class falls back to the highest SRI
-among the funds, and says so. # TODO-VERIFY: plain historical volatility only approximates
-the PRIIPs VaR-equivalent volatility, and credit risk is left out (see the YAML).
+**The indicative risk class is the portfolio's PRIIPs market risk class.** The PRIIPs
+summary risk indicator (SRI) of a product combines a market risk class with a credit risk
+class (Delegated Regulation (EU) 2017/653, Annex II). The SRI is not additive, so the funds'
+SRIs cannot be averaged. Instead, the portfolio is treated as one Category 2 product: its
+history (current weights, rebalanced monthly) over the past 5 years gives the VaR-equivalent
+volatility over the portfolio's recommended holding period, and the class is its band
+(`asesor_core.portfolio.priips`; the extra class for monthly prices is set in the YAML and
+not applied to the synthetic data). The holding
+period is the funds' average, weighted by their weight. Without 5 years of history, the
+class falls back to the highest SRI among the funds, and says so. Credit risk is left out,
+so the class is not an SRI.
 """
 
 from bisect import bisect_right
@@ -28,11 +30,13 @@ from decimal import Decimal
 from enum import StrEnum
 from typing import TYPE_CHECKING
 
+import numpy as np
 from pydantic import BaseModel, ConfigDict, Field
 
 from asesor_core.portfolio.history import portfolio_history
 from asesor_core.portfolio.metrics import validate_weights
-from asesor_core.portfolio.performance import volatility
+from asesor_core.portfolio.performance import MONTHS_PER_YEAR
+from asesor_core.portfolio.priips import log_returns, var_equivalent_volatility
 from asesor_core.portfolio.rules import PortfolioRuleId, PortfolioRules, RiskClassConfig
 from asesor_core.suitability.fit import (
     FitAssessment,
@@ -45,7 +49,7 @@ from asesor_core.suitability.products import ClientType
 from asesor_core.suitability.profile import AssessmentStatus, SuitabilityAssessment
 
 if TYPE_CHECKING:
-    from asesor_core.portfolio.data import FundHistoryProvider
+    from asesor_core.portfolio.data import FundDataProvider, FundHistoryProvider
 
 
 class _Frozen(BaseModel):
@@ -61,7 +65,7 @@ class PortfolioFitOutcome(StrEnum):
 
 
 class RiskBasis(StrEnum):
-    VOLATILITY = "volatility"
+    VEV = "vev"  # PRIIPs VaR-equivalent volatility of the portfolio
     MAX_FUND_SRI = "max_fund_sri"
 
 
@@ -70,9 +74,10 @@ class IndicativeRisk(_Frozen):
 
     risk_class: int = Field(ge=1, le=7)
     basis: RiskBasis
-    volatility_pct: Decimal | None = None  # annualised, 0-100
-    months: int | None = None  # months of returns behind the volatility
-    short_history: bool = False  # fewer months than the configured window
+    vev_pct: Decimal | None = None  # VaR-equivalent volatility, 0-100
+    months: int | None = None  # monthly returns behind the VEV
+    holding_years: Decimal | None = None  # recommended holding period used for the VEV
+    short_history: bool = False  # fewer months than the method needs
     min_months: int
 
     def params(self) -> dict[str, Decimal | int | str]:
@@ -81,8 +86,12 @@ class IndicativeRisk(_Frozen):
             "risk_class": self.risk_class,
             "basis": self.basis.value,
         }
-        if self.volatility_pct is not None and self.months is not None:
-            params |= {"volatility_pct": self.volatility_pct, "months": self.months}
+        if self.vev_pct is not None and self.months is not None and self.holding_years:
+            params |= {
+                "vev_pct": self.vev_pct,
+                "months": self.months,
+                "holding_years": self.holding_years,
+            }
         else:
             params["min_months"] = self.min_months
         return params
@@ -131,10 +140,31 @@ def volatility_risk_class(volatility_pct: Decimal, bands_pct: Sequence[Decimal])
     return bisect_right(list(bands_pct), volatility_pct) + 1
 
 
+def market_risk_class(vev_pct: Decimal, config: RiskClassConfig) -> int:
+    """The VEV band, raised for monthly prices (point 15) and capped at class 7."""
+    band = volatility_risk_class(vev_pct, config.volatility_bands_pct)
+    return min(band + config.monthly_data_class_increase, 7)
+
+
+def holding_years(
+    weights: Mapping[str, Decimal], provider: "FundDataProvider", config: RiskClassConfig
+) -> Decimal:
+    """The funds' recommended holding periods averaged by weight, at least the floor."""
+    average = sum(
+        (
+            weight * provider.get_fund(isin).recommended_holding_years
+            for isin, weight in weights.items()
+        ),
+        Decimal(0),
+    ) / Decimal(100)
+    return max(average, config.min_holding_years)
+
+
 def indicative_risk(
     weights: Mapping[str, Decimal], provider: "FundHistoryProvider", config: RiskClassConfig
 ) -> IndicativeRisk:
-    """The risk class of the portfolio's volatility, or the funds' highest SRI without history."""
+    """The PRIIPs market risk class of the portfolio, or the funds' highest SRI without
+    enough history."""
     validate_weights(weights)
     history = portfolio_history(weights, provider)
     available = len(history.values) - 1
@@ -146,15 +176,16 @@ def indicative_risk(
             min_months=config.min_months,
         )
     months = min(available, config.months)
-    annual = volatility(history, months)
-    assert annual is not None  # the history covers `months`
-    volatility_pct = Decimal(str(annual * 100))
+    prices = np.array(history.values[-(months + 1) :])
+    years = holding_years(weights, provider, config)
+    vev = var_equivalent_volatility(log_returns(prices), float(years), MONTHS_PER_YEAR)
+    vev_pct = Decimal(str(vev * 100))
     return IndicativeRisk(
-        risk_class=volatility_risk_class(volatility_pct, config.volatility_bands_pct),
-        basis=RiskBasis.VOLATILITY,
-        volatility_pct=volatility_pct,
+        risk_class=market_risk_class(vev_pct, config),
+        basis=RiskBasis.VEV,
+        vev_pct=vev_pct,
         months=months,
-        short_history=months < config.months,
+        holding_years=years,
         min_months=config.min_months,
     )
 

@@ -106,11 +106,18 @@ class AnalysisWindow(_Frozen):
 
 
 class RiskClassConfig(_Frozen):
-    """Volatility bands of the market risk classes 1 to 7, and the history they need."""
+    """PRIIPs market risk classes 1 to 7: VEV bands, the history they need and the
+    holding period of a portfolio (see `asesor_core.portfolio.priips`)."""
 
     months: int = Field(ge=12, le=120)
     min_months: int = Field(ge=12, le=120)
     volatility_bands_pct: tuple[Decimal, ...] = Field(min_length=6, max_length=6)
+    monthly_data_class_increase: int = Field(
+        ge=0, le=2, description="Extra classes when only monthly prices are available"
+    )
+    min_holding_years: Decimal = Field(
+        gt=0, le=30, description="Floor of the portfolio's recommended holding period"
+    )
 
     @model_validator(mode="after")
     def _check(self) -> Self:
@@ -196,7 +203,8 @@ def portfolio_message(
     """User-facing text for a check or an alert, in `lang`.
 
     `*_pct` values become percentages (with two decimal places for ongoing charges, as
-    elsewhere), `correlation` a number with two decimal places, `*_isin` and `*_isins` values
+    elsewhere), `correlation` a number with two decimal places, `holding_years` one with
+    one decimal place, `*_isin` and `*_isins` values
     fund names, `region` and `sector` translated labels, and `basis` (how the risk class was
     found) a translated phrase that can use the other values. Other values are shown as
     they are.
@@ -218,6 +226,8 @@ def portfolio_message(
             params[name] = format_percent(value, lang, decimals=pct_decimals)
         elif name == "correlation" and isinstance(value, Decimal):
             params[name] = format_number(value, lang, decimals=2)
+        elif name == "holding_years" and isinstance(value, Decimal):
+            params[name] = format_number(value, lang, decimals=1)
         else:
             params[name] = value
     if "basis" in result.params:

@@ -17,7 +17,9 @@ from asesor_core.portfolio.fit import (
     PortfolioFitOutcome,
     RiskBasis,
     assess_portfolio_fit,
+    holding_years,
     indicative_risk,
+    market_risk_class,
     risk_check,
     volatility_risk_class,
 )
@@ -122,6 +124,8 @@ def test_stage_must_match_prefix(tmp_path: Path, raw: dict[str, Any]) -> None:
         ({"min_months": 72}, "cannot exceed"),
         ({"volatility_bands_pct": ["0.5", "12", "5", "20", "30", "80"]}, "increasing"),
         ({"volatility_bands_pct": ["0", "5", "12", "20", "30", "80"]}, "positive"),
+        ({"monthly_data_class_increase": 3}, "less than or equal to 2"),
+        ({"min_holding_years": "0"}, "greater than 0"),
     ],
 )
 def test_risk_class_settings_are_checked(
@@ -187,38 +191,61 @@ def test_volatility_risk_class_bands(volatility_pct: str, risk_class: int) -> No
     assert volatility_risk_class(Decimal(volatility_pct), bands) == risk_class
 
 
-def test_indicative_risk_is_the_class_of_the_portfolio_volatility() -> None:
+def test_indicative_risk_is_the_class_of_the_portfolio_vev() -> None:
     money = indicative_risk(weights(**{MONEY_MARKET: 100}), REAL, RULES.risk_class)
     world = indicative_risk(weights(**{WORLD_INDEX: 100}), REAL, RULES.risk_class)
 
     assert (money.risk_class, world.risk_class) == (1, 4)
-    assert world.basis is RiskBasis.VOLATILITY
+    assert world.basis is RiskBasis.VEV
     assert world.months == 60 and not world.short_history
-    assert world.volatility_pct is not None and 12 <= world.volatility_pct < 20
-    # It is the volatility of the portfolio, not an average of the funds' volatilities: the
-    # two are loosely correlated, so a 50/50 mix is less volatile than the average.
+    assert world.vev_pct is not None and 12 <= world.vev_pct < 20
+    # It is the VEV of the portfolio, not an average of the funds' VEVs: the two are loosely
+    # correlated, so a 50/50 mix is less risky than the average.
     bonds = indicative_risk(weights(**{SHORT_BOND: 100}), REAL, RULES.risk_class)
     mixed = indicative_risk(weights(**{WORLD_INDEX: 50, SHORT_BOND: 50}), REAL, RULES.risk_class)
-    assert bonds.volatility_pct is not None and mixed.volatility_pct is not None
-    assert mixed.volatility_pct < (world.volatility_pct + bonds.volatility_pct) / 2
+    assert bonds.vev_pct is not None and mixed.vev_pct is not None
+    assert mixed.vev_pct < (world.vev_pct + bonds.vev_pct) / 2
 
 
-def test_a_young_fund_shortens_the_window() -> None:
+def test_single_fund_portfolios_get_their_fund_sri() -> None:
+    # The synthetic funds' SRIs are the bands of their own VEV, with their own holding period.
+    for fund in REAL.list_funds():
+        risk = indicative_risk({fund.isin: Decimal(100)}, REAL, RULES.risk_class)
+        assert risk.risk_class == fund.sri, fund.isin
+
+
+def test_holding_period_is_the_weighted_average_with_a_floor() -> None:
+    w = weights(**{WORLD_INDEX: 50, SHORT_BOND: 50})  # 5 and 1 years
+    assert holding_years(w, REAL, RULES.risk_class) == 3
+    assert holding_years(weights(**{MONEY_MARKET: 100}), REAL, RULES.risk_class) == 1
+    risk = indicative_risk(w, REAL, RULES.risk_class)
+    assert risk.holding_years == 3
+    assert risk.params()["holding_years"] == 3
+
+
+def test_monthly_data_raises_the_class_when_configured() -> None:
+    w = weights(**{WORLD_INDEX: 100})
+    config = RULES.risk_class.model_copy(update={"monthly_data_class_increase": 1})
+
+    assert indicative_risk(w, REAL, config).risk_class == 5
+    assert market_risk_class(Decimal(90), config) == 7  # never above class 7
+
+
+def test_a_young_fund_needs_five_years() -> None:
+    # The global bond fund has 58 months: a PRIIPs VEV with monthly prices needs 60.
     risk = indicative_risk(weights(**{GLOBAL_BONDS: 100}), REAL, RULES.risk_class)
 
-    assert risk.basis is RiskBasis.VOLATILITY
-    assert risk.months == 58 and risk.short_history
-    assert risk.risk_class == 3
+    assert risk.basis is RiskBasis.MAX_FUND_SRI and risk.short_history
+    assert risk.risk_class == REAL.get_fund(GLOBAL_BONDS).sri
 
 
 def test_without_enough_history_the_class_is_the_highest_fund_sri() -> None:
-    config = RULES.risk_class.model_copy(update={"months": 120, "min_months": 100})
-    risk = indicative_risk(weights(**{MONEY_MARKET: 90, GLOBAL_BONDS: 10}), REAL, config)
+    risk = indicative_risk(weights(**{MONEY_MARKET: 90, GLOBAL_BONDS: 10}), REAL, RULES.risk_class)
 
     assert risk.basis is RiskBasis.MAX_FUND_SRI
     assert risk.risk_class == REAL.get_fund(GLOBAL_BONDS).sri
-    assert risk.volatility_pct is None and risk.short_history
-    assert risk.params() == {"risk_class": 3, "basis": "max_fund_sri", "min_months": 100}
+    assert risk.vev_pct is None and risk.holding_years is None and risk.short_history
+    assert risk.params() == {"risk_class": 3, "basis": "max_fund_sri", "min_months": 60}
 
 
 def test_portfolio_of_suitable_funds_is_suitable() -> None:
@@ -273,8 +300,8 @@ def test_knowledge_failure_is_never_justified() -> None:
 
 
 def test_indicative_risk_above_the_profile_limit_is_not_suitable() -> None:
-    # Case 1: profile 1, max SRI 2. 85% money market + 15% global equity has a volatility
-    # below 5% (class 2); 50/50 is above it (class 3).
+    # Case 1: profile 1, max SRI 2. 85% money market + 15% global equity has a VEV below 5%
+    # (class 2); 50/50 is above it (class 3).
     within = fit(client(0), weights(**{MONEY_MARKET: 85, WORLD_INDEX: 15}))
     above = fit(client(0), weights(**{MONEY_MARKET: 50, WORLD_INDEX: 50}))
 
@@ -290,7 +317,7 @@ def test_risk_check_on_its_own_uses_the_same_class() -> None:
 
     assert not check.passed
     assert check.params["risk_class"] == fit(client(0), w).risk.risk_class
-    assert check.params["basis"] == "volatility" and check.params["months"] == 60
+    assert check.params["basis"] == "vev" and check.params["months"] == 60
 
 
 def test_unmet_sustainability_preferences_only() -> None:
@@ -423,25 +450,19 @@ def test_every_rule_message_formats_in_both_languages() -> None:
         for lang in Language:
             assert portfolio_message(check, RULES, REAL, lang)
     risk = next(c for c in result.checks if c.rule_id is PortfolioRuleId.RISK)
-    volatility = Decimal(risk.params["volatility_pct"])
+    vev = Decimal(risk.params["vev_pct"])
     text = portfolio_message(risk, RULES, REAL, Language.ES)
+    # Holding period: 50% x 0 years (money market) + 50% x 5 years (global equity).
     assert text == (
-        "La clase de riesgo orientativa de la cartera es 3 (según la volatilidad anualizada"
-        f" de la cartera, del {format_percent(volatility, Language.ES)} en 60 meses), por"
-        " encima del máximo de la entidad para este perfil (2)."
+        "La clase de riesgo orientativa de la cartera es 3 (según la volatilidad equivalente"
+        f" al VaR de la cartera, del {format_percent(vev, Language.ES)} con 60 meses de"
+        " precios y un periodo de mantenimiento de 2,5 años), por encima del máximo de la"
+        " entidad para este perfil (2)."
     )
 
 
 def test_risk_message_without_enough_history() -> None:
-    check = risk_check(
-        weights(**{GLOBAL_BONDS: 100}),
-        REAL,
-        FIT_RULES,
-        RULES.model_copy(
-            update={"risk_class": RULES.risk_class.model_copy(update={"min_months": 60})}
-        ),
-        1,
-    )
+    check = risk_check(weights(**{GLOBAL_BONDS: 100}), REAL, FIT_RULES, RULES, 1)
 
     assert portfolio_message(check, RULES, REAL, Language.EN).endswith(
         "class is 3 (the highest SRI among its funds, as the portfolio does not have 60"

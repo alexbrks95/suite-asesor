@@ -829,6 +829,17 @@
           "basis": {
             "$ref": "#/components/schemas/RiskBasis"
           },
+          "holding_years": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Holding Years"
+          },
           "min_months": {
             "title": "Min Months",
             "type": "integer"
@@ -855,7 +866,7 @@
             "title": "Short History",
             "type": "boolean"
           },
-          "volatility_pct": {
+          "vev_pct": {
             "anyOf": [
               {
                 "type": "string"
@@ -864,7 +875,7 @@
                 "type": "null"
               }
             ],
-            "title": "Volatility Pct"
+            "title": "Vev Pct"
           }
         },
         "required": [
@@ -2451,7 +2462,7 @@
         "type": "object"
       },
       "ReturnProfile": {
-        "description": "What the product is designed to deliver: the \"objectives\" of its target market.\n\nModelled on the return profile of the European MiFID Template (EMT); hedging and\n\"other\" are left out because no example product needs them. # TODO-VERIFY field\nnames and values against the EMT if a real data source is ever connected.",
+        "description": "What the product is designed to deliver: the \"objectives\" of its target market.\n\nModelled on the return profile of the European MiFID Template (EMT); hedging and\n\"other\" are left out because no example product needs them. How each field maps to\nthe EMT is in docs/regulatory_matrix.md.",
         "enum": [
           "preservation",
           "income",
@@ -2463,7 +2474,7 @@
       },
       "RiskBasis": {
         "enum": [
-          "volatility",
+          "vev",
           "max_fund_sri"
         ],
         "title": "RiskBasis",

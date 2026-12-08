@@ -59,8 +59,8 @@ class ReturnProfile(StrEnum):
     """What the product is designed to deliver: the "objectives" of its target market.
 
     Modelled on the return profile of the European MiFID Template (EMT); hedging and
-    "other" are left out because no example product needs them. # TODO-VERIFY field
-    names and values against the EMT if a real data source is ever connected.
+    "other" are left out because no example product needs them. How each field maps to
+    the EMT is in docs/regulatory_matrix.md.
     """
 
     PRESERVATION = "preservation"

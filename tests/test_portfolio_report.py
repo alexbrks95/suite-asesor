@@ -11,6 +11,7 @@ from asesor_core.common.clients import ExampleClient, load_clients
 from asesor_core.common.i18n import (
     Language,
     format_amount,
+    format_number,
     format_percent,
     format_years,
     translate,
@@ -356,21 +357,29 @@ def test_indicative_risk_text() -> None:
 
 def test_risk_basis_text() -> None:
     analysis = analysis_of(CLIENTS[0])
-    assert analysis.risk.volatility_pct is not None
-    volatility = format_percent(analysis.risk.volatility_pct, Language.ES)
+    risk = analysis.risk
+    assert risk.vev_pct is not None and risk.holding_years is not None
+    vev = format_percent(risk.vev_pct, Language.ES)
+    years = format_number(risk.holding_years, Language.ES, decimals=1)
 
     assert risk_basis_text(analysis, Language.ES) == (
-        f"Clase de riesgo orientativa {analysis.risk.risk_class}: según la volatilidad"
-        f" anualizada de la cartera, del {volatility} en 60 meses."
+        f"Clase de riesgo orientativa {risk.risk_class}: según la volatilidad equivalente al"
+        f" VaR de la cartera, del {vev} con 60 meses de precios y un periodo de mantenimiento"
+        f" de {years} años."
     )
     fallback = analysis.model_copy(
         update={
-            "risk": analysis.risk.model_copy(
-                update={"basis": RiskBasis.MAX_FUND_SRI, "volatility_pct": None, "months": None}
+            "risk": risk.model_copy(
+                update={
+                    "basis": RiskBasis.MAX_FUND_SRI,
+                    "vev_pct": None,
+                    "months": None,
+                    "holding_years": None,
+                }
             )
         }
     )
-    assert "does not have 36 months of history" in risk_basis_text(fallback, Language.EN)
+    assert "does not have 60 months of history" in risk_basis_text(fallback, Language.EN)
 
 
 @pytest.mark.parametrize("lang", list(Language))
@@ -399,7 +408,7 @@ def test_ter_alert_shows_two_decimals_like_the_summary() -> None:
     analysis = analysis_of(CLIENTS[0])
     ter = next(a for a in analysis.alerts if a.rule_id is PortfolioRuleId.TER)
     [(_, message)] = rule_items([ter], RULES, PROVIDER, Language.ES)
-    assert "1,65 %" in message and "1,40 %" in message
+    assert "1,65 %" in message and "1,52 %" in message
 
 
 def test_profile_level_label_matches_profile_label() -> None:

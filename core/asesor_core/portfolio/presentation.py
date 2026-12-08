@@ -55,13 +55,14 @@ def indicative_risk_text(analysis: PortfolioAnalysis, lang: Language) -> str:
 
 
 def risk_basis_text(analysis: PortfolioAnalysis, lang: Language) -> str:
-    """What the risk class is based on, e.g. "... volatilidad anualizada del 14,3 % en 60 meses"."""
+    """What the risk class is based on, e.g. "... volatilidad equivalente al VaR del 14,3 % ..."."""
     risk = analysis.risk
     params: dict[str, object] = {"min_months": risk.min_months}
-    if risk.volatility_pct is not None:
+    if risk.vev_pct is not None and risk.holding_years is not None:
         params |= {
-            "volatility_pct": format_percent(risk.volatility_pct, lang),
+            "vev_pct": format_percent(risk.vev_pct, lang),
             "months": risk.months,
+            "holding_years": format_number(risk.holding_years, lang, decimals=1),
         }
     basis = translate(f"portfolio.risk_basis.{risk.basis.value}", lang, **params)
     return translate("portfolio.page.risk_summary", lang, risk_class=risk.risk_class, basis=basis)
