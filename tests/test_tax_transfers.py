@@ -12,11 +12,11 @@ from asesor_core.tax.transfers import (
 )
 
 PROVIDER = LocalFundDataProvider()
-SPANISH = PROVIDER.get_fund("ZZFND0000013")
-IRISH = PROVIDER.get_fund("ZZFND0000047")
-ETF = PROVIDER.get_fund("ZZFND0000062")
-UNREGISTERED = PROVIDER.get_fund("ZZFND0000112")
-FEW_HOLDERS = PROVIDER.get_fund("ZZFND0000120")
+SPANISH = PROVIDER.get_fund("AAFND0000019")
+IRISH = PROVIDER.get_fund("AAFND0000043")
+ETF = PROVIDER.get_fund("AAFND0000068")
+UNREGISTERED = PROVIDER.get_fund("AAFND0000118")
+FEW_HOLDERS = PROVIDER.get_fund("AAFND0000126")
 
 
 def codes(fund: Fund) -> list[TransferReasonCode]:

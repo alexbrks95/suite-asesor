@@ -44,7 +44,7 @@ REPORTS = [
             cover(1)
             | {
                 "portfolio": lots(1),
-                "target_weights": {"ZZFND0000047": "60", "ZZFND0000104": "40"},
+                "target_weights": {"AAFND0000043": "60", "AAFND0000100": "40"},
                 "tax_year": 2026,
             }
         ),
@@ -92,7 +92,7 @@ def test_report_errors_are_problems() -> None:
         client.post(
             "/v1/reports/migration-plan",
             json=cover(1)
-            | {"portfolio": lots(1), "target_weights": {"ZZFND0000047": "10"}, "tax_year": 2026},
+            | {"portfolio": lots(1), "target_weights": {"AAFND0000043": "10"}, "tax_year": 2026},
         ),
         422,
         "invalid-weights",

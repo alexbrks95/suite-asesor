@@ -70,7 +70,7 @@ The same engine is exposed as a versioned REST API under `/v1`: questionnaire, r
 
 ## Security and compliance
 
-- **Fictitious data only.** No real client data anywhere. The fund ISINs are valid (format and check digit) but use the prefix `ZZ`, which is not a country code, so they can never match a real product.
+- **Fictitious data only.** No real client data anywhere. The fund ISINs are valid (format and check digit) but use the prefix `AA`, which is neither a country code nor one of the ISIN prefixes in use or reserved (ISO 6166:2021 and ANNA's list), so they can never match a real product.
 - **Pseudonymisation with HMAC.** Clients are identified by a random pseudonym. The audit log stores the result of the assessment, not the answers: they are replaced by an HMAC-SHA256 with a secret key, because a plain hash of answers from a closed questionnaire could be reversed by trying every combination ([ADR 0003](docs/adr/0003-audit-retention-vs-erasure.md)).
 - **Audit chain with an anchor.** Each entry is an HMAC of its canonical JSON chained to the previous one, and a separate anchor holds the number and hash of the last entry, so deleting the last lines is also detected. The key (`AUDIT_HMAC_KEY`) is read from `.env` or the deployment's secrets, never from the repository.
 - **Versioned parameters with their source.** Regulatory rules and tax parameters are in YAML files under [config/](config), each with its version, validity dates, source and date of last review; tax parameters are organised by tax year. Nothing regulatory is hard-coded.

@@ -53,7 +53,7 @@ FIT_RULES = load_fit_rules()
 QUESTIONNAIRE = load_questionnaire()
 CLIENTS = load_clients()
 MODERATE = CLIENTS[1]
-MODERATE_TARGET = {"ZZFND0000047": D(50), "ZZFND0000104": D(30), "ZZFND0000138": D(20)}
+MODERATE_TARGET = {"AAFND0000043": D(50), "AAFND0000100": D(30), "AAFND0000134": D(20)}
 GENERATED = datetime(2026, 12, 8, 10, 30, tzinfo=UTC)
 CLIENT_ID = UUID("00000000-0000-4000-8000-000000000001")
 
@@ -112,14 +112,14 @@ def test_deferred_tax_is_what_redemption_pays_before_the_last_year() -> None:
 
 def test_illustrative_target_uses_suitable_switchable_funds() -> None:
     conservative = illustrative_target(assessment(0), PROVIDER, FIT_RULES, 2026)
-    assert conservative == {"ZZFND0000088": D(50), "ZZFND0000096": D(50)}
+    assert conservative == {"AAFND0000084": D(50), "AAFND0000092": D(50)}
 
 
 def test_illustrative_target_can_include_funds_if_preferences_adapted() -> None:
     strict = illustrative_target(assessment(1), PROVIDER, FIT_RULES, 2026)
-    assert strict == {"ZZFND0000138": D(100)}
+    assert strict == {"AAFND0000134": D(100)}
     wide = illustrative_target(assessment(1), PROVIDER, FIT_RULES, 2026, True)
-    assert "ZZFND0000138" in wide and len(wide) > 1
+    assert "AAFND0000134" in wide and len(wide) > 1
     assert sum(wide.values(), D(0)) == 100
     assert all(weight == weight.quantize(D("0.01")) for weight in wide.values())
     for isin in wide:
@@ -130,7 +130,7 @@ def test_illustrative_target_can_include_funds_if_preferences_adapted() -> None:
             FitOutcome.SUITABLE_IF_PREFERENCES_ADAPTED,
         )
     # The ETF is suitable if the client adapts their preferences, but cannot be switched to.
-    assert "ZZFND0000062" not in wide
+    assert "AAFND0000068" not in wide
 
 
 def test_illustrative_target_is_empty_while_contradictions_are_pending() -> None:
@@ -148,16 +148,16 @@ def test_illustrative_target_with_uneven_split() -> None:
 
 
 def test_target_from_rows() -> None:
-    rows = [("ZZFND0000047", 60.0), (None, None), ("ZZFND0000104", D(40))]
-    assert target_from_rows(rows) == {"ZZFND0000047": D(60), "ZZFND0000104": D(40)}
+    rows = [("AAFND0000043", 60.0), (None, None), ("AAFND0000100", D(40))]
+    assert target_from_rows(rows) == {"AAFND0000043": D(60), "AAFND0000100": D(40)}
 
 
 @pytest.mark.parametrize(
     ("rows", "code"),
     [
-        ([("ZZFND0000047", None)], "incomplete"),
+        ([("AAFND0000043", None)], "incomplete"),
         ([(None, 100)], "incomplete"),
-        ([("ZZFND0000047", 50), ("ZZFND0000047", 50)], "duplicate"),
+        ([("AAFND0000043", 50), ("AAFND0000043", 50)], "duplicate"),
     ],
 )
 def test_target_rows_with_errors(rows: list, code: str) -> None:
@@ -166,7 +166,7 @@ def test_target_rows_with_errors(rows: list, code: str) -> None:
     assert error.value.code == code
 
 
-@pytest.mark.parametrize("rows", [[("ZZFND0000047", 90)], [], [("ZZFND0000047", 0)]])
+@pytest.mark.parametrize("rows", [[("AAFND0000043", 90)], [], [("AAFND0000043", 0)]])
 def test_target_rows_with_wrong_weights(rows: list) -> None:
     with pytest.raises(WeightsError):
         target_from_rows(rows)
@@ -227,8 +227,8 @@ def test_transfer_requirements_and_funds(lang: Language) -> None:
     assert len(rows) == len(PROVIDER.list_funds())
     assert all(len(row) == len(TRANSFERABILITY_COLUMNS) for row in rows)
     by_isin = {row[1]: row for row in rows}
-    assert by_isin["ZZFND0000047"][2:] == (translate("common.yes", lang), DASH)
-    assert "TAX-TRF-ETF" in by_isin["ZZFND0000062"][3]
+    assert by_isin["AAFND0000043"][2:] == (translate("common.yes", lang), DASH)
+    assert "TAX-TRF-ETF" in by_isin["AAFND0000068"][3]
 
 
 # --- Migration presentation -----------------------------------------------------------------
@@ -261,7 +261,7 @@ def test_migration_rows_with_deferred_loss_and_pending_losses() -> None:
     current = Portfolio(
         positions=(
             Position(
-                isin="ZZFND0000112",
+                isin="AAFND0000118",
                 lots=(
                     Lot(purchase_date=date(2020, 1, 10), units=D(6), unit_price=D(250)),
                     Lot(purchase_date=date(2026, 10, 15), units=D(4), unit_price=D(190)),
@@ -269,7 +269,7 @@ def test_migration_rows_with_deferred_loss_and_pending_losses() -> None:
             ),
         )
     )
-    plan = plan_migration(current, {"ZZFND0000112": D(40), "ZZFND0000070": D(60)}, PROVIDER, 2026)
+    plan = plan_migration(current, {"AAFND0000118": D(40), "AAFND0000076": D(60)}, PROVIDER, 2026)
     sale = next(m for m in plan.moves if m.kind is MoveKind.SALE)
     assert sale.deferred_loss < 0
     rows = move_rows(plan, PROVIDER, Language.ES)
@@ -319,7 +319,7 @@ def test_migration_report(lang: Language) -> None:
 
 
 def test_migration_report_without_alerts_or_client_label() -> None:
-    plan = plan_migration(moderate_portfolio(), {"ZZFND0000047": D(100)}, PROVIDER, 2026)
+    plan = plan_migration(moderate_portfolio(), {"AAFND0000043": D(100)}, PROVIDER, 2026)
     plan = plan.model_copy(update={"alerts": ()})
     text = pdf_text(
         migration_report(

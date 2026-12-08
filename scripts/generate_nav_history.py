@@ -166,19 +166,38 @@ BLENDS: dict[str, dict[str, float]] = {
 # beta to the benchmark, gross alpha before charges (annual), tracking error (annual) and
 # launch date (None: older than the history). Index funds have beta 1 and no alpha.
 FUND_MODEL: dict[str, tuple[float, float, float, date | None]] = {
-    "ZZFND0000013": (1.15, 0.000, 0.030, None),  # flexible multi-asset
-    "ZZFND0000021": (1.10, 0.000, 0.015, None),  # moderate multi-asset
-    "ZZFND0000039": (1.00, 0.003, 0.035, None),  # global equity select
-    "ZZFND0000047": (1.00, 0.000, 0.0010, None),  # MSCI World index fund
-    "ZZFND0000054": (1.00, 0.000, 0.0030, None),  # emerging markets index fund
-    "ZZFND0000062": (1.00, 0.000, 0.0008, None),  # MSCI World ETF
-    "ZZFND0000070": (1.00, 0.000, 0.0015, None),  # S&P 500 index fund
-    "ZZFND0000088": (1.00, 0.000, 0.0040, None),  # short-term bonds
-    "ZZFND0000096": (1.00, 0.000, 0.0005, None),  # money market
-    "ZZFND0000104": (1.00, 0.000, 0.0015, month_end(2022, 1)),  # global bonds index fund
-    "ZZFND0000112": (1.05, 0.030, 0.040, None),  # European value
-    "ZZFND0000120": (1.05, 0.000, 0.050, None),  # global technology
-    "ZZFND0000138": (0.90, 0.020, 0.015, None),  # flexible euro bonds
+    "AAFND0000019": (1.15, 0.000, 0.030, None),  # flexible multi-asset
+    "AAFND0000027": (1.10, 0.000, 0.015, None),  # moderate multi-asset
+    "AAFND0000035": (1.00, 0.003, 0.035, None),  # global equity select
+    "AAFND0000043": (1.00, 0.000, 0.0010, None),  # MSCI World index fund
+    "AAFND0000050": (1.00, 0.000, 0.0030, None),  # emerging markets index fund
+    "AAFND0000068": (1.00, 0.000, 0.0008, None),  # MSCI World ETF
+    "AAFND0000076": (1.00, 0.000, 0.0015, None),  # S&P 500 index fund
+    "AAFND0000084": (1.00, 0.000, 0.0040, None),  # short-term bonds
+    "AAFND0000092": (1.00, 0.000, 0.0005, None),  # money market
+    "AAFND0000100": (1.00, 0.000, 0.0015, month_end(2022, 1)),  # global bonds index fund
+    "AAFND0000118": (1.05, 0.030, 0.040, None),  # European value
+    "AAFND0000126": (1.05, 0.000, 0.050, None),  # global technology
+    "AAFND0000134": (0.90, 0.020, 0.015, None),  # flexible euro bonds
+}
+
+# Each fund's own random stream for its tracking error. The numbers are the last digits of
+# the ISINs the series were first generated with (prefix ZZ, until December 2026), kept so
+# that renaming a fund does not change its history.
+NOISE_STREAMS: dict[str, int] = {
+    "AAFND0000019": 13,
+    "AAFND0000027": 21,
+    "AAFND0000035": 39,
+    "AAFND0000043": 47,
+    "AAFND0000050": 54,
+    "AAFND0000068": 62,
+    "AAFND0000076": 70,
+    "AAFND0000084": 88,
+    "AAFND0000092": 96,
+    "AAFND0000100": 104,
+    "AAFND0000118": 112,
+    "AAFND0000126": 120,
+    "AAFND0000134": 138,
 }
 
 
@@ -243,7 +262,7 @@ def fund_returns(
     fund: Fund, benchmark: np.ndarray, cash: np.ndarray, months: int, seed: int = SEED
 ) -> np.ndarray:
     beta, alpha, tracking_error, _ = FUND_MODEL[fund.isin]
-    noise = np.random.default_rng([seed, int(fund.isin[5:])]).standard_normal(months)
+    noise = np.random.default_rng([seed, NOISE_STREAMS[fund.isin]]).standard_normal(months)
     charges = float(fund.ter_pct) / 100
     return (
         cash

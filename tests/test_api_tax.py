@@ -16,7 +16,7 @@ from tests.api_helpers import CLIENTS, DISCLAIMER_EN, assert_problem, client
 
 PROVIDER = fund_provider()
 RULES = tax_rules()
-TARGET = {"ZZFND0000047": "50", "ZZFND0000104": "30", "ZZFND0000138": "20"}
+TARGET = {"AAFND0000043": "50", "AAFND0000100": "30", "AAFND0000134": "20"}
 SIMULATION: dict[str, Any] = {
     "initial_capital": "10000",
     "gross_return_pct": "7",
@@ -149,7 +149,7 @@ def test_migration_plan_with_other_income_and_pending_losses() -> None:
 
 def test_migration_target_that_does_not_add_up() -> None:
     response = client.post(
-        "/v1/tax/migration-plan", json=migration_body(target_weights={"ZZFND0000047": "90"})
+        "/v1/tax/migration-plan", json=migration_body(target_weights={"AAFND0000043": "90"})
     )
 
     body = assert_problem(response, 422, "invalid-weights")
@@ -205,7 +205,7 @@ def test_migration_moves_date_must_fit_the_tax_year_and_the_lots(
 
 def test_migration_to_an_invalid_isin() -> None:
     response = client.post(
-        "/v1/tax/migration-plan", json=migration_body(target_weights={"ZZFND0000048": "100"})
+        "/v1/tax/migration-plan", json=migration_body(target_weights={"AAFND0000044": "100"})
     )
 
     assert_problem(response, 422, "invalid-isin")
@@ -215,7 +215,7 @@ def test_migration_to_an_invalid_isin() -> None:
 
 
 @pytest.mark.parametrize(
-    ("isin", "transferable"), [("ZZFND0000047", True), ("ZZFND0000062", False)]
+    ("isin", "transferable"), [("AAFND0000043", True), ("AAFND0000068", False)]
 )
 def test_transferability_is_the_engine_result(isin: str, transferable: bool) -> None:
     response = client.get(f"/v1/funds/{isin}/transferability", params={"tax_year": 2026})
@@ -229,7 +229,7 @@ def test_transferability_is_the_engine_result(isin: str, transferable: bool) -> 
 
 
 def test_an_etf_cannot_be_switched() -> None:
-    body = client.get("/v1/funds/ZZFND0000062/transferability", params={"lang": "en"}).json()
+    body = client.get("/v1/funds/AAFND0000068/transferability", params={"lang": "en"}).json()
 
     assert body["tax_year"] == max(RULES.tax_years)
     assert body["reasons"] == [
@@ -254,6 +254,6 @@ def test_transferability_of_an_invalid_isin() -> None:
 
 
 def test_transferability_of_a_year_without_parameters() -> None:
-    response = client.get("/v1/funds/ZZFND0000047/transferability", params={"tax_year": 2000})
+    response = client.get("/v1/funds/AAFND0000043/transferability", params={"tax_year": 2000})
 
     assert_problem(response, 422, "unknown-tax-year")

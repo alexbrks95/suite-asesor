@@ -287,14 +287,14 @@ def test_case_2_performance() -> None:
         "Bloomberg Euro Aggregate",
     }
     assert set(perf.portfolio.risk) == {12, 36, 60}
-    world, etf = perf.funds["ZZFND0000047"], perf.funds["ZZFND0000062"]
+    world, etf = perf.funds["AAFND0000043"], perf.funds["AAFND0000068"]
     # Index funds: beta about 1 and a tracking error of a few basis points against the index.
     for fund in (world, etf):
         stats = fund.risk[36]
         assert stats.beta == pytest.approx(1.0, abs=0.01)
         assert stats.tracking_error is not None and stats.tracking_error < 0.002
         assert stats.alpha is not None and stats.alpha < 0  # their charges
-    assert perf.correlations.get("ZZFND0000047", "ZZFND0000062") == pytest.approx(1.0, abs=0.001)
+    assert perf.correlations.get("AAFND0000043", "AAFND0000068") == pytest.approx(1.0, abs=0.001)
     assert perf.diversification is not None and 1 <= perf.diversification.ratio < 1.2
     assert perf.diversification.portfolio_volatility == pytest.approx(
         perf.portfolio.risk[36].volatility
@@ -306,8 +306,8 @@ def test_case_2_performance() -> None:
 
 
 def test_every_figure_of_a_young_fund_is_missing_before_its_launch() -> None:
-    perf = analyse_performance({"ZZFND0000104": Decimal(100)}, PROVIDER, 36)
-    fund = perf.funds["ZZFND0000104"]
+    perf = analyse_performance({"AAFND0000100": Decimal(100)}, PROVIDER, 36)
+    fund = perf.funds["AAFND0000100"]
 
     assert fund.start == month_end(2022, 1)
     assert fund.period(Period.Y3).cumulative is not None
@@ -318,7 +318,7 @@ def test_every_figure_of_a_young_fund_is_missing_before_its_launch() -> None:
 
 
 def test_correlation_matrix_type() -> None:
-    perf = analyse_performance({"ZZFND0000047": Decimal(100)}, PROVIDER, 36)
+    perf = analyse_performance({"AAFND0000043": Decimal(100)}, PROVIDER, 36)
     assert isinstance(perf.correlations, CorrelationMatrix)
     assert perf.correlations.pairs() == ()
 
@@ -332,9 +332,9 @@ def test_repeated_holdings_add_up_across_funds() -> None:
     weights = portfolio_weights(portfolio, PROVIDER)
     holdings = repeated_holdings(weights, PROVIDER)
 
-    tech, sp500 = PROVIDER.get_fund("ZZFND0000120"), PROVIDER.get_fund("ZZFND0000070")
+    tech, sp500 = PROVIDER.get_fund("AAFND0000126"), PROVIDER.get_fund("AAFND0000076")
     nvidia = holdings[0]
-    assert nvidia.name == "NVIDIA" and nvidia.isins == ("ZZFND0000120", "ZZFND0000070")
+    assert nvidia.name == "NVIDIA" and nvidia.isins == ("AAFND0000126", "AAFND0000076")
     by_name = {
         fund.isin: {h.name: h.weight_pct for h in fund.top_holdings} for fund in (tech, sp500)
     }
@@ -349,4 +349,4 @@ def test_repeated_holdings_add_up_across_funds() -> None:
 
 
 def test_one_fund_repeats_nothing() -> None:
-    assert repeated_holdings({"ZZFND0000047": Decimal(100)}, PROVIDER) == ()
+    assert repeated_holdings({"AAFND0000043": Decimal(100)}, PROVIDER) == ()

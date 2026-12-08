@@ -18,11 +18,11 @@ from pydantic_core import PydanticCustomError
 # Pydantic error type of an invalid ISIN, so adapters can tell it from other errors.
 INVALID_ISIN_ERROR = "invalid_isin"
 
-# "ZZ" is a user-assigned code in ISO 3166-1, so no country has it, and ISIN prefixes are
-# country codes or a few codes for international securities (ISO 6166). The risk that a
-# real ISIN starts with it is therefore very low, but it cannot be ruled out: ANNA does
-# not publish the prefixes its members use. # TODO-VERIFY with ANNA if this ever matters.
-FICTITIOUS_PREFIX = "ZZ"
+# "AA" is a user-assigned code in ISO 3166-1, so no country has it. It is also outside the
+# codes ISO 6166:2021 reserves for ISINs ("XS", "EZ", "ZZ"; clause 4.1) and outside the
+# Registration Authority's list of ISIN prefixes (ANNA, "RA List of ISIN Prefixes", January
+# 2024), checked on 2026-12-08. "ZZ", used before, is reserved for derivatives.
+FICTITIOUS_PREFIX = "AA"
 
 _ISIN_PATTERN = re.compile(r"^[A-Z]{2}[A-Z0-9]{9}[0-9]$")
 _NSIN_PATTERN = re.compile(r"^[A-Z0-9]{9}$")

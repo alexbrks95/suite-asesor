@@ -108,7 +108,7 @@ def test_reduction_in_yield_equals_the_ter(
 
 def test_reference_ter_weights_each_fund_by_its_category() -> None:
     # Bonds (0.83 %) and equity (1.43 %), half and half.
-    weights = {"ZZFND0000138": Decimal(50), "ZZFND0000047": Decimal(50)}
+    weights = {"AAFND0000134": Decimal(50), "AAFND0000043": Decimal(50)}
 
     assert reference_ter(weights, REAL, RULES) == Decimal("1.13")
 
@@ -158,7 +158,7 @@ INDEX = _history(BENCHMARK, BENCH_RETURNS)
 
 
 def _fund(isin: str, ter: str, category: FundCategory = FundCategory.EQUITY) -> Fund:
-    template = REAL.get_fund("ZZFND0000039")  # actively managed global equity
+    template = REAL.get_fund("AAFND0000035")  # actively managed global equity
     return template.model_copy(
         update={"isin": isin, "ter_pct": Decimal(ter), "category": category, "benchmark": BENCHMARK}
     )
@@ -280,7 +280,7 @@ def test_ter_alert_at_the_reference_is_not_raised() -> None:
 def test_ter_alert_message() -> None:
     (alert,) = [
         a
-        for a in portfolio_alerts({"ZZFND0000039": Decimal(100)}, REAL, RULES)
+        for a in portfolio_alerts({"AAFND0000035": Decimal(100)}, REAL, RULES)
         if a.rule_id is PortfolioRuleId.TER
     ]
     text = portfolio_message(alert, RULES, REAL, Language.ES)
@@ -305,19 +305,19 @@ def test_demo_funds_show_both_cases() -> None:
     }
 
     # Charges above the reference for bond funds, made up for by the results.
-    bond = costs["ZZFND0000138"]
+    bond = costs["AAFND0000134"]
     assert bond.category is FundCategory.BONDS and bond.above_reference
     assert bond.verdict is CostVerdict.COVERED
-    assert costs["ZZFND0000112"].verdict is CostVerdict.COVERED  # European value
+    assert costs["AAFND0000118"].verdict is CostVerdict.COVERED  # European value
     # Charges above the reference, not made up for.
     assert {isin for isin, c in costs.items() if c.unjustified} == {
-        "ZZFND0000013",
-        "ZZFND0000021",
-        "ZZFND0000039",
-        "ZZFND0000120",
+        "AAFND0000019",
+        "AAFND0000027",
+        "AAFND0000035",
+        "AAFND0000126",
     }
     # Index funds trail their index by about their charges.
-    world = costs["ZZFND0000047"]
+    world = costs["AAFND0000043"]
     assert world.net_alpha is not None and -0.005 < world.net_alpha < 0
 
 
@@ -330,7 +330,7 @@ def test_case_alerts_name_each_fund_whose_charges_are_not_justified() -> None:
         by_case.append([a.params["fund_isin"] for a in alerts if a.rule_id is PortfolioRuleId.TER])
 
     assert by_case == [
-        ["ZZFND0000013", "ZZFND0000021", "ZZFND0000039"],  # by weight
+        ["AAFND0000019", "AAFND0000027", "AAFND0000035"],  # by weight
         [],  # its active bond fund charges more than its category, but has covered it
-        ["ZZFND0000120"],
+        ["AAFND0000126"],
     ]

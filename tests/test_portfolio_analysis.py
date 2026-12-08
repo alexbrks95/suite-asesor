@@ -40,13 +40,13 @@ QUESTIONNAIRE = load_questionnaire()
 REAL = LocalFundDataProvider()
 CLIENTS = load_clients()
 
-MONEY_MARKET = "ZZFND0000096"  # SRI 1, fits everyone
-SHORT_BOND = "ZZFND0000088"  # SRI 2, fits everyone
-WORLD_INDEX = "ZZFND0000047"  # SRI 4, tolerance 3
-WORLD_ETF = "ZZFND0000062"
-EMERGING = "ZZFND0000054"  # SRI 4, tolerance 4
-TECH = "ZZFND0000120"  # knowledge 2
-GLOBAL_BONDS = "ZZFND0000104"  # launched in January 2022: 58 months of history
+MONEY_MARKET = "AAFND0000092"  # SRI 1, fits everyone
+SHORT_BOND = "AAFND0000084"  # SRI 2, fits everyone
+WORLD_INDEX = "AAFND0000043"  # SRI 4, tolerance 3
+WORLD_ETF = "AAFND0000068"
+EMERGING = "AAFND0000050"  # SRI 4, tolerance 4
+TECH = "AAFND0000126"  # knowledge 2
+GLOBAL_BONDS = "AAFND0000100"  # launched in January 2022: 58 months of history
 
 
 def client(index: int, **changes: str) -> SuitabilityAssessment:
@@ -364,8 +364,8 @@ def test_case_1_alerts_on_costs_and_correlation() -> None:
     # The flexible multi-asset fund (80% equities) moves with the global equity fund.
     correlation = alerts[3].params
     assert (correlation["fund_a_isin"], correlation["fund_b_isin"]) == (
-        "ZZFND0000013",
-        "ZZFND0000039",
+        "AAFND0000019",
+        "AAFND0000035",
     )
     assert Decimal("0.90") <= Decimal(correlation["correlation"]) < 1
     assert correlation["months"] == 36
@@ -394,7 +394,7 @@ def test_case_3_alerts_on_concentration_and_repeated_holdings() -> None:
     }
     holdings = [a.params for a in alerts if a.rule_id is PortfolioRuleId.HOLDING]
     assert [h["holding"] for h in holdings] == ["NVIDIA", "Microsoft", "Apple"]
-    assert holdings[0]["funds_isins"] == f"{TECH},ZZFND0000070"
+    assert holdings[0]["funds_isins"] == f"{TECH},AAFND0000076"
     # 60.9% x 10.2% (technology fund) + 39.1% x 6.7% (S&P 500 fund), from the top 10.
     assert round(Decimal(holdings[0]["weight_pct"]), 2) == Decimal("8.82")
 

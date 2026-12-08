@@ -19,8 +19,8 @@ from tests.api_helpers import (
 )
 
 FIT_RULES = load_fit_rules()
-MONEY_MARKET = "ZZFND0000096"  # a fund: suitable for case 1
-TECH = "ZZFND0000120"  # a fund: needs more knowledge than case 1 has
+MONEY_MARKET = "AAFND0000092"  # a fund: suitable for case 1
+TECH = "AAFND0000126"  # a fund: needs more knowledge than case 1 has
 
 
 def core_assessment(index: int, **changes: str):
@@ -192,14 +192,14 @@ def test_fit_of_a_pending_assessment_is_pending() -> None:
 
 def test_fit_with_an_invalid_isin() -> None:
     response = client.post(
-        "/v1/suitability/fit", json={"answers": answers(0), "isin": "ZZFND0000097"}
+        "/v1/suitability/fit", json={"answers": answers(0), "isin": "AAFND0000093"}
     )
 
     body = assert_problem(response, 422, "invalid-isin")
     assert body["errors"][0]["loc"] == ["body", "isin"]
 
 
-@pytest.mark.parametrize("isin", ["ZZFND0000048", "ES0000000000"])
+@pytest.mark.parametrize("isin", ["AAFND0000044", "ES0000000000"])
 def test_fit_of_a_product_sent_with_an_invalid_isin(isin: str) -> None:
     # A wrong check digit, and a real-looking ISIN without the fictitious prefix.
     product = load_products()[0].model_dump(mode="json") | {"isin": isin}

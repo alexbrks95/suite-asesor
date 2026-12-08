@@ -28,7 +28,7 @@ from tests.api_helpers import (
 
 PROVIDER = fund_provider()
 RULES = portfolio_rules()
-WEIGHTS = {"ZZFND0000047": "40", "ZZFND0000088": "35", "ZZFND0000104": "25"}
+WEIGHTS = {"AAFND0000043": "40", "AAFND0000084": "35", "AAFND0000100": "25"}
 
 
 def lots(index: int) -> dict[str, Any]:
@@ -104,7 +104,7 @@ def test_analysis_of_weights() -> None:
         {isin: Decimal(w) for isin, w in WEIGHTS.items()}, Decimal(50000), PROVIDER, RULES
     )
     assert body["analysis"] == expected.model_dump(mode="json")
-    assert Decimal(body["analysis"]["values"]["ZZFND0000047"]) == 20000
+    assert Decimal(body["analysis"]["values"]["AAFND0000043"]) == 20000
     assert body["alerts"] == []
 
 
@@ -115,7 +115,7 @@ def test_weights_default_to_one_hundred_thousand_euros() -> None:
 
 
 def test_weights_that_do_not_add_up() -> None:
-    response = analysis({"weights": {"ZZFND0000047": "60", "ZZFND0000088": "30"}})
+    response = analysis({"weights": {"AAFND0000043": "60", "AAFND0000084": "30"}})
 
     body = assert_problem(response, 422, "invalid-weights")
     assert "not 90" in body["errors"][0]["msg"]
@@ -123,14 +123,14 @@ def test_weights_that_do_not_add_up() -> None:
 
 def test_the_engine_checks_weights_and_total_too() -> None:
     with pytest.raises(WeightsError):
-        analyse_weights({"ZZFND0000047": Decimal(90)}, Decimal(1000), PROVIDER, RULES)
+        analyse_weights({"AAFND0000043": Decimal(90)}, Decimal(1000), PROVIDER, RULES)
     with pytest.raises(ValueError, match="total value"):
-        analyse_weights({"ZZFND0000047": Decimal(100)}, Decimal(0), PROVIDER, RULES)
+        analyse_weights({"AAFND0000043": Decimal(100)}, Decimal(0), PROVIDER, RULES)
 
 
 def test_invalid_isin_in_the_lots() -> None:
     portfolio = lots(0)
-    portfolio["positions"][0]["isin"] = "ZZFND0000014"
+    portfolio["positions"][0]["isin"] = "AAFND0000010"
     response = analysis({"portfolio": portfolio})
 
     body = assert_problem(response, 422, "invalid-isin")

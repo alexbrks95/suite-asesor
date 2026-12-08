@@ -140,7 +140,7 @@ def test_one_fund_portfolio_is_the_fund() -> None:
 
 def test_case_1_funds_share_most_of_their_top_holdings() -> None:
     provider = LocalFundDataProvider()
-    weights = {"ZZFND0000013": Decimal(50), "ZZFND0000039": Decimal(50)}
+    weights = {"AAFND0000019": Decimal(50), "AAFND0000035": Decimal(50)}
 
     assert len(repeated_holdings(weights, provider)) == 8
 

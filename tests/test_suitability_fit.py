@@ -40,7 +40,7 @@ BALANCED = CLIENT_ANSWERS[1]
 # A product that fits client 2 exactly at every limit.
 BASE_PRODUCT = Product.model_validate(
     {
-        "isin": "ZZPRD0000013",
+        "isin": "AAPRD0000019",
         "name": {"es": "Producto de prueba", "en": "Test product"},
         "product_type": "mixed_fund",
         "sri": 4,
@@ -461,20 +461,20 @@ def test_client_1_conservative_fits_only_the_safest_products() -> None:
     outcomes = _outcomes(CLIENT_ANSWERS[0])
 
     suitable = {isin for isin, outcome in outcomes.items() if outcome is FitOutcome.SUITABLE}
-    assert suitable == {"ZZPRD0000013", "ZZPRD0000021"}
+    assert suitable == {"AAPRD0000019", "AAPRD0000027"}
 
 
 def test_client_2_balanced_shows_every_kind_of_outcome() -> None:
     outcomes = _outcomes(CLIENT_ANSWERS[1])
 
-    assert outcomes["ZZPRD0000054"] is FitOutcome.SUITABLE  # balanced ESG fund
-    assert outcomes["ZZPRD0000070"] is FitOutcome.SUITABLE  # ESG ETF
-    assert outcomes["ZZPRD0000062"] is FitOutcome.SUITABLE_IF_PREFERENCES_ADAPTED  # Art. 6
-    assert outcomes["ZZPRD0000088"] is FitOutcome.NOT_SUITABLE  # SRI 5 > 4
+    assert outcomes["AAPRD0000050"] is FitOutcome.SUITABLE  # balanced ESG fund
+    assert outcomes["AAPRD0000076"] is FitOutcome.SUITABLE  # ESG ETF
+    assert outcomes["AAPRD0000068"] is FitOutcome.SUITABLE_IF_PREFERENCES_ADAPTED  # Art. 6
+    assert outcomes["AAPRD0000084"] is FitOutcome.NOT_SUITABLE  # SRI 5 > 4
     # Retirement admits preservation, so the money market fund now only fails the
     # sustainability preferences.
-    assert outcomes["ZZPRD0000013"] is FitOutcome.SUITABLE_IF_PREFERENCES_ADAPTED
-    assert outcomes["ZZPRD0000021"] is FitOutcome.SUITABLE  # short-term bond, Art. 8
+    assert outcomes["AAPRD0000019"] is FitOutcome.SUITABLE_IF_PREFERENCES_ADAPTED
+    assert outcomes["AAPRD0000027"] is FitOutcome.SUITABLE  # short-term bond, Art. 8
 
 
 def test_client_1_preserve_capital_fails_objective_only_for_growth_products() -> None:
@@ -489,9 +489,9 @@ def test_client_1_preserve_capital_fails_objective_only_for_growth_products() ->
         ).passed
     }
 
-    assert "ZZPRD0000039" not in failing_objective  # global bond fund
-    assert "ZZPRD0000047" not in failing_objective  # conservative multi-asset fund
-    assert "ZZPRD0000062" in failing_objective  # equity index fund
+    assert "AAPRD0000035" not in failing_objective  # global bond fund
+    assert "AAPRD0000043" not in failing_objective  # conservative multi-asset fund
+    assert "AAPRD0000068" in failing_objective  # equity index fund
 
 
 def test_client_3_is_pending_for_every_product() -> None:

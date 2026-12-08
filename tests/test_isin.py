@@ -54,8 +54,8 @@ def test_invalid_isins(code: str) -> None:
 def test_generate_fictitious_isin() -> None:
     isin = generate_fictitious_isin("000000001")
 
-    # Checked by hand: "ZZ" -> 35 35, Luhn over 3535000000001 gives a check digit of 6.
-    assert isin == "ZZ0000000016"
+    # Checked by hand: "AA" -> 10 10, Luhn over 1010000000001 gives a check digit of 4.
+    assert isin == "AA0000000014"
     assert isin.startswith(FICTITIOUS_PREFIX)
     assert is_valid_isin(isin)
     assert is_fictitious_isin(isin)

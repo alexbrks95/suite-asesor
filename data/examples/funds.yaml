@@ -1,5 +1,5 @@
 # Fictitious funds for the portfolio analysis and the tax module. Not real funds: ISINs use
-# the fictitious prefix ZZ, and managers, names and figures are illustrative.
+# the fictitious prefix AA, and managers, names and figures are illustrative.
 #
 # Each fund has every field of a product (see products.yaml), so its suitability can be
 # assessed, plus the data needed to analyse a portfolio:
@@ -27,7 +27,7 @@
 
 funds:
   # --- Case 1: three expensive, actively managed funds from the same bank ---------------
-  - isin: ZZFND0000013
+  - isin: AAFND0000019
     name: {es: "Fondo Mixto Flexible Patrimonio (demo)", en: "Flexible Wealth Multi-Asset Fund (demo)"}
     manager: "Gestora Atalaya (demo)"
     category: mixed
@@ -81,7 +81,7 @@ funds:
       - {name: "JPMorgan Chase", weight_pct: "1.5"}
       - {name: "LVMH", weight_pct: "1.3"}
 
-  - isin: ZZFND0000021
+  - isin: AAFND0000027
     name: {es: "Fondo Mixto Moderado Global (demo)", en: "Global Moderate Multi-Asset Fund (demo)"}
     manager: "Gestora Atalaya (demo)"
     category: mixed
@@ -134,7 +134,7 @@ funds:
       - {name: "Amazon", weight_pct: "1.5"}
       - {name: "Alphabet", weight_pct: "1.4"}
 
-  - isin: ZZFND0000039
+  - isin: AAFND0000035
     name: {es: "Fondo Renta Variable Global Selección (demo)", en: "Global Equity Select Fund (demo)"}
     manager: "Gestora Atalaya (demo)"
     category: equity
@@ -192,7 +192,7 @@ funds:
       - {name: "Nestlé", weight_pct: "1.8"}
 
   # --- Case 2: two foreign index funds and an ETF tracking the same index -------------
-  - isin: ZZFND0000047
+  - isin: AAFND0000043
     name: {es: "Fondo Índice MSCI World (demo)", en: "MSCI World Index Fund (demo)"}
     manager: "Northgate Asset Management (demo)"
     category: equity
@@ -245,7 +245,7 @@ funds:
       - {name: "JPMorgan Chase", weight_pct: "1.0"}
       - {name: "Eli Lilly", weight_pct: "0.8"}
 
-  - isin: ZZFND0000054
+  - isin: AAFND0000050
     name: {es: "Fondo Índice Mercados Emergentes (demo)", en: "Emerging Markets Index Fund (demo)"}
     manager: "Northgate Asset Management (demo)"
     category: equity
@@ -298,7 +298,7 @@ funds:
       - {name: "ICICI Bank", weight_pct: "0.9"}
       - {name: "Meituan", weight_pct: "0.8"}
 
-  - isin: ZZFND0000062
+  - isin: AAFND0000068
     name: {es: "ETF MSCI World (demo)", en: "MSCI World ETF (demo)"}
     manager: "Lumen Investments (demo)"
     category: equity
@@ -342,7 +342,7 @@ funds:
       - {name: "Eli Lilly", weight_pct: "0.8"}
 
   # --- Case 3 and other funds: low-cost index and bond funds, and foreign funds -------
-  - isin: ZZFND0000070
+  - isin: AAFND0000076
     name: {es: "Fondo Índice S&P 500 (demo)", en: "S&P 500 Index Fund (demo)"}
     manager: "Ibérica Gestión (demo)"
     category: equity
@@ -395,7 +395,7 @@ funds:
       - {name: "Berkshire Hathaway", weight_pct: "1.6"}
       - {name: "JPMorgan Chase", weight_pct: "1.4"}
 
-  - isin: ZZFND0000088
+  - isin: AAFND0000084
     name: {es: "Fondo Renta Fija Corto Plazo (demo)", en: "Short-Term Bond Fund (demo)"}
     manager: "Ibérica Gestión (demo)"
     category: short_term_bonds
@@ -444,7 +444,7 @@ funds:
       - {name: "Siemens 2.75% 2027", weight_pct: "1.6"}
       - {name: "Enel 3% 2028", weight_pct: "1.5"}
 
-  - isin: ZZFND0000096
+  - isin: AAFND0000092
     name: {es: "Fondo Monetario Tesorería (demo)", en: "Treasury Money Market Fund (demo)"}
     manager: "Ibérica Gestión (demo)"
     category: money_market
@@ -486,7 +486,7 @@ funds:
       - {name: "Iberdrola ECP 04/2027", weight_pct: "3.0"}
       - {name: "ACS ECP 03/2027", weight_pct: "2.5"}
 
-  - isin: ZZFND0000104
+  - isin: AAFND0000100
     name: {es: "Fondo Índice Renta Fija Global (demo)", en: "Global Aggregate Bond Index Fund (demo)"}
     manager: "Northgate Asset Management (demo)"
     category: bonds
@@ -545,7 +545,7 @@ funds:
       - {name: "SPGB 3.15% 2033", weight_pct: "0.3"}
 
   # Foreign fund not registered with the CNMV.
-  - isin: ZZFND0000112
+  - isin: AAFND0000118
     name: {es: "Fondo Value Europeo (demo)", en: "European Value Fund (demo)"}
     manager: "Rhine Valley Capital (demo)"
     category: equity
@@ -598,7 +598,7 @@ funds:
       - {name: "Deutsche Telekom", weight_pct: "2.8"}
 
   # Foreign fund registered with the CNMV but with fewer than 500 unitholders.
-  - isin: ZZFND0000120
+  - isin: AAFND0000126
     name: {es: "Fondo Tecnología Global (demo)", en: "Global Technology Fund (demo)"}
     manager: "Rhine Valley Capital (demo)"
     category: sector_equity
@@ -646,7 +646,7 @@ funds:
 
   # Actively managed bond fund: charges above the index fund's and above the reference for
   # bond funds, with results that have made up for them in the synthetic history.
-  - isin: ZZFND0000138
+  - isin: AAFND0000134
     name: {es: "Fondo Renta Fija Flexible Euro (demo)", en: "Flexible Euro Bond Fund (demo)"}
     manager: "Ibérica Gestión (demo)"
     category: bonds

@@ -102,7 +102,7 @@ def test_a_pending_assessment_needs_attention_and_has_no_example() -> None:
 
 
 def test_the_target_applied_by_the_advisor_wins_over_the_example() -> None:
-    target = {"ZZFND0000047": Decimal(50), "ZZFND0000104": Decimal(30), "ZZFND0000138": Decimal(20)}
+    target = {"AAFND0000043": Decimal(50), "AAFND0000100": Decimal(30), "AAFND0000134": Decimal(20)}
     case = overview(1, target=target)
 
     assert not case.target_is_example
@@ -139,7 +139,7 @@ def test_a_portfolio_without_the_test_has_no_plan() -> None:
 
 def test_purchases_after_the_moves_block_the_plan() -> None:
     late = Lot(purchase_date=date(2026, 12, 15), units=Decimal(10), unit_price=Decimal(10))
-    portfolio = Portfolio(positions=(Position(isin="ZZFND0000088", lots=(late,)),))
+    portfolio = Portfolio(positions=(Position(isin="AAFND0000084", lots=(late,)),))
     client = CLIENTS[0]
 
     case = overview(choices=client.suitability_answers, portfolio=portfolio)

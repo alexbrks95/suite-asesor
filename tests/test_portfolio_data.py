@@ -73,12 +73,12 @@ def test_fund_isins_do_not_clash_with_products() -> None:
 
 def test_provider_follows_the_protocol() -> None:
     assert isinstance(PROVIDER, FundDataProvider)
-    assert PROVIDER.get_fund("ZZFND0000062").is_etf
+    assert PROVIDER.get_fund("AAFND0000068").is_etf
 
 
 def test_unknown_fund() -> None:
     with pytest.raises(UnknownFundError):
-        PROVIDER.get_fund("ZZPRD0000013")
+        PROVIDER.get_fund("AAPRD0000019")
 
 
 def test_a_fund_is_a_product_for_the_fit_rules() -> None:
@@ -89,8 +89,8 @@ def test_a_fund_is_a_product_for_the_fit_rules() -> None:
     client = assess_suitability(Answers(questionnaire_version="1", choices=choices), questionnaire)
     rules = load_fit_rules()
 
-    money_market = assess_fit(client, PROVIDER.get_fund("ZZFND0000096"), rules)
-    equity = assess_fit(client, PROVIDER.get_fund("ZZFND0000039"), rules)
+    money_market = assess_fit(client, PROVIDER.get_fund("AAFND0000092"), rules)
+    equity = assess_fit(client, PROVIDER.get_fund("AAFND0000035"), rules)
 
     assert money_market.outcome is FitOutcome.SUITABLE
     assert equity.outcome is FitOutcome.NOT_SUITABLE

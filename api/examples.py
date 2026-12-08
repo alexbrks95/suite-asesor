@@ -31,11 +31,11 @@ ANSWERS: dict[str, Example] = {
 FIT: dict[str, Example] = {
     "case_1_money_market": {
         "summary": f"{_summary(0)} · a money market fund",
-        "value": {"answers": _answers(0), "isin": "ZZFND0000096"},
+        "value": {"answers": _answers(0), "isin": "AAFND0000092"},
     },
     "case_1_technology": {
         "summary": f"{_summary(0)} · a technology fund",
-        "value": {"answers": _answers(0), "isin": "ZZFND0000120"},
+        "value": {"answers": _answers(0), "isin": "AAFND0000126"},
     },
 }
 
@@ -66,7 +66,7 @@ PORTFOLIO: dict[str, Example] = {
     "weights": {
         "summary": "Weights only, 50,000 €",
         "value": {
-            "weights": {"ZZFND0000047": "40", "ZZFND0000088": "35", "ZZFND0000104": "25"},
+            "weights": {"AAFND0000043": "40", "AAFND0000084": "35", "AAFND0000100": "25"},
             "total_value": "50000",
         },
     },
@@ -107,7 +107,7 @@ SIMULATION: dict[str, Example] = {
 }
 
 # An illustrative target for case 2: no recommendation, only an example of the mechanics.
-_TARGET = {"ZZFND0000047": "50", "ZZFND0000104": "30", "ZZFND0000138": "20"}
+_TARGET = {"AAFND0000043": "50", "AAFND0000100": "30", "AAFND0000134": "20"}
 
 
 def _migration(index: int) -> dict[str, Any]:

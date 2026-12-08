@@ -1,5 +1,5 @@
 # Fictitious investment products for the demo. Not real products: the ISINs use the
-# fictitious prefix ZZ, and names, figures and target markets are illustrative.
+# fictitious prefix AA, and names, figures and target markets are illustrative.
 #
 # Target market thresholds use this tool's scales: knowledge 1-3; ability to bear losses
 # (capacity) and risk tolerance 1-5. `return_profiles` say what the product is designed
@@ -7,7 +7,7 @@
 # `sustainable_pct` are the minimum proportions the product commits to.
 
 products:
-  - isin: ZZPRD0000013
+  - isin: AAPRD0000019
     name: {es: "Fondo Monetario Euro (demo)", en: "Euro Money Market Fund (demo)"}
     product_type: money_market_fund
     sri: 1
@@ -25,7 +25,7 @@ products:
       min_risk_tolerance_level: 1
       return_profiles: [preservation]
 
-  - isin: ZZPRD0000021
+  - isin: AAPRD0000027
     name: {es: "Fondo Renta Fija Corto Plazo Sostenible (demo)", en: "Sustainable Short-Term Bond Fund (demo)"}
     product_type: bond_fund
     sri: 2
@@ -43,7 +43,7 @@ products:
       min_risk_tolerance_level: 1
       return_profiles: [preservation, income]
 
-  - isin: ZZPRD0000039
+  - isin: AAPRD0000035
     name: {es: "Fondo Renta Fija Global (demo)", en: "Global Bond Fund (demo)"}
     product_type: bond_fund
     sri: 3
@@ -61,7 +61,7 @@ products:
       min_risk_tolerance_level: 2
       return_profiles: [preservation, income]
 
-  - isin: ZZPRD0000047
+  - isin: AAPRD0000043
     name: {es: "Fondo Mixto Conservador ESG (demo)", en: "Conservative Multi-Asset ESG Fund (demo)"}
     product_type: mixed_fund
     sri: 3
@@ -79,7 +79,7 @@ products:
       min_risk_tolerance_level: 2
       return_profiles: [preservation, income]
 
-  - isin: ZZPRD0000054
+  - isin: AAPRD0000050
     name: {es: "Fondo Mixto Equilibrado ESG (demo)", en: "Balanced Multi-Asset ESG Fund (demo)"}
     product_type: mixed_fund
     sri: 4
@@ -97,7 +97,7 @@ products:
       min_risk_tolerance_level: 3
       return_profiles: [income, growth]
 
-  - isin: ZZPRD0000062
+  - isin: AAPRD0000068
     name: {es: "Fondo Indexado Renta Variable Global (demo)", en: "Global Equity Index Fund (demo)"}
     product_type: equity_fund
     sri: 4
@@ -115,7 +115,7 @@ products:
       min_risk_tolerance_level: 3
       return_profiles: [growth]
 
-  - isin: ZZPRD0000070
+  - isin: AAPRD0000076
     name: {es: "ETF Renta Variable Mundial ESG (demo)", en: "World Equity ESG ETF (demo)"}
     product_type: etf
     sri: 4
@@ -133,7 +133,7 @@ products:
       min_risk_tolerance_level: 3
       return_profiles: [growth]
 
-  - isin: ZZPRD0000088
+  - isin: AAPRD0000084
     name: {es: "Fondo Renta Variable Transición Climática (demo)", en: "Climate Transition Equity Fund (demo)"}
     product_type: equity_fund
     sri: 5
@@ -151,7 +151,7 @@ products:
       min_risk_tolerance_level: 4
       return_profiles: [growth]
 
-  - isin: ZZPRD0000096
+  - isin: AAPRD0000092
     name: {es: "Fondo Renta Variable Emergentes (demo)", en: "Emerging Markets Equity Fund (demo)"}
     product_type: equity_fund
     sri: 5
@@ -169,7 +169,7 @@ products:
       min_risk_tolerance_level: 4
       return_profiles: [growth]
 
-  - isin: ZZPRD0000104
+  - isin: AAPRD0000100
     name: {es: "Bono Estructurado Autocancelable (demo)", en: "Autocallable Structured Note (demo)"}
     product_type: structured_product
     sri: 5
@@ -187,7 +187,7 @@ products:
       min_risk_tolerance_level: 4
       return_profiles: [income]
 
-  - isin: ZZPRD0000112
+  - isin: AAPRD0000118
     name: {es: "ETP Apalancado x3 sobre Índice (demo)", en: "3x Leveraged Index ETP (demo)"}
     product_type: leveraged_etp
     sri: 7

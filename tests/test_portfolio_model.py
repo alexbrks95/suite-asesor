@@ -16,8 +16,8 @@ from asesor_core.portfolio.model import (
     portfolio_from_rows,
 )
 
-ISIN = "ZZFND0000013"
-OTHER_ISIN = "ZZFND0000021"
+ISIN = "AAFND0000019"
+OTHER_ISIN = "AAFND0000027"
 
 
 def lot(day: date, units: str, price: str) -> Lot:
@@ -64,7 +64,7 @@ def test_position_needs_a_lot_and_a_valid_isin() -> None:
     with pytest.raises(ValidationError):
         Position(isin=ISIN, lots=())
     with pytest.raises(ValidationError, match="valid ISIN"):
-        Position(isin="ZZFND0000014", lots=(lot(date(2020, 1, 1), "1", "1"),))
+        Position(isin="AAFND0000010", lots=(lot(date(2020, 1, 1), "1", "1"),))
 
 
 def test_a_fund_appears_only_once() -> None:
@@ -158,7 +158,7 @@ def test_portfolio_from_rows_without_lots_is_none() -> None:
         (ISIN, date(2020, 1, 1), 1, -5),
         (ISIN, date(2020, 1, 1), "abc", 10),  # unreadable
         (ISIN, date(2020, 1, 1), float("nan"), 10),
-        ("ZZFND0000014", date(2020, 1, 1), 1, 10),  # wrong check digit
+        ("AAFND0000010", date(2020, 1, 1), 1, 10),  # wrong check digit
     ],
 )
 def test_portfolio_from_rows_rejects_invalid_rows(row: tuple) -> None:

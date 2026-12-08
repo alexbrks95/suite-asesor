@@ -23,7 +23,7 @@ router = APIRouter(prefix="/funds", tags=["funds"])
     responses=problem_responses(404, 422),
 )
 def get_transferability(
-    isin: Annotated[Isin, Path(description="ISIN of an example fund", examples=["ZZFND0000047"])],
+    isin: Annotated[Isin, Path(description="ISIN of an example fund", examples=["AAFND0000043"])],
     provider: Annotated[LocalFundDataProvider, Depends(deps.fund_provider)],
     rules: Annotated[TaxRules, Depends(deps.tax_rules)],
     tax_year: Annotated[

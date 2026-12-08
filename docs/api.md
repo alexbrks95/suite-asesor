@@ -107,7 +107,7 @@ Invoke-RestMethod -Method Post -Uri http://localhost:8000/v1/tax/savings-tax -Co
 Whether the example ETF can be switched:
 
 ```powershell
-Invoke-RestMethod "http://localhost:8000/v1/funds/ZZFND0000062/transferability?lang=en"
+Invoke-RestMethod "http://localhost:8000/v1/funds/AAFND0000068/transferability?lang=en"
 ```
 
 A PDF report, saved to a file:

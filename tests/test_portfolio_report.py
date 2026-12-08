@@ -165,7 +165,7 @@ def test_lot_rows_drop_trailing_zeros_and_format_dates() -> None:
         units=Decimal("2500"),
         unit_price=Decimal("11.8"),
     )
-    portfolio = Portfolio(positions=(Position(isin="ZZFND0000013", lots=(lot,)),))
+    portfolio = Portfolio(positions=(Position(isin="AAFND0000019", lots=(lot,)),))
 
     [(_, day_es, units_es, price_es)] = lot_rows(portfolio, PROVIDER, Language.ES)
     [(_, day_en, units_en, price_en)] = lot_rows(portfolio, PROVIDER, Language.EN)
@@ -493,7 +493,7 @@ def test_report_with_a_manual_profile(lang: Language) -> None:
 def test_report_of_a_portfolio_without_alerts() -> None:
     # World index fund, short-term bonds and global bonds, worth 4,000, 3,500 and 2,500 euros.
     lots = []
-    for isin, value in (("ZZFND0000047", 4000), ("ZZFND0000088", 3500), ("ZZFND0000104", 2500)):
+    for isin, value in (("AAFND0000043", 4000), ("AAFND0000084", 3500), ("AAFND0000100", 2500)):
         units = Decimal(value) / PROVIDER.get_fund(isin).nav
         lot = Lot(purchase_date=datetime(2023, 1, 2).date(), units=units, unit_price=Decimal(1))
         lots.append(Position(isin=isin, lots=(lot,)))

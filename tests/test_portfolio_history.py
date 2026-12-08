@@ -45,8 +45,8 @@ from scripts.generate_nav_history import (
 )
 
 PROVIDER = LocalFundDataProvider()
-WORLD_INDEX_FUND, WORLD_ETF = "ZZFND0000047", "ZZFND0000062"
-SHORT_BONDS, YOUNG_FUND = "ZZFND0000088", "ZZFND0000104"
+WORLD_INDEX_FUND, WORLD_ETF = "AAFND0000043", "AAFND0000068"
+SHORT_BONDS, YOUNG_FUND = "AAFND0000084", "AAFND0000100"
 
 
 def history(name: str, start: date, *values: float) -> PriceHistory:
@@ -157,7 +157,7 @@ def test_risk_free_history() -> None:
 
 def test_unknown_series() -> None:
     with pytest.raises(UnknownFundError):
-        PROVIDER.get_nav_history("ZZFND0000005")
+        PROVIDER.get_nav_history("AAFND0000001")
     with pytest.raises(HistoryError):
         PROVIDER.get_benchmark_history("Not an index")
 
@@ -183,7 +183,7 @@ def test_index_funds_move_with_their_index_and_bonds_apart_from_equities() -> No
     assert correlation(world, PROVIDER.get_nav_history(WORLD_ETF)) > 0.99
     assert abs(correlation(world, PROVIDER.get_nav_history(SHORT_BONDS))) < 0.4
     index = PROVIDER.get_benchmark_history("MSCI World")
-    active = PROVIDER.get_nav_history("ZZFND0000039")  # active fund, same benchmark
+    active = PROVIDER.get_nav_history("AAFND0000035")  # active fund, same benchmark
     assert correlation(world, index) > correlation(active, index)
 
 
@@ -271,7 +271,7 @@ class InMemoryHistories:
     """Two funds with hand-made histories that share one benchmark."""
 
     def __init__(self, navs: dict[str, PriceHistory], benchmark: PriceHistory) -> None:
-        base = PROVIDER.get_fund("ZZFND0000039")  # an actively managed fund
+        base = PROVIDER.get_fund("AAFND0000035")  # an actively managed fund
         self._funds = {
             isin: base.model_copy(update={"isin": isin, "benchmark": benchmark.name})
             for isin in navs
@@ -295,7 +295,7 @@ class InMemoryHistories:
         return self._benchmark
 
 
-A, B = "ZZFND0000013", "ZZFND0000021"
+A, B = "AAFND0000019", "AAFND0000027"
 
 
 def test_portfolio_history_by_hand() -> None:
