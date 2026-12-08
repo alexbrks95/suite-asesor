@@ -18,6 +18,7 @@ from asesor_core.suitability.audit import (
     AuditKey,
     ProblemKind,
     VerificationProblem,
+    VerificationResult,
     append_entry,
     canonical_json,
     load_audit_key,
@@ -26,6 +27,7 @@ from asesor_core.suitability.audit import (
     verify_answers,
     verify_chain,
 )
+from asesor_core.suitability.presentation import verification_summary
 from asesor_core.suitability.profile import Answers, assess_suitability
 from asesor_core.suitability.questionnaire import load_questionnaire
 
@@ -335,10 +337,28 @@ def test_anchor_pointing_to_another_hash(log: Log) -> None:
 
 def test_every_problem_kind_has_a_message() -> None:
     for lang in Language:
-        assert translate("audit.valid", lang, entries=3)
-        assert translate("audit.invalid", lang, problems=2)
         for kind in ProblemKind:
             assert translate(f"audit.problem.{kind.value}", lang, seq=1, line=1)
+
+
+@pytest.mark.parametrize(
+    ("entries", "problems", "expected"),
+    [
+        (1, 0, "Log intact: 1 assessment verified."),
+        (3, 0, "Log intact: 3 assessments verified."),
+        (3, 1, "The log has been altered: 1 problem found."),
+        (3, 2, "The log has been altered: 2 problems found."),
+    ],
+)
+def test_verification_summary_agrees_with_the_count(
+    entries: int, problems: int, expected: str
+) -> None:
+    result = VerificationResult(
+        entries=entries,
+        problems=tuple(VerificationProblem(kind=ProblemKind.MODIFIED) for _ in range(problems)),
+    )
+
+    assert verification_summary(result, Language.EN) == expected
 
 
 # --- Keys and canonical JSON ----------------------------------------------------------------

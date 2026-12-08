@@ -8,9 +8,8 @@ from api import deps
 from api.problems import ProblemError, ProblemType, problem_responses
 from api.routes.common import DEFAULT_LANG, Lang, disclaimer
 from api.schemas import VerificationProblemView, VerificationResponse
-from asesor_core.common.i18n import translate
 from asesor_core.suitability.audit import AuditError, load_audit_key, verify_chain
-from asesor_core.suitability.presentation import verification_problem_text
+from asesor_core.suitability.presentation import verification_problem_text, verification_summary
 
 router = APIRouter(prefix="/audit", tags=["audit"])
 
@@ -35,17 +34,12 @@ def get_verification(
     except AuditError:
         raise ProblemError(ProblemType.AUDIT_UNAVAILABLE) from None
     result = verify_chain(log_path=audit.log_path, anchor_path=audit.anchor_path, key=key)
-    summary = (
-        translate("audit.valid", lang, entries=result.entries)
-        if result.is_valid
-        else translate("audit.invalid", lang, problems=len(result.problems))
-    )
     return VerificationResponse(
         disclaimer=disclaimer(lang),
         versions={},
         valid=result.is_valid,
         entries=result.entries,
-        summary=summary,
+        summary=verification_summary(result, lang),
         problems=[
             VerificationProblemView(
                 kind=problem.kind,

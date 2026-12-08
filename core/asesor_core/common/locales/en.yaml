@@ -388,8 +388,12 @@ audit:
       status: "Status"
       inconsistencies: "Inconsistencies"
       hash: "Signature"
-  valid: "Log intact: {entries} assessments verified."
-  invalid: "The log has been altered: {problems} problems found."
+  valid:
+    one: "Log intact: 1 assessment verified."
+    other: "Log intact: {count} assessments verified."
+  invalid:
+    one: "The log has been altered: 1 problem found."
+    other: "The log has been altered: {count} problems found."
   problem:
     malformed: "Line {line} is not a valid log entry."
     modified: "Assessment no. {seq} (line {line}) has been modified: its content does not match its signature."

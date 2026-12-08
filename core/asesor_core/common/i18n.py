@@ -79,6 +79,15 @@ def translate(key: str, lang: Language = DEFAULT_LANGUAGE, **params: Any) -> str
     return template.format(**params)
 
 
+def translate_plural(key: str, count: int, lang: Language = DEFAULT_LANGUAGE, **params: Any) -> str:
+    """Text for a quantity: `key.one` when `count` is 1, `key.other` otherwise.
+
+    Spanish and English share these two forms. `count` fills the `{count}` placeholder.
+    """
+    form = "one" if count == 1 else "other"
+    return translate(f"{key}.{form}", lang, count=count, **params)
+
+
 def format_number(
     value: Decimal | int, lang: Language = DEFAULT_LANGUAGE, decimals: int = 2
 ) -> str:

@@ -13,7 +13,7 @@ from asesor_core.suitability.audit import (
     read_entries,
     verify_chain,
 )
-from asesor_core.suitability.presentation import verification_problem_text
+from asesor_core.suitability.presentation import verification_problem_text, verification_summary
 from state import t
 
 lang = state.get_language()
@@ -67,9 +67,9 @@ if st.button(t("audit.page.verify"), type="primary"):
     else:
         result = verify_chain(key=key)
         if result.is_valid:
-            st.success(t("audit.valid", entries=result.entries))
+            st.success(verification_summary(result, lang))
         else:
-            st.error(t("audit.invalid", problems=len(result.problems)))
+            st.error(verification_summary(result, lang))
             st.markdown(
                 "\n".join(
                     "- " + verification_problem_text(problem, lang) for problem in result.problems

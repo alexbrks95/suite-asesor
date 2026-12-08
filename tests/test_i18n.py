@@ -22,6 +22,7 @@ from asesor_core.common.i18n import (
     format_years,
     load_catalog,
     translate,
+    translate_plural,
 )
 
 
@@ -36,6 +37,19 @@ from asesor_core.common.i18n import (
 def test_format_years_handles_singular_and_under_one(years: int, es: str, en: str) -> None:
     assert format_years(years, Language.ES) == es
     assert format_years(years, Language.EN) == en
+
+
+@pytest.mark.parametrize(
+    ("count", "es", "en"),
+    [
+        (0, "Registro íntegro: 0 evaluaciones verificadas.", "Log intact: 0 assessments verified."),
+        (1, "Registro íntegro: 1 evaluación verificada.", "Log intact: 1 assessment verified."),
+        (2, "Registro íntegro: 2 evaluaciones verificadas.", "Log intact: 2 assessments verified."),
+    ],
+)
+def test_translate_plural_picks_the_singular_only_for_one(count: int, es: str, en: str) -> None:
+    assert translate_plural("audit.valid", count, Language.ES) == es
+    assert translate_plural("audit.valid", count, Language.EN) == en
 
 
 def _placeholders(template: str) -> set[str]:

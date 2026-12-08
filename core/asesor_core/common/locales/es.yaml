@@ -388,8 +388,12 @@ audit:
       status: "Estado"
       inconsistencies: "Incoherencias"
       hash: "Firma"
-  valid: "Registro íntegro: {entries} evaluaciones verificadas."
-  invalid: "El registro se ha alterado: {problems} problemas detectados."
+  valid:
+    one: "Registro íntegro: 1 evaluación verificada."
+    other: "Registro íntegro: {count} evaluaciones verificadas."
+  invalid:
+    one: "El registro se ha alterado: 1 problema detectado."
+    other: "El registro se ha alterado: {count} problemas detectados."
   problem:
     malformed: "La línea {line} no es una entrada válida del registro."
     modified: "La evaluación n.º {seq} (línea {line}) se ha modificado: su contenido no coincide con su firma."
