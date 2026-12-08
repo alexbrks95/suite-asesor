@@ -23,6 +23,10 @@ class AnswersError(ValueError):
     """The answers do not match the questionnaire (missing, unknown or invalid choices)."""
 
 
+class QuestionnaireVersionError(AnswersError):
+    """The answers are for a questionnaire version that is not the one in force."""
+
+
 class Answers(BaseModel):
     """The client's choices: question id -> option id."""
 
@@ -95,7 +99,7 @@ def validate_answers(answers: Answers, questionnaire: Questionnaire) -> None:
     answered anyway, the answer is ignored by the scoring.
     """
     if answers.questionnaire_version != questionnaire.version:
-        raise AnswersError(
+        raise QuestionnaireVersionError(
             f"Answers are for questionnaire version {answers.questionnaire_version!r}, "
             f"not {questionnaire.version!r}"
         )

@@ -8,6 +8,7 @@ the catalogues and the YAML files). They take no decisions: the logic stays in
 from collections.abc import Sequence
 
 from asesor_core.common.i18n import Language, translate
+from asesor_core.suitability.audit import VerificationProblem
 from asesor_core.suitability.fit import FitAssessment, FitOutcome, FitRules, assess_fit
 from asesor_core.suitability.products import Product
 from asesor_core.suitability.profile import Answers, RiskProfile, SuitabilityAssessment
@@ -130,6 +131,16 @@ def assess_products(
     """Fit of every product, the suitable ones first."""
     results = [(product, assess_fit(assessment, product, rules)) for product in products]
     return sorted(results, key=lambda pair: OUTCOME_ORDER.index(pair[1].outcome))
+
+
+def verification_problem_text(problem: VerificationProblem, lang: Language) -> str:
+    """One problem found when verifying the audit log, in words."""
+    return translate(
+        f"audit.problem.{problem.kind.value}",
+        lang,
+        seq=problem.seq if problem.seq is not None else "—",
+        line=problem.line if problem.line is not None else "—",
+    )
 
 
 def outcome_text(outcome: FitOutcome, lang: Language, short: bool = False) -> str:

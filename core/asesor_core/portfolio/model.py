@@ -14,7 +14,7 @@ from decimal import Decimal, InvalidOperation
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
-from asesor_core.common.isin import is_valid_isin
+from asesor_core.common.isin import Isin
 
 
 class LotRowError(ValueError):
@@ -37,15 +37,8 @@ class Lot(_Frozen):
 
 
 class Position(_Frozen):
-    isin: str
+    isin: Isin
     lots: tuple[Lot, ...] = Field(min_length=1, description="In purchase order, oldest first")
-
-    @field_validator("isin")
-    @classmethod
-    def _valid_isin(cls, isin: str) -> str:
-        if not is_valid_isin(isin):
-            raise ValueError(f"{isin!r} is not a valid ISIN")
-        return isin
 
     @field_validator("lots")
     @classmethod

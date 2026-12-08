@@ -7,12 +7,13 @@ with the client is separate (`fit.assess_portfolio_fit`) because it needs a suit
 assessment.
 """
 
+from collections.abc import Mapping
 from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict
 
 from asesor_core.portfolio.alerts import Alert, portfolio_alerts
-from asesor_core.portfolio.data import FundHistoryProvider, Region, Sector
+from asesor_core.portfolio.data import HUNDRED, FundHistoryProvider, Region, Sector
 from asesor_core.portfolio.fees import (
     CostJustification,
     FeeProjection,
@@ -28,6 +29,7 @@ from asesor_core.portfolio.metrics import (
     portfolio_weights,
     position_values,
     repeated_holdings,
+    validate_weights,
     weighted_ter,
 )
 from asesor_core.portfolio.model import Portfolio
@@ -56,9 +58,44 @@ class PortfolioAnalysis(BaseModel):
 def analyse_portfolio(
     portfolio: Portfolio, provider: FundHistoryProvider, rules: PortfolioRules
 ) -> PortfolioAnalysis:
+    """The analysis of a portfolio held as tax lots, valued at each fund's latest NAV."""
     values = position_values(portfolio, provider)
-    total = sum(values.values(), Decimal(0))
-    weights = portfolio_weights(portfolio, provider)
+    return _analyse(
+        values,
+        sum(values.values(), Decimal(0)),
+        portfolio_weights(portfolio, provider),
+        provider,
+        rules,
+    )
+
+
+def analyse_weights(
+    weights: Mapping[str, Decimal],
+    total_value: Decimal,
+    provider: FundHistoryProvider,
+    rules: PortfolioRules,
+) -> PortfolioAnalysis:
+    """The analysis of a portfolio given as weights (%) of `total_value` euros.
+
+    Raises `WeightsError` unless the weights are positive and add up to 100%, and
+    `UnknownFundError` for a fund that is not in the data.
+    """
+    validate_weights(weights)
+    if total_value <= 0:
+        raise ValueError("The total value must be positive")
+    for isin in weights:
+        provider.get_fund(isin)
+    values = {isin: weight * total_value / HUNDRED for isin, weight in weights.items()}
+    return _analyse(values, total_value, dict(weights), provider, rules)
+
+
+def _analyse(
+    values: dict[str, Decimal],
+    total: Decimal,
+    weights: dict[str, Decimal],
+    provider: FundHistoryProvider,
+    rules: PortfolioRules,
+) -> PortfolioAnalysis:
     ter = weighted_ter(weights, provider)
     return PortfolioAnalysis(
         values=values,

@@ -535,3 +535,39 @@ tax:
       invalid_duplicate: "Un fondo aparece en más de una fila."
       invalid_weights: "Los pesos deben ser positivos y sumar 100 %."
       summary_title: "Resumen del plan"
+
+api:
+  problem:
+    validation:
+      title: "Petición no válida"
+      detail: "La petición tiene {count} errores de validación: revisa `errors`."
+    invalid-isin:
+      title: "ISIN no válido"
+      detail: "Uno o más ISIN no tienen un formato o un dígito de control correctos: revisa `errors`."
+    unknown-fund:
+      title: "Fondo desconocido"
+      detail: "No hay datos del fondo {isin}."
+    unknown-product:
+      title: "Producto desconocido"
+      detail: "No hay ningún producto ni fondo de ejemplo con el ISIN {isin}."
+    invalid-weights:
+      title: "Pesos no válidos"
+      detail: "Los pesos deben ser positivos y sumar 100 %."
+    questionnaire-version:
+      title: "Versión del cuestionario no vigente"
+      detail: "Las respuestas son de la versión {sent} del cuestionario; la vigente es la {current}. Pide el cuestionario de nuevo y repite las respuestas."
+    invalid-answers:
+      title: "Respuestas no válidas"
+      detail: "Las respuestas no encajan con el cuestionario: falta alguna, sobra alguna o una opción no existe. Revisa `errors`."
+    audit-unavailable:
+      title: "Registro de auditoría no disponible"
+      detail: "Falta la clave del registro (AUDIT_HMAC_KEY) en el servidor."
+    audit-conflict:
+      title: "Registro de auditoría en conflicto"
+      detail: "El registro y su ancla no coinciden: no se registra nada hasta verificar la integridad (GET /v1/audit/verification)."
+    not-found:
+      title: "No encontrado"
+      detail: "No existe ningún recurso en esta ruta."
+    method-not-allowed:
+      title: "Método no permitido"
+      detail: "Esta ruta no admite este método HTTP."

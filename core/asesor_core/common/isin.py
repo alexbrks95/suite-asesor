@@ -10,6 +10,13 @@ they can never match a real instrument.
 """
 
 import re
+from typing import Annotated
+
+from pydantic import AfterValidator
+from pydantic_core import PydanticCustomError
+
+# Pydantic error type of an invalid ISIN, so adapters can tell it from other errors.
+INVALID_ISIN_ERROR = "invalid_isin"
 
 # TODO-VERIFY: "ZZ" is reserved for private use in ISO 3166-1 and is not a country code.
 # Confirm that no national numbering agency (ANNA) uses it to issue ISINs.
@@ -60,3 +67,16 @@ def generate_fictitious_isin(nsin: str) -> str:
 def is_fictitious_isin(code: str) -> bool:
     """Whether `code` is a valid ISIN with the project's fictitious prefix."""
     return is_valid_isin(code) and code.startswith(FICTITIOUS_PREFIX)
+
+
+def check_isin(code: str) -> str:
+    """`code` if it is a valid ISIN; otherwise a validation error of type `invalid_isin`."""
+    if not is_valid_isin(code):
+        raise PydanticCustomError(
+            INVALID_ISIN_ERROR, "'{isin}' is not a valid ISIN", {"isin": code}
+        )
+    return code
+
+
+Isin = Annotated[str, AfterValidator(check_isin)]
+"""A field that holds a valid ISIN (format and check digit)."""

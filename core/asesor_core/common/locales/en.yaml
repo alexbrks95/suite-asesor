@@ -535,3 +535,39 @@ tax:
       invalid_duplicate: "A fund appears in more than one row."
       invalid_weights: "Weights must be positive and add up to 100%."
       summary_title: "Plan summary"
+
+api:
+  problem:
+    validation:
+      title: "Invalid request"
+      detail: "The request has {count} validation errors: see `errors`."
+    invalid-isin:
+      title: "Invalid ISIN"
+      detail: "One or more ISINs do not have a correct format or check digit: see `errors`."
+    unknown-fund:
+      title: "Unknown fund"
+      detail: "There is no data for the fund {isin}."
+    unknown-product:
+      title: "Unknown product"
+      detail: "No example product or fund has the ISIN {isin}."
+    invalid-weights:
+      title: "Invalid weights"
+      detail: "Weights must be positive and add up to 100%."
+    questionnaire-version:
+      title: "Questionnaire version not in force"
+      detail: "The answers are for version {sent} of the questionnaire; the one in force is {current}. Request the questionnaire again and answer it again."
+    invalid-answers:
+      title: "Invalid answers"
+      detail: "The answers do not match the questionnaire: one is missing, one is not a question or an option does not exist. See `errors`."
+    audit-unavailable:
+      title: "Audit log unavailable"
+      detail: "The server has no audit key (AUDIT_HMAC_KEY)."
+    audit-conflict:
+      title: "Audit log conflict"
+      detail: "The log and its anchor disagree: nothing is recorded until its integrity is verified (GET /v1/audit/verification)."
+    not-found:
+      title: "Not found"
+      detail: "There is no resource at this path."
+    method-not-allowed:
+      title: "Method not allowed"
+      detail: "This path does not accept this HTTP method."

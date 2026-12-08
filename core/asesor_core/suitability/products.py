@@ -10,6 +10,7 @@ dimensions 1-5), so they can be compared directly with a `RiskProfile`. Objectiv
 return profiles (`ReturnProfile`); the fit rules map each client objective onto them.
 """
 
+from collections.abc import Iterable
 from enum import IntEnum, StrEnum
 from pathlib import Path
 
@@ -109,6 +110,22 @@ class Product(_Frozen):
         if not is_fictitious_isin(isin):
             raise ValueError(f"{isin!r} is not a valid fictitious ISIN")
         return isin
+
+
+class UnknownProductError(KeyError):
+    """No example product or fund has this ISIN."""
+
+
+def find_product(isin: str, *catalogues: Iterable[Product]) -> Product:
+    """The product with this ISIN, from the first catalogue that has it.
+
+    Funds are products too, so the example funds can be searched as one more catalogue.
+    """
+    for catalogue in catalogues:
+        for product in catalogue:
+            if product.isin == isin:
+                return product
+    raise UnknownProductError(isin)
 
 
 def load_products(path: Path = PRODUCTS_PATH) -> tuple[Product, ...]:
