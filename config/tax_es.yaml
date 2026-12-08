@@ -26,13 +26,19 @@
 # Ages are the age on 31 December (art. 61.3.ª). TODO-VERIFY: the law says "superior a 65
 # años" and "superior a 75 años"; the amounts are applied here from the year the person
 # turns 65 or 75, as the AEAT forms do.
+#
+# transfers (art. 94): the deferral regime for switching between collective investment
+# schemes. Units of Spanish investment funds qualify; units of UCITS domiciled in another
+# EU country (eu_countries) qualify if registered with the CNMV for marketing in Spain and,
+# like Spanish investment companies, with more than min_unitholders holders in the sub-fund.
+# Exchange-traded funds never qualify, as origin or as destination.
 
 version: "1"
 validity:
   valid_from: 2025-01-01
   valid_to: null
 source:
-  - "Ley 35/2006 del IRPF, arts. 46, 49, 50, 56-61, 66.1 and 76"
+  - "Ley 35/2006 del IRPF, arts. 33.5, 46, 49, 50, 56-61, 66.1, 76 and 94"
   - "Ley 7/2024, de 20 de diciembre, final provision 7.1 and 7.2 (BOE-A-2024-26694)"
 last_reviewed: 2026-12-08
 
@@ -52,6 +58,21 @@ rules:
     description:
       es: "El mínimo personal y familiar se aplica primero a la base general; lo que sobra va a la base del ahorro, y la cuota de esa parte, calculada con la escala del ahorro, se resta."
       en: "The personal and family minimum goes first to the general base; the rest goes to the savings base, and the tax on that part, at the savings scale, is subtracted."
+  - id: TAX-FIFO
+    source: "Ley 35/2006, art. 94.1.a)"
+    description:
+      es: "Al reembolsar participaciones de un fondo se entiende que se venden primero las compradas antes (FIFO)."
+      en: "When fund units are redeemed, the units bought first are taken to be sold first (FIFO)."
+  - id: TAX-TRF
+    source: "Ley 35/2006, art. 94.1.a) and 94.2.a)"
+    description:
+      es: "Un traspaso entre fondos no tributa y el nuevo fondo conserva el valor y la fecha de adquisición si los dos son fondos españoles, o IIC armonizadas de otro país de la UE registradas en la CNMV con más de 500 partícipes, y el dinero no pasa por las manos del cliente."
+      en: "A switch between funds is not taxed and the new fund keeps the acquisition value and date if both are Spanish investment funds, or UCITS from another EU country registered with the CNMV with more than 500 unitholders, and the money never reaches the client."
+  - id: TAX-TRF-ETF
+    source: "Ley 35/2006, art. 94.1.a), last paragraph, and 94.2.a).3.º"
+    description:
+      es: "Los fondos cotizados (ETF), españoles o extranjeros, no pueden traspasarse ni recibir traspasos: venderlos tributa."
+      en: "Exchange-traded funds (ETFs), Spanish or foreign, cannot be switched from or to: selling them is taxed."
 
 tax_years:
   2025:
@@ -81,6 +102,9 @@ tax_years:
       young_child_age_limit: 3
       disability_degree_pct: 33
       severe_disability_degree_pct: 65
+    transfers:
+      min_unitholders: 500
+      eu_countries: [AT, BE, BG, CY, CZ, DE, DK, EE, ES, FI, FR, GR, HR, HU, IE, IT, LT, LU, LV, MT, NL, PL, PT, RO, SE, SI, SK]
   2026:
     savings_brackets:
       - {lower: "0", state_pct: "9.5", regional_pct: "9.5"}
@@ -108,3 +132,6 @@ tax_years:
       young_child_age_limit: 3
       disability_degree_pct: 33
       severe_disability_degree_pct: 65
+    transfers:
+      min_unitholders: 500
+      eu_countries: [AT, BE, BG, CY, CZ, DE, DK, EE, ES, FI, FR, GR, HR, HU, IE, IT, LT, LU, LV, MT, NL, PL, PT, RO, SE, SI, SK]

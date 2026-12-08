@@ -11,8 +11,11 @@
 # - category: broad category (money_market, short_term_bonds, bonds, mixed, equity,
 #   sector_equity, alternatives), to compare the fund's charges with similar funds.
 # - ter_pct: ongoing charges, % per year.
-# - domicile, cnmv_registered and unitholders: needed to tell whether a transfer between
-#   funds defers tax (module 3). unitholders is left empty for ETFs.
+# - domicile, cnmv_registered, legal_form and unitholders: needed to tell whether a
+#   transfer between funds defers tax (module 3). legal_form is contractual (a fund:
+#   Spanish fondo de inversión, Luxembourg FCP) or corporate (an investment company:
+#   SICAV, Irish ICAV or plc); the 500-holder condition only applies to the latter.
+#   unitholders is left empty for ETFs.
 # - nav and nav_date: net asset value per unit in euros, used to value the clients' lots.
 # - regions and sectors: % of the fund, each adding up to 100. Corporate bonds are counted
 #   in their issuer's sector, government debt under "government".
@@ -48,6 +51,7 @@ funds:
     ter_pct: "1.65"
     domicile: ES
     cnmv_registered: true
+    legal_form: contractual
     unitholders: 48210
     nav: "14.2350"
     nav_date: 2026-11-30
@@ -101,6 +105,7 @@ funds:
     ter_pct: "1.55"
     domicile: ES
     cnmv_registered: true
+    legal_form: contractual
     unitholders: 61540
     nav: "108.42"
     nav_date: 2026-11-30
@@ -153,6 +158,7 @@ funds:
     ter_pct: "1.85"
     domicile: ES
     cnmv_registered: true
+    legal_form: contractual
     unitholders: 35870
     nav: "26.81"
     nav_date: 2026-11-30
@@ -210,6 +216,7 @@ funds:
     ter_pct: "0.12"
     domicile: IE
     cnmv_registered: true
+    legal_form: corporate
     unitholders: 152300
     nav: "31.47"
     nav_date: 2026-11-30
@@ -262,6 +269,7 @@ funds:
     ter_pct: "0.20"
     domicile: IE
     cnmv_registered: true
+    legal_form: corporate
     unitholders: 41850
     nav: "12.06"
     nav_date: 2026-11-30
@@ -314,6 +322,7 @@ funds:
     ter_pct: "0.20"
     domicile: IE
     cnmv_registered: true
+    legal_form: corporate
     unitholders: null
     nav: "98.35"
     nav_date: 2026-11-30
@@ -356,6 +365,7 @@ funds:
     ter_pct: "0.25"
     domicile: ES
     cnmv_registered: true
+    legal_form: contractual
     unitholders: 27400
     nav: "15.88"
     nav_date: 2026-11-30
@@ -408,6 +418,7 @@ funds:
     ter_pct: "0.35"
     domicile: ES
     cnmv_registered: true
+    legal_form: contractual
     unitholders: 18900
     nav: "10.5237"
     nav_date: 2026-11-30
@@ -456,6 +467,7 @@ funds:
     ter_pct: "0.10"
     domicile: ES
     cnmv_registered: true
+    legal_form: contractual
     unitholders: 9300
     nav: "104.8812"
     nav_date: 2026-11-30
@@ -497,6 +509,7 @@ funds:
     ter_pct: "0.15"
     domicile: IE
     cnmv_registered: true
+    legal_form: corporate
     unitholders: 23600
     nav: "9.8740"
     nav_date: 2026-11-30
@@ -555,6 +568,7 @@ funds:
     ter_pct: "1.40"
     domicile: LU
     cnmv_registered: false
+    legal_form: contractual
     unitholders: 2100
     nav: "187.30"
     nav_date: 2026-11-30
@@ -607,6 +621,7 @@ funds:
     ter_pct: "1.95"
     domicile: LU
     cnmv_registered: true
+    legal_form: corporate
     unitholders: 340
     nav: "41.20"
     nav_date: 2026-11-30
@@ -654,6 +669,7 @@ funds:
     ter_pct: "1.00"
     domicile: ES
     cnmv_registered: true
+    legal_form: contractual
     unitholders: 6400
     nav: "12.4316"
     nav_date: 2026-11-30

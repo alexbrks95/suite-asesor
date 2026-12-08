@@ -109,6 +109,13 @@ def _check_breakdown[K](breakdown: dict[K, Decimal]) -> dict[K, Decimal]:
     return breakdown
 
 
+class FundLegalForm(StrEnum):
+    """Contractual (a fund: fondo de inversión, FCP) or corporate (SICAV, ICAV, plc)."""
+
+    CONTRACTUAL = "contractual"
+    CORPORATE = "corporate"
+
+
 class Fund(Product):
     manager: str = Field(min_length=1, description="Fictitious management company")
     category: FundCategory
@@ -121,6 +128,7 @@ class Fund(Product):
     ter_pct: Decimal = Field(ge=0, le=10, description="Ongoing charges, % per year")
     domicile: str = Field(pattern=r"^[A-Z]{2}$", description="ISO 3166-1 country code")
     cnmv_registered: bool = Field(description="Registered with the CNMV for marketing in Spain")
+    legal_form: FundLegalForm
     unitholders: int | None = Field(
         ge=0, description="Number of unitholders; unknown (None) for exchange-traded funds"
     )

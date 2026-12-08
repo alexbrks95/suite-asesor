@@ -321,7 +321,7 @@ Añadida tras la parada 3.1. `savings_tax` no cambia: sigue recibiendo la base y
 - `asesor_core/tax/migration.py`: `planificar_migracion(cartera_actual, cartera_objetivo, ejercicio, otras_rentas) -> PlanMigracion`. Para cada fondo de origen:
   - si el origen y el destino son traspasables → **traspaso**, sin coste fiscal (se mantienen la antigüedad y el coste de adquisición);
   - si no → **venta** con ganancia o pérdida por FIFO, y la cuota resultante.
-- El plan incluye una tabla de movimientos, el coste fiscal total, el coste fiscal que se evita gracias a los traspasos y alertas (ETF en origen; venta con pérdidas y riesgo de la regla de los 2 meses `TODO-VERIFY`).
+- El plan incluye una tabla de movimientos, el coste fiscal total, el coste fiscal que se evita gracias a los traspasos y alertas (ETF en origen, con el régimen transitorio de los ETF extranjeros comprados antes de 2022; venta con pérdidas de un fondo que esté en la cartera objetivo o comprado en los dos meses anteriores: regla de recompra del art. 33.5.f, verificada en la 3.2).
 - La cartera objetivo se escribe a mano o sale de los productos adecuados para el perfil, y se presenta como "ejemplo ilustrativo", **no como una recomendación**.
 - Tests: migración solo con traspasos (coste 0), migración con un ETF (tributa), compensación de una ganancia y una pérdida en el mismo plan.
 

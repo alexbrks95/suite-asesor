@@ -6,8 +6,8 @@ personal and family minimum is taxed at the same scale and that amount is subtra
 (arts. 66.1.2.º and 76.2.º), so the minimum takes the lowest brackets. Amounts are `Decimal`
 and are never rounded here; round only when presenting.
 
-This module also loads the tax parameters used by `savings_base` (offsetting, art. 49) and
-`personal_minimum` (arts. 56-61).
+This module also loads the tax parameters used by `savings_base` (offsetting, art. 49),
+`personal_minimum` (arts. 56-61) and `transfers` (art. 94).
 
 Limits of the model (not implemented):
 
@@ -35,7 +35,17 @@ TAX_RULES_PATH = CONFIG_DIR / "tax_es.yaml"
 SAVINGS_SCALE_RULE = "TAX-SAV"
 OFFSETTING_RULE = "TAX-INT"
 MINIMUM_RULE = "TAX-MIN"
-REQUIRED_RULES = (SAVINGS_SCALE_RULE, OFFSETTING_RULE, MINIMUM_RULE)
+FIFO_RULE = "TAX-FIFO"
+TRANSFER_RULE = "TAX-TRF"
+TRANSFER_ETF_RULE = "TAX-TRF-ETF"
+REQUIRED_RULES = (
+    SAVINGS_SCALE_RULE,
+    OFFSETTING_RULE,
+    MINIMUM_RULE,
+    FIFO_RULE,
+    TRANSFER_RULE,
+    TRANSFER_ETF_RULE,
+)
 
 _HUNDRED = Decimal(100)
 _ZERO = Decimal(0)
@@ -99,12 +109,20 @@ class MinimumParams(_Frozen):
         return self
 
 
+class TransferParams(_Frozen):
+    """Requirements of the fund switch deferral regime for foreign funds (art. 94.2)."""
+
+    min_unitholders: int = Field(ge=0)
+    eu_countries: frozenset[str] = Field(min_length=1)
+
+
 class TaxYear(_Frozen):
     """The savings scale and the other tax parameters of one tax year."""
 
     savings_brackets: tuple[SavingsBracket, ...] = Field(min_length=1)
     offsetting: OffsettingParams
     personal_minimum: MinimumParams
+    transfers: TransferParams
 
     @model_validator(mode="after")
     def _check(self) -> Self:

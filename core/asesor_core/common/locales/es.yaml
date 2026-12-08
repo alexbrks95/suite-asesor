@@ -393,3 +393,11 @@ report:
   footer_audit: "Registro n.º {seq} · Firma {hash}…"
   download: "Descargar informe PDF"
   download_help: "Registra antes la evaluación para que el informe incluya la firma de su entrada en el registro de auditoría."
+
+tax:
+  transfer_reason:
+    etf: "Es un fondo cotizado (ETF): no se puede traspasar ({rule})."
+    outside_eu: "Está domiciliado fuera de la Unión Europea ({rule})."
+    not_registered: "No está registrado en la CNMV para su comercialización en España ({rule})."
+    few_unitholders: "Es una sociedad de inversión con {unitholders} accionistas; hacen falta más de {minimum} ({rule})."
+    unknown_unitholders: "Es una sociedad de inversión y no se conoce su número de accionistas; hacen falta más de {minimum} ({rule})."

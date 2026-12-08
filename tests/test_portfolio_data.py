@@ -13,6 +13,7 @@ from asesor_core.portfolio.data import (
     FUNDS_PATH,
     Fund,
     FundDataProvider,
+    FundLegalForm,
     FundsError,
     LocalFundDataProvider,
     Region,
@@ -61,6 +62,7 @@ def test_dataset_covers_the_transfer_cases() -> None:
     assert any(f.cnmv_registered and not f.is_etf and (f.unitholders or 0) >= 500 for f in foreign)
     assert any(not f.cnmv_registered for f in foreign)
     assert any(f.cnmv_registered and (f.unitholders or 0) < 500 for f in foreign)
+    assert {fund.legal_form for fund in foreign} == set(FundLegalForm)
 
 
 def test_fund_isins_do_not_clash_with_products() -> None:
