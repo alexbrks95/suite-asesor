@@ -36,6 +36,7 @@
 - Sesión 3.1: `config/tax_es.yaml` por ejercicio (2025 y 2026) con la escala del ahorro (mitad estatal y autonómica de cada tramo) y la regla TAX-SAV; `tax/savings_tax.py` con `load_tax_rules` y `savings_tax(base, tax_year, other_savings_income)`, cuota incremental sin redondear. Tests en cada límite de tramo y propiedades con hypothesis (monótona, tipo marginal ≤ 30 %, con otras rentas ≥ sin ellas, partir la base no cambia el total).
 
 ## Pendiente
+- Sesión 3.1b (añadida al plan tras la parada 3.1): compensación de la base del ahorro (art. 49) y mínimo personal y familiar sobre ella. Después, la 3.2.
 - Posible cuestionario v2: separar la pregunta de objetivo en "qué rentabilidad busca" y "para qué es el dinero" (jubilación, vivienda), en lugar de traducir los fines con la tabla de TM-OBJ.
 - Avisar en la página de Idoneidad si el cliente ya tiene evaluaciones registradas (sesión 2.1 o F.1).
 - TODO-VERIFY: que el prefijo ficticio `ZZ` no lo use ninguna agencia de codificación (ANNA) para emitir ISIN.

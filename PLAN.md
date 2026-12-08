@@ -36,6 +36,7 @@ Cada sesión está pensada para **1–2 horas** y termina con una parada. Format
 | `generar_informe_idoneidad` | `build_suitability_report` |
 | `Cartera`, `Posicion` | `Portfolio`, `Position` |
 | `cuota_ahorro` | `savings_tax` |
+| `base_ahorro`, `PerdidaPendiente`, `minimo_personal_familiar` | `savings_base`, `PendingLoss`, `personal_family_minimum` |
 | `Lote`, `reembolso_fifo` | `Lot`, `redeem_fifo` |
 | `es_traspasable`, `simular` | `is_transferable`, `simulate_transfer_vs_redemption` |
 | `planificar_migracion`, `PlanMigracion` | `plan_migration`, `MigrationPlan` |
@@ -281,6 +282,26 @@ Comparar los gastos con un TER de referencia del 0,2 % supone que la alternativa
 
 **⏸ PARADA 3.1**: revisar los tramos frente a la fuente oficial. Commit: `feat(fiscal): tramos del IRPF del ahorro por ejercicio`.
 
+### Sesión 3.1b — Base del ahorro: compensación y mínimo personal
+Añadida tras la parada 3.1. `savings_tax` no cambia: sigue recibiendo la base ya neta; esta sesión añade la capa que la calcula.
+
+**Tareas**
+- Verificar antes en el BOE (texto consolidado de la Ley 35/2006) los arts. 46, 49, 56–61 y 66.1.2º/76.2º, en particular el **orden** en que se aplican los saldos negativos de ejercicios anteriores. Lo que no quede claro, con `# TODO-VERIFY`.
+- **Integración y compensación (art. 49)**, en `asesor_core/tax/savings_base.py`: `base_ahorro(rendimientos, ganancias_perdidas, perdidas_pendientes, ejercicio)`.
+  - Dos partes: rendimientos del capital mobiliario (art. 25.1–3: intereses, dividendos) y ganancias y pérdidas patrimoniales por transmisiones (reembolsos de fondos).
+  - El saldo negativo de cada parte compensa el positivo de la otra **hasta el 25 %** de este; lo que sobra se arrastra a los **4 años siguientes**.
+  - Entrada: saldos del ejercicio y `PerdidaPendiente` (ejercicio de origen, parte e importe). Salida: base del ahorro, compensaciones aplicadas (para explicarlas) y pérdidas que siguen pendientes, con las caducadas aparte.
+  - Parámetros (25 %, 4 años) en `config/tax_es.yaml` por ejercicio, con la regla `TAX-INT`.
+- **Mínimo personal y familiar sobre la base del ahorro (arts. 56–61, 66.1.2º y 76.2º)**: `minimo_personal_familiar(...)` con los importes **estatales** (contribuyente, incremento por edad, descendientes, ascendientes y discapacidad) en el YAML por ejercicio, regla `TAX-MIN`.
+  - El mínimo se aplica primero a la base liquidable general y el resto a la del ahorro, así que hace falta la base general del cliente como dato.
+  - La cuota del ahorro pasa a ser la de la escala sobre la base menos la de la escala sobre la parte del mínimo que va al ahorro (sin bajar de cero).
+  - Los mínimos autonómicos (las comunidades pueden cambiarlos para la mitad autonómica) quedan fuera y documentados.
+- Corregir en la matriz la nota del art. 66.2: la escala de los contribuyentes residentes en el extranjero tiene los mismos tipos totales (íntegramente estatal), así que no cambia el resultado; los no residentes tributan por el IRNR, fuera del alcance.
+- Siguen fuera, documentadas: las deducciones de la cuota y el IRNR.
+- Tests: compensación por debajo y por encima del 25 % en los dos sentidos; arrastre y caducidad a los 4 años; orden de aplicación; mínimo absorbido por la base general, repartido entre las dos y entero en la del ahorro. Propiedades con hypothesis: la compensación entre partes nunca supera el 25 %; ninguna pérdida desaparece sin aplicarse o caducar; el mínimo nunca hace la cuota negativa ni la sube.
+
+**⏸ PARADA 3.1b**: cuadrar a mano un caso con pérdidas de años anteriores y otro con mínimo repartido. Commit: `feat(tax): savings base offsetting and personal minimum`.
+
 ### Sesión 3.2 — FIFO, requisitos del traspaso y simulador
 **Tareas**
 - `asesor_core/tax/fifo.py`: `reembolso_fifo(lotes, participaciones, precio) -> (ganancia, lotes_restantes)`. Propiedad: se conservan las participaciones.
@@ -380,6 +401,6 @@ Comparar los gastos con un TER de referencia del 0,2 % supone que la alternativa
 | 1.1–1.5 | Idoneidad: perfil, coherencia, mercado objetivo, auditoría, páginas y PDF |
 | 2.1–2.3 | Cartera: datos, métricas, comisiones, encaje, alertas, página y PDF |
 | 2.4–2.7 | Cartera: series sintéticas, rentabilidad y riesgo por periodos, alpha, beta, TE, correlación, costes y si se justifican, página y PDF |
-| 3.1–3.4 | Fiscalidad: IRPF, FIFO, simulador, plan de migración, páginas y PDF |
+| 3.1–3.4 (con 3.1b) | Fiscalidad: IRPF, base del ahorro (compensación y mínimo personal), FIFO, simulador, plan de migración, páginas y PDF |
 | 4.1–4.2 | API REST: endpoints, errores, informes PDF y test de contrato |
 | F.1–F.2 | Caso completo, README, despliegue y demo |
