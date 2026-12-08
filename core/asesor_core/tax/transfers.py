@@ -34,7 +34,7 @@ translates them.
 from decimal import Decimal
 from enum import StrEnum
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, computed_field
 
 from asesor_core.common.i18n import Language, format_number, translate
 from asesor_core.portfolio.data import Fund, FundLegalForm
@@ -70,6 +70,7 @@ class Transferability(_Frozen):
     isin: str
     reasons: tuple[TransferReason, ...]
 
+    @computed_field
     @property
     def transferable(self) -> bool:
         return not self.reasons

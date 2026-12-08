@@ -568,6 +568,9 @@ api:
     not-found:
       title: "No encontrado"
       detail: "No existe ningún recurso en esta ruta."
+    unknown-tax-year:
+      title: "Ejercicio fiscal sin parámetros"
+      detail: "No hay parámetros fiscales del ejercicio {year}. Hay de: {known}."
     method-not-allowed:
       title: "Método no permitido"
       detail: "Esta ruta no admite este método HTTP."

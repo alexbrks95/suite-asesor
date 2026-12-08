@@ -568,6 +568,9 @@ api:
     not-found:
       title: "Not found"
       detail: "There is no resource at this path."
+    unknown-tax-year:
+      title: "Tax year without parameters"
+      detail: "There are no tax parameters for the tax year {year}. There are for: {known}."
     method-not-allowed:
       title: "Method not allowed"
       detail: "This path does not accept this HTTP method."

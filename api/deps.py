@@ -14,6 +14,7 @@ from asesor_core.suitability.audit import AUDIT_ANCHOR_PATH, AUDIT_LOG_PATH
 from asesor_core.suitability.fit import FitRules, load_fit_rules
 from asesor_core.suitability.products import Product, load_products
 from asesor_core.suitability.questionnaire import Questionnaire, load_questionnaire
+from asesor_core.tax.savings_tax import TaxRules, load_tax_rules
 
 
 @cache
@@ -39,6 +40,11 @@ def fund_provider() -> LocalFundDataProvider:
 @cache
 def portfolio_rules() -> PortfolioRules:
     return load_portfolio_rules()
+
+
+@cache
+def tax_rules() -> TaxRules:
+    return load_tax_rules()
 
 
 @dataclass(frozen=True)

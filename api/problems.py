@@ -35,6 +35,7 @@ class ProblemType(StrEnum):
     INVALID_WEIGHTS = "invalid-weights"
     QUESTIONNAIRE_VERSION = "questionnaire-version"
     INVALID_ANSWERS = "invalid-answers"
+    UNKNOWN_TAX_YEAR = "unknown-tax-year"
     AUDIT_UNAVAILABLE = "audit-unavailable"
     AUDIT_CONFLICT = "audit-conflict"
     NOT_FOUND = "not-found"
@@ -49,6 +50,7 @@ _STATUS = {
     ProblemType.INVALID_WEIGHTS: status.HTTP_422_UNPROCESSABLE_CONTENT,
     ProblemType.QUESTIONNAIRE_VERSION: status.HTTP_409_CONFLICT,
     ProblemType.INVALID_ANSWERS: status.HTTP_422_UNPROCESSABLE_CONTENT,
+    ProblemType.UNKNOWN_TAX_YEAR: status.HTTP_422_UNPROCESSABLE_CONTENT,
     ProblemType.AUDIT_UNAVAILABLE: status.HTTP_503_SERVICE_UNAVAILABLE,
     ProblemType.AUDIT_CONFLICT: status.HTTP_409_CONFLICT,
     ProblemType.NOT_FOUND: status.HTTP_404_NOT_FOUND,
@@ -82,15 +84,22 @@ class ProblemError(Exception):
     """Raised by a route to answer with a problem; `params` fill the translated detail.
 
     `errors` can say which part of the request is wrong, in the engine's own words.
+    `status` replaces the usual status of the problem: 404 for an unknown fund in the path,
+    where it is 422 in a request body.
     """
 
     def __init__(
-        self, problem: ProblemType, errors: list[ValidationIssue] | None = None, **params: Any
+        self,
+        problem: ProblemType,
+        errors: list[ValidationIssue] | None = None,
+        status: int | None = None,
+        **params: Any,
     ) -> None:
         super().__init__(problem.value)
         self.problem = problem
         self.params = params
         self.errors = errors
+        self.status = status
 
 
 def _language(request: Request) -> Language:
@@ -105,12 +114,13 @@ def problem_response(
     problem: ProblemType,
     params: dict[str, Any] | None = None,
     errors: list[ValidationIssue] | None = None,
+    status_code: int | None = None,
 ) -> JSONResponse:
     lang = _language(request)
     body = Problem(
         type=TYPE_PREFIX + problem.value,
         title=translate(f"api.problem.{problem.value}.title", lang),
-        status=_STATUS[problem],
+        status=status_code or _STATUS[problem],
         detail=translate(f"api.problem.{problem.value}.detail", lang, **(params or {})),
         instance=request.url.path,
         disclaimer=translate("disclaimer", lang),
@@ -125,7 +135,7 @@ def problem_response(
 
 async def _on_problem(request: Request, error: Exception) -> JSONResponse:
     assert isinstance(error, ProblemError)
-    return problem_response(request, error.problem, error.params, error.errors)
+    return problem_response(request, error.problem, error.params, error.errors, error.status)
 
 
 async def _on_validation(request: Request, error: Exception) -> JSONResponse:

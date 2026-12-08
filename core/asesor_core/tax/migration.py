@@ -32,7 +32,7 @@ from datetime import date
 from decimal import ROUND_DOWN, Decimal
 from enum import StrEnum
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, computed_field
 
 from asesor_core.common.i18n import Language, format_amount, format_date, translate
 from asesor_core.portfolio.data import Fund, FundDataProvider
@@ -89,6 +89,7 @@ class Move(_Frozen):
     cost: Decimal | None = Field(default=None, description="Acquisition cost of those units")
     deferred_loss: Decimal = Field(default=_ZERO, le=0)
 
+    @computed_field
     @property
     def gain(self) -> Decimal | None:
         """Gain or loss of a sale or switch (deferred, not taxed, for a switch)."""
@@ -118,6 +119,7 @@ class MigrationPlan(_Frozen):
     def moves_of(self, kind: MoveKind) -> tuple[Move, ...]:
         return tuple(move for move in self.moves if move.kind is kind)
 
+    @computed_field
     @property
     def realised_gain(self) -> Decimal:
         """Net gain of the sales that is computed this year (deferred losses left out)."""
@@ -126,6 +128,7 @@ class MigrationPlan(_Frozen):
             _ZERO,
         )
 
+    @computed_field
     @property
     def tax_avoided(self) -> Decimal:
         """Extra tax there would be if every switch were a sale."""

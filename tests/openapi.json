@@ -1,0 +1,5622 @@
+{
+  "components": {
+    "schemas": {
+      "Alert": {
+        "additionalProperties": false,
+        "properties": {
+          "params": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Params",
+            "type": "object"
+          },
+          "rule_id": {
+            "$ref": "#/components/schemas/PortfolioRuleId"
+          }
+        },
+        "required": [
+          "rule_id"
+        ],
+        "title": "Alert",
+        "type": "object"
+      },
+      "Answers": {
+        "additionalProperties": false,
+        "description": "The client's choices: question id -> option id.",
+        "properties": {
+          "choices": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Choices",
+            "type": "object"
+          },
+          "questionnaire_version": {
+            "title": "Questionnaire Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "questionnaire_version",
+          "choices"
+        ],
+        "title": "Answers",
+        "type": "object"
+      },
+      "AssessmentRecordResponse": {
+        "properties": {
+          "assessment": {
+            "$ref": "#/components/schemas/SuitabilityAssessment"
+          },
+          "disclaimer": {
+            "description": "The legal notice, in the language requested",
+            "title": "Disclaimer",
+            "type": "string"
+          },
+          "entry": {
+            "$ref": "#/components/schemas/AuditEntry"
+          },
+          "hash": {
+            "description": "Hash of the new audit entry",
+            "title": "Hash",
+            "type": "string"
+          },
+          "status_text": {
+            "title": "Status Text",
+            "type": "string"
+          },
+          "versions": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Version of each configuration file used, by name",
+            "title": "Versions",
+            "type": "object"
+          }
+        },
+        "required": [
+          "disclaimer",
+          "versions",
+          "hash",
+          "entry",
+          "assessment",
+          "status_text"
+        ],
+        "title": "AssessmentRecordResponse",
+        "type": "object"
+      },
+      "AssessmentRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "answers": {
+            "$ref": "#/components/schemas/Answers"
+          },
+          "client_id": {
+            "description": "The client's pseudonym, never a real identifier",
+            "format": "uuid",
+            "title": "Client Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "client_id",
+          "answers"
+        ],
+        "title": "AssessmentRequest",
+        "type": "object"
+      },
+      "AssessmentStatus": {
+        "enum": [
+          "complete",
+          "pending_clarification"
+        ],
+        "title": "AssessmentStatus",
+        "type": "string"
+      },
+      "AuditEntry": {
+        "additionalProperties": false,
+        "properties": {
+          "answers_hmac": {
+            "title": "Answers Hmac",
+            "type": "string"
+          },
+          "client_id": {
+            "format": "uuid",
+            "title": "Client Id",
+            "type": "string"
+          },
+          "hash": {
+            "description": "HMAC of every other field, as written in the log",
+            "title": "Hash",
+            "type": "string"
+          },
+          "inconsistencies": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Inconsistencies",
+            "type": "array"
+          },
+          "prev_hash": {
+            "title": "Prev Hash",
+            "type": "string"
+          },
+          "profile": {
+            "$ref": "#/components/schemas/RiskProfile"
+          },
+          "questionnaire_version": {
+            "title": "Questionnaire Version",
+            "type": "string"
+          },
+          "seq": {
+            "minimum": 1.0,
+            "title": "Seq",
+            "type": "integer"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AssessmentStatus"
+          },
+          "timestamp": {
+            "title": "Timestamp",
+            "type": "string"
+          }
+        },
+        "required": [
+          "seq",
+          "timestamp",
+          "questionnaire_version",
+          "client_id",
+          "answers_hmac",
+          "profile",
+          "status",
+          "inconsistencies",
+          "prev_hash",
+          "hash"
+        ],
+        "title": "AuditEntry",
+        "type": "object"
+      },
+      "BlockView": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/QuestionView"
+            },
+            "title": "Questions",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "questions"
+        ],
+        "title": "BlockView",
+        "type": "object"
+      },
+      "ClientType": {
+        "description": "MiFID II client categories (Directive 2014/65/EU, Annex II and art. 30).",
+        "enum": [
+          "retail",
+          "professional",
+          "eligible_counterparty"
+        ],
+        "title": "ClientType",
+        "type": "string"
+      },
+      "Condition": {
+        "additionalProperties": false,
+        "description": "Holds when the answer to `question` is one of the option ids in `in`.",
+        "properties": {
+          "in": {
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "In",
+            "type": "array"
+          },
+          "question": {
+            "title": "Question",
+            "type": "string"
+          }
+        },
+        "required": [
+          "question",
+          "in"
+        ],
+        "title": "Condition",
+        "type": "object"
+      },
+      "CorrelationMatrix": {
+        "additionalProperties": false,
+        "description": "Correlation of the funds' monthly returns over the same `months` months.",
+        "properties": {
+          "end": {
+            "format": "date",
+            "title": "End",
+            "type": "string"
+          },
+          "isins": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Isins",
+            "type": "array"
+          },
+          "months": {
+            "title": "Months",
+            "type": "integer"
+          },
+          "values": {
+            "items": {
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "type": "array"
+            },
+            "title": "Values",
+            "type": "array"
+          }
+        },
+        "required": [
+          "isins",
+          "months",
+          "end",
+          "values"
+        ],
+        "title": "CorrelationMatrix",
+        "type": "object"
+      },
+      "CostJustification": {
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "$ref": "#/components/schemas/FundCategory"
+          },
+          "excess_return": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "propertyNames": {
+              "$ref": "#/components/schemas/Period"
+            },
+            "title": "Excess Return",
+            "type": "object"
+          },
+          "information_ratio": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Information Ratio"
+          },
+          "isin": {
+            "title": "Isin",
+            "type": "string"
+          },
+          "months": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Months"
+          },
+          "net_alpha": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Net Alpha"
+          },
+          "reference_ter_pct": {
+            "title": "Reference Ter Pct",
+            "type": "string"
+          },
+          "ter_pct": {
+            "title": "Ter Pct",
+            "type": "string"
+          },
+          "verdict": {
+            "$ref": "#/components/schemas/CostVerdict"
+          }
+        },
+        "required": [
+          "isin",
+          "category",
+          "ter_pct",
+          "reference_ter_pct",
+          "months",
+          "net_alpha",
+          "information_ratio",
+          "excess_return",
+          "verdict"
+        ],
+        "title": "CostJustification",
+        "type": "object"
+      },
+      "CostVerdict": {
+        "enum": [
+          "covered",
+          "not_covered",
+          "no_data"
+        ],
+        "title": "CostVerdict",
+        "type": "string"
+      },
+      "Dimension": {
+        "description": "What a question measures.",
+        "enum": [
+          "knowledge",
+          "capacity",
+          "tolerance",
+          "horizon",
+          "objective",
+          "sustainability"
+        ],
+        "title": "Dimension",
+        "type": "string"
+      },
+      "Diversification": {
+        "additionalProperties": false,
+        "description": "How much the funds offset each other, over the portfolio's last `months` months.\n\n`weighted_volatility` is the weighted average of the funds' annualised volatilities: the\nportfolio's volatility if every fund moved exactly with the others. `portfolio_volatility`\nis the real one, lower when they do not.",
+        "properties": {
+          "months": {
+            "title": "Months",
+            "type": "integer"
+          },
+          "portfolio_volatility": {
+            "title": "Portfolio Volatility",
+            "type": "number"
+          },
+          "weighted_volatility": {
+            "title": "Weighted Volatility",
+            "type": "number"
+          }
+        },
+        "required": [
+          "months",
+          "weighted_volatility",
+          "portfolio_volatility"
+        ],
+        "title": "Diversification",
+        "type": "object"
+      },
+      "FeeProjection": {
+        "additionalProperties": false,
+        "properties": {
+          "gross_return_pct": {
+            "title": "Gross Return Pct",
+            "type": "string"
+          },
+          "horizons_years": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Horizons Years",
+            "type": "array"
+          },
+          "initial_value": {
+            "title": "Initial Value",
+            "type": "string"
+          },
+          "reference_ter_pct": {
+            "title": "Reference Ter Pct",
+            "type": "string"
+          },
+          "ter_pct": {
+            "title": "Ter Pct",
+            "type": "string"
+          },
+          "years": {
+            "description": "Year 0 to the last horizon",
+            "items": {
+              "$ref": "#/components/schemas/FeeProjectionYear"
+            },
+            "title": "Years",
+            "type": "array"
+          }
+        },
+        "required": [
+          "initial_value",
+          "ter_pct",
+          "reference_ter_pct",
+          "gross_return_pct",
+          "years",
+          "horizons_years"
+        ],
+        "title": "FeeProjection",
+        "type": "object"
+      },
+      "FeeProjectionYear": {
+        "additionalProperties": false,
+        "properties": {
+          "value_reference": {
+            "title": "Value Reference",
+            "type": "string"
+          },
+          "value_with_costs": {
+            "title": "Value With Costs",
+            "type": "string"
+          },
+          "value_without_costs": {
+            "title": "Value Without Costs",
+            "type": "string"
+          },
+          "year": {
+            "minimum": 0.0,
+            "title": "Year",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "year",
+          "value_with_costs",
+          "value_reference",
+          "value_without_costs"
+        ],
+        "title": "FeeProjectionYear",
+        "type": "object"
+      },
+      "FitAssessment": {
+        "additionalProperties": false,
+        "properties": {
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/FitCheck"
+            },
+            "title": "Checks",
+            "type": "array"
+          },
+          "isin": {
+            "title": "Isin",
+            "type": "string"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/FitOutcome"
+          },
+          "questionnaire_version": {
+            "title": "Questionnaire Version",
+            "type": "string"
+          },
+          "rules_version": {
+            "title": "Rules Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "isin",
+          "outcome",
+          "checks",
+          "questionnaire_version",
+          "rules_version"
+        ],
+        "title": "FitAssessment",
+        "type": "object"
+      },
+      "FitCheck": {
+        "additionalProperties": false,
+        "properties": {
+          "params": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "title": "Params",
+            "type": "object"
+          },
+          "passed": {
+            "title": "Passed",
+            "type": "boolean"
+          },
+          "rule_id": {
+            "$ref": "#/components/schemas/RuleId"
+          }
+        },
+        "required": [
+          "rule_id",
+          "passed"
+        ],
+        "title": "FitCheck",
+        "type": "object"
+      },
+      "FitOutcome": {
+        "enum": [
+          "suitable",
+          "suitable_if_preferences_adapted",
+          "not_suitable",
+          "pending_clarification"
+        ],
+        "title": "FitOutcome",
+        "type": "string"
+      },
+      "FitReason": {
+        "properties": {
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "rule_id": {
+            "$ref": "#/components/schemas/RuleId"
+          },
+          "stage": {
+            "$ref": "#/components/schemas/FitStage"
+          }
+        },
+        "required": [
+          "rule_id",
+          "stage",
+          "message"
+        ],
+        "title": "FitReason",
+        "type": "object"
+      },
+      "FitRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "answers": {
+            "$ref": "#/components/schemas/Answers"
+          },
+          "client_type": {
+            "$ref": "#/components/schemas/ClientType",
+            "default": "retail"
+          },
+          "isin": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "An example product or fund; or send `product` instead",
+            "title": "Isin"
+          },
+          "product": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Product"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A product with its target market, with a fictitious ISIN"
+          }
+        },
+        "required": [
+          "answers"
+        ],
+        "title": "FitRequest",
+        "type": "object"
+      },
+      "FitResponse": {
+        "properties": {
+          "disclaimer": {
+            "description": "The legal notice, in the language requested",
+            "title": "Disclaimer",
+            "type": "string"
+          },
+          "fit": {
+            "$ref": "#/components/schemas/FitAssessment"
+          },
+          "outcome_text": {
+            "title": "Outcome Text",
+            "type": "string"
+          },
+          "product_name": {
+            "title": "Product Name",
+            "type": "string"
+          },
+          "reasons": {
+            "description": "Every check that failed, with its rule",
+            "items": {
+              "$ref": "#/components/schemas/FitReason"
+            },
+            "title": "Reasons",
+            "type": "array"
+          },
+          "versions": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Version of each configuration file used, by name",
+            "title": "Versions",
+            "type": "object"
+          }
+        },
+        "required": [
+          "disclaimer",
+          "versions",
+          "fit",
+          "product_name",
+          "outcome_text",
+          "reasons"
+        ],
+        "title": "FitResponse",
+        "type": "object"
+      },
+      "FitStage": {
+        "enum": [
+          "clarification",
+          "target_market",
+          "firm_policy",
+          "sustainability"
+        ],
+        "title": "FitStage",
+        "type": "string"
+      },
+      "FundCategory": {
+        "description": "Broad fund category, used to compare ongoing charges with similar funds.",
+        "enum": [
+          "money_market",
+          "short_term_bonds",
+          "bonds",
+          "mixed",
+          "equity",
+          "sector_equity",
+          "alternatives"
+        ],
+        "title": "FundCategory",
+        "type": "string"
+      },
+      "FundFit": {
+        "additionalProperties": false,
+        "properties": {
+          "fit": {
+            "$ref": "#/components/schemas/FitAssessment"
+          },
+          "isin": {
+            "title": "Isin",
+            "type": "string"
+          },
+          "justifiable": {
+            "description": "Outside its target market only for reasons diversification can justify",
+            "title": "Justifiable",
+            "type": "boolean"
+          },
+          "weight_pct": {
+            "title": "Weight Pct",
+            "type": "string"
+          }
+        },
+        "required": [
+          "isin",
+          "weight_pct",
+          "fit",
+          "justifiable"
+        ],
+        "title": "FundFit",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "Health": {
+        "properties": {
+          "disclaimer": {
+            "title": "Disclaimer",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "version",
+          "disclaimer"
+        ],
+        "title": "Health",
+        "type": "object"
+      },
+      "Inconsistency": {
+        "additionalProperties": false,
+        "properties": {
+          "questions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Questions",
+            "type": "array"
+          },
+          "rule_id": {
+            "title": "Rule Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "rule_id",
+          "questions"
+        ],
+        "title": "Inconsistency",
+        "type": "object"
+      },
+      "InconsistencyView": {
+        "properties": {
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "questions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Questions",
+            "type": "array"
+          },
+          "rule_id": {
+            "title": "Rule Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "rule_id",
+          "questions",
+          "message"
+        ],
+        "title": "InconsistencyView",
+        "type": "object"
+      },
+      "IndicativeRisk": {
+        "additionalProperties": false,
+        "description": "The portfolio's indicative risk class (1-7) and how it was found.",
+        "properties": {
+          "basis": {
+            "$ref": "#/components/schemas/RiskBasis"
+          },
+          "min_months": {
+            "title": "Min Months",
+            "type": "integer"
+          },
+          "months": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Months"
+          },
+          "risk_class": {
+            "maximum": 7.0,
+            "minimum": 1.0,
+            "title": "Risk Class",
+            "type": "integer"
+          },
+          "short_history": {
+            "default": false,
+            "title": "Short History",
+            "type": "boolean"
+          },
+          "volatility_pct": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Volatility Pct"
+          }
+        },
+        "required": [
+          "risk_class",
+          "basis",
+          "min_months"
+        ],
+        "title": "IndicativeRisk",
+        "type": "object"
+      },
+      "LabelValue": {
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "value"
+        ],
+        "title": "LabelValue",
+        "type": "object"
+      },
+      "Language": {
+        "enum": [
+          "es",
+          "en"
+        ],
+        "title": "Language",
+        "type": "string"
+      },
+      "LocalizedText": {
+        "additionalProperties": false,
+        "description": "A user-facing text stored in data files in both languages: `{es: ..., en: ...}`.",
+        "properties": {
+          "en": {
+            "minLength": 1,
+            "title": "En",
+            "type": "string"
+          },
+          "es": {
+            "minLength": 1,
+            "title": "Es",
+            "type": "string"
+          }
+        },
+        "required": [
+          "es",
+          "en"
+        ],
+        "title": "LocalizedText",
+        "type": "object"
+      },
+      "Lot": {
+        "additionalProperties": false,
+        "properties": {
+          "purchase_date": {
+            "format": "date",
+            "title": "Purchase Date",
+            "type": "string"
+          },
+          "unit_price": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "description": "Euros per unit at purchase",
+            "title": "Unit Price"
+          },
+          "units": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Units"
+          }
+        },
+        "required": [
+          "purchase_date",
+          "units",
+          "unit_price"
+        ],
+        "title": "Lot",
+        "type": "object"
+      },
+      "MigrationAlert": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/MigrationAlertCode"
+          },
+          "isin": {
+            "title": "Isin",
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "default": {},
+            "title": "Params",
+            "type": "object"
+          },
+          "rule_id": {
+            "title": "Rule Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "rule_id",
+          "isin"
+        ],
+        "title": "MigrationAlert",
+        "type": "object"
+      },
+      "MigrationAlertCode": {
+        "enum": [
+          "sold_not_transferable",
+          "sold_for_purchase",
+          "etf_transitional",
+          "purchase_not_transferable",
+          "loss_buy_back",
+          "loss_deferred"
+        ],
+        "title": "MigrationAlertCode",
+        "type": "string"
+      },
+      "MigrationAlertView": {
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/MigrationAlertCode"
+          },
+          "isin": {
+            "title": "Isin",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "rule_id": {
+            "title": "Rule Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "rule_id",
+          "isin",
+          "message"
+        ],
+        "title": "MigrationAlertView",
+        "type": "object"
+      },
+      "MigrationPlan": {
+        "additionalProperties": false,
+        "description": "The moves, their tax cost and alerts. The target is an illustrative example.",
+        "properties": {
+          "alerts": {
+            "items": {
+              "$ref": "#/components/schemas/MigrationAlert"
+            },
+            "title": "Alerts",
+            "type": "array"
+          },
+          "moves": {
+            "items": {
+              "$ref": "#/components/schemas/Move"
+            },
+            "title": "Moves",
+            "type": "array"
+          },
+          "on": {
+            "format": "date",
+            "title": "On",
+            "type": "string"
+          },
+          "pending_losses": {
+            "items": {
+              "$ref": "#/components/schemas/PendingLoss-Output"
+            },
+            "title": "Pending Losses",
+            "type": "array"
+          },
+          "realised_gain": {
+            "description": "Net gain of the sales that is computed this year (deferred losses left out).",
+            "readOnly": true,
+            "title": "Realised Gain",
+            "type": "string"
+          },
+          "target_weights": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Target Weights",
+            "type": "object"
+          },
+          "tax": {
+            "description": "Extra tax the sales cause in the tax year",
+            "title": "Tax",
+            "type": "string"
+          },
+          "tax_avoided": {
+            "description": "Extra tax there would be if every switch were a sale.",
+            "readOnly": true,
+            "title": "Tax Avoided",
+            "type": "string"
+          },
+          "tax_if_all_sold": {
+            "title": "Tax If All Sold",
+            "type": "string"
+          },
+          "tax_year": {
+            "title": "Tax Year",
+            "type": "integer"
+          },
+          "total_value": {
+            "title": "Total Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tax_year",
+          "on",
+          "total_value",
+          "target_weights",
+          "moves",
+          "tax",
+          "tax_if_all_sold",
+          "pending_losses",
+          "alerts",
+          "realised_gain",
+          "tax_avoided"
+        ],
+        "title": "MigrationPlan",
+        "type": "object"
+      },
+      "MigrationPlanRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Date of the moves (by default, the latest NAV date)",
+            "title": "On"
+          },
+          "other_savings_income": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "default": "0",
+            "title": "Other Savings Income"
+          },
+          "pending_losses": {
+            "default": [],
+            "description": "Losses of earlier years still to offset",
+            "items": {
+              "$ref": "#/components/schemas/PendingLoss-Input"
+            },
+            "title": "Pending Losses",
+            "type": "array"
+          },
+          "portfolio": {
+            "$ref": "#/components/schemas/Portfolio",
+            "description": "The current portfolio, as tax lots"
+          },
+          "savings_minimum": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "default": "0",
+            "title": "Savings Minimum"
+          },
+          "target_weights": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Illustrative target: weights in % by ISIN, adding up to 100",
+            "title": "Target Weights",
+            "type": "object"
+          },
+          "tax_year": {
+            "title": "Tax Year",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "portfolio",
+          "target_weights",
+          "tax_year"
+        ],
+        "title": "MigrationPlanRequest",
+        "type": "object"
+      },
+      "MigrationPlanResponse": {
+        "properties": {
+          "alerts": {
+            "items": {
+              "$ref": "#/components/schemas/MigrationAlertView"
+            },
+            "title": "Alerts",
+            "type": "array"
+          },
+          "disclaimer": {
+            "description": "The legal notice, in the language requested",
+            "title": "Disclaimer",
+            "type": "string"
+          },
+          "illustrative": {
+            "description": "The target is an example, never a recommendation",
+            "title": "Illustrative",
+            "type": "string"
+          },
+          "plan": {
+            "$ref": "#/components/schemas/MigrationPlan"
+          },
+          "summary": {
+            "items": {
+              "$ref": "#/components/schemas/LabelValue"
+            },
+            "title": "Summary",
+            "type": "array"
+          },
+          "versions": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Version of each configuration file used, by name",
+            "title": "Versions",
+            "type": "object"
+          }
+        },
+        "required": [
+          "disclaimer",
+          "versions",
+          "plan",
+          "illustrative",
+          "summary",
+          "alerts"
+        ],
+        "title": "MigrationPlanResponse",
+        "type": "object"
+      },
+      "MigrationReportRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "client_id": {
+            "description": "The client's pseudonym, never a real identifier",
+            "format": "uuid",
+            "title": "Client Id",
+            "type": "string"
+          },
+          "client_label": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A fictitious name or label for the cover",
+            "title": "Client Label"
+          },
+          "on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Date of the moves (by default, the latest NAV date)",
+            "title": "On"
+          },
+          "other_savings_income": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "default": "0",
+            "title": "Other Savings Income"
+          },
+          "pending_losses": {
+            "default": [],
+            "description": "Losses of earlier years still to offset",
+            "items": {
+              "$ref": "#/components/schemas/PendingLoss-Input"
+            },
+            "title": "Pending Losses",
+            "type": "array"
+          },
+          "portfolio": {
+            "$ref": "#/components/schemas/Portfolio",
+            "description": "The current portfolio, as tax lots"
+          },
+          "savings_minimum": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "default": "0",
+            "title": "Savings Minimum"
+          },
+          "target_weights": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Illustrative target: weights in % by ISIN, adding up to 100",
+            "title": "Target Weights",
+            "type": "object"
+          },
+          "tax_year": {
+            "title": "Tax Year",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "client_id",
+          "portfolio",
+          "target_weights",
+          "tax_year"
+        ],
+        "title": "MigrationReportRequest",
+        "type": "object"
+      },
+      "Move": {
+        "additionalProperties": false,
+        "description": "One step of the plan. Amounts are euros at the latest net asset value.",
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "string"
+          },
+          "cost": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Acquisition cost of those units",
+            "title": "Cost"
+          },
+          "deferred_loss": {
+            "default": "0",
+            "title": "Deferred Loss",
+            "type": "string"
+          },
+          "destination_isin": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Destination Isin"
+          },
+          "gain": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Gain or loss of a sale or switch (deferred, not taxed, for a switch).",
+            "readOnly": true,
+            "title": "Gain"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/MoveKind"
+          },
+          "origin_isin": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Origin Isin"
+          },
+          "units": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Units of the origin fund",
+            "title": "Units"
+          }
+        },
+        "required": [
+          "kind",
+          "amount",
+          "gain"
+        ],
+        "title": "Move",
+        "type": "object"
+      },
+      "MoveKind": {
+        "enum": [
+          "keep",
+          "transfer",
+          "sale",
+          "purchase"
+        ],
+        "title": "MoveKind",
+        "type": "string"
+      },
+      "OptionView": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "text"
+        ],
+        "title": "OptionView",
+        "type": "object"
+      },
+      "PendingLoss-Input": {
+        "additionalProperties": false,
+        "description": "A negative balance of one part of the savings base, from `tax_year`, not yet used.",
+        "properties": {
+          "amount": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Amount"
+          },
+          "part": {
+            "$ref": "#/components/schemas/SavingsPart"
+          },
+          "tax_year": {
+            "title": "Tax Year",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "tax_year",
+          "part",
+          "amount"
+        ],
+        "title": "PendingLoss",
+        "type": "object"
+      },
+      "PendingLoss-Output": {
+        "additionalProperties": false,
+        "description": "A negative balance of one part of the savings base, from `tax_year`, not yet used.",
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "string"
+          },
+          "part": {
+            "$ref": "#/components/schemas/SavingsPart"
+          },
+          "tax_year": {
+            "title": "Tax Year",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "tax_year",
+          "part",
+          "amount"
+        ],
+        "title": "PendingLoss",
+        "type": "object"
+      },
+      "PerformanceAnalysis": {
+        "additionalProperties": false,
+        "properties": {
+          "benchmark_history": {
+            "$ref": "#/components/schemas/PriceHistory"
+          },
+          "benchmarks": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/SeriesPerformance"
+            },
+            "title": "Benchmarks",
+            "type": "object"
+          },
+          "composite_benchmark": {
+            "$ref": "#/components/schemas/SeriesPerformance"
+          },
+          "correlations": {
+            "$ref": "#/components/schemas/CorrelationMatrix"
+          },
+          "default_months": {
+            "title": "Default Months",
+            "type": "integer"
+          },
+          "diversification": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Diversification"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "funds": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/SeriesPerformance"
+            },
+            "title": "Funds",
+            "type": "object"
+          },
+          "portfolio": {
+            "$ref": "#/components/schemas/SeriesPerformance"
+          },
+          "portfolio_history": {
+            "$ref": "#/components/schemas/PriceHistory"
+          }
+        },
+        "required": [
+          "default_months",
+          "funds",
+          "benchmarks",
+          "portfolio",
+          "composite_benchmark",
+          "portfolio_history",
+          "benchmark_history",
+          "correlations",
+          "diversification"
+        ],
+        "title": "PerformanceAnalysis",
+        "type": "object"
+      },
+      "Period": {
+        "enum": [
+          "ytd",
+          "1y",
+          "3y",
+          "5y",
+          "10y"
+        ],
+        "title": "Period",
+        "type": "string"
+      },
+      "PeriodReturn": {
+        "additionalProperties": false,
+        "properties": {
+          "annualised": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Annualised"
+          },
+          "cumulative": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cumulative"
+          },
+          "months": {
+            "title": "Months",
+            "type": "integer"
+          },
+          "period": {
+            "$ref": "#/components/schemas/Period"
+          }
+        },
+        "required": [
+          "period",
+          "months",
+          "cumulative",
+          "annualised"
+        ],
+        "title": "PeriodReturn",
+        "type": "object"
+      },
+      "Portfolio": {
+        "additionalProperties": false,
+        "properties": {
+          "positions": {
+            "items": {
+              "$ref": "#/components/schemas/Position"
+            },
+            "minItems": 1,
+            "title": "Positions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "positions"
+        ],
+        "title": "Portfolio",
+        "type": "object"
+      },
+      "PortfolioAnalysis": {
+        "additionalProperties": false,
+        "properties": {
+          "alerts": {
+            "items": {
+              "$ref": "#/components/schemas/Alert"
+            },
+            "title": "Alerts",
+            "type": "array"
+          },
+          "costs": {
+            "items": {
+              "$ref": "#/components/schemas/CostJustification"
+            },
+            "title": "Costs",
+            "type": "array"
+          },
+          "fees": {
+            "$ref": "#/components/schemas/FeeProjection"
+          },
+          "performance": {
+            "$ref": "#/components/schemas/PerformanceAnalysis"
+          },
+          "regions": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "propertyNames": {
+              "$ref": "#/components/schemas/Region"
+            },
+            "title": "Regions",
+            "type": "object"
+          },
+          "repeated_holdings": {
+            "items": {
+              "$ref": "#/components/schemas/RepeatedHolding"
+            },
+            "title": "Repeated Holdings",
+            "type": "array"
+          },
+          "risk": {
+            "$ref": "#/components/schemas/IndicativeRisk"
+          },
+          "rules_version": {
+            "title": "Rules Version",
+            "type": "string"
+          },
+          "sectors": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "propertyNames": {
+              "$ref": "#/components/schemas/Sector"
+            },
+            "title": "Sectors",
+            "type": "object"
+          },
+          "ter_pct": {
+            "title": "Ter Pct",
+            "type": "string"
+          },
+          "total_value": {
+            "title": "Total Value",
+            "type": "string"
+          },
+          "values": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Values",
+            "type": "object"
+          },
+          "weights": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Weights",
+            "type": "object"
+          }
+        },
+        "required": [
+          "values",
+          "total_value",
+          "weights",
+          "ter_pct",
+          "fees",
+          "costs",
+          "regions",
+          "sectors",
+          "repeated_holdings",
+          "performance",
+          "risk",
+          "alerts",
+          "rules_version"
+        ],
+        "title": "PortfolioAnalysis",
+        "type": "object"
+      },
+      "PortfolioAnalysisRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "answers": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Answers"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The client's answers, to check the fit with the profile"
+          },
+          "client_type": {
+            "$ref": "#/components/schemas/ClientType",
+            "default": "retail"
+          },
+          "portfolio": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Portfolio"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Tax lots, valued at each fund's latest NAV"
+          },
+          "total_value": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Euros, only with `weights` (100000 if not given)",
+            "title": "Total Value"
+          },
+          "weights": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Or weights in % by ISIN, which must add up to 100",
+            "title": "Weights"
+          }
+        },
+        "title": "PortfolioAnalysisRequest",
+        "type": "object"
+      },
+      "PortfolioAnalysisResponse": {
+        "properties": {
+          "alerts": {
+            "items": {
+              "$ref": "#/components/schemas/RuleMessage"
+            },
+            "title": "Alerts",
+            "type": "array"
+          },
+          "analysis": {
+            "$ref": "#/components/schemas/PortfolioAnalysis"
+          },
+          "disclaimer": {
+            "description": "The legal notice, in the language requested",
+            "title": "Disclaimer",
+            "type": "string"
+          },
+          "fit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PortfolioFit"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Only when `answers` are sent"
+          },
+          "fit_outcome_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fit Outcome Text"
+          },
+          "fit_reasons": {
+            "description": "The portfolio checks that failed",
+            "items": {
+              "$ref": "#/components/schemas/RuleMessage"
+            },
+            "title": "Fit Reasons",
+            "type": "array"
+          },
+          "risk_summary": {
+            "title": "Risk Summary",
+            "type": "string"
+          },
+          "versions": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Version of each configuration file used, by name",
+            "title": "Versions",
+            "type": "object"
+          }
+        },
+        "required": [
+          "disclaimer",
+          "versions",
+          "analysis",
+          "risk_summary",
+          "alerts"
+        ],
+        "title": "PortfolioAnalysisResponse",
+        "type": "object"
+      },
+      "PortfolioCheck": {
+        "additionalProperties": false,
+        "properties": {
+          "params": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Params",
+            "type": "object"
+          },
+          "passed": {
+            "title": "Passed",
+            "type": "boolean"
+          },
+          "rule_id": {
+            "$ref": "#/components/schemas/PortfolioRuleId"
+          }
+        },
+        "required": [
+          "rule_id",
+          "passed"
+        ],
+        "title": "PortfolioCheck",
+        "type": "object"
+      },
+      "PortfolioFit": {
+        "additionalProperties": false,
+        "properties": {
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/PortfolioCheck"
+            },
+            "title": "Checks",
+            "type": "array"
+          },
+          "funds": {
+            "items": {
+              "$ref": "#/components/schemas/FundFit"
+            },
+            "title": "Funds",
+            "type": "array"
+          },
+          "max_sri": {
+            "title": "Max Sri",
+            "type": "integer"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/PortfolioFitOutcome"
+          },
+          "outside_target_market_pct": {
+            "title": "Outside Target Market Pct",
+            "type": "string"
+          },
+          "preferences_unmet_pct": {
+            "title": "Preferences Unmet Pct",
+            "type": "string"
+          },
+          "risk": {
+            "$ref": "#/components/schemas/IndicativeRisk"
+          },
+          "rules_version": {
+            "title": "Rules Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "outcome",
+          "funds",
+          "checks",
+          "risk",
+          "max_sri",
+          "outside_target_market_pct",
+          "preferences_unmet_pct",
+          "rules_version"
+        ],
+        "title": "PortfolioFit",
+        "type": "object"
+      },
+      "PortfolioFitOutcome": {
+        "enum": [
+          "suitable",
+          "suitable_with_diversification",
+          "suitable_if_preferences_adapted",
+          "not_suitable",
+          "pending_clarification"
+        ],
+        "title": "PortfolioFitOutcome",
+        "type": "string"
+      },
+      "PortfolioReportRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "answers": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Answers"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The client's answers, to include the fit with the profile"
+          },
+          "client_id": {
+            "description": "The client's pseudonym, never a real identifier",
+            "format": "uuid",
+            "title": "Client Id",
+            "type": "string"
+          },
+          "client_label": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A fictitious name or label for the cover",
+            "title": "Client Label"
+          },
+          "portfolio": {
+            "$ref": "#/components/schemas/Portfolio"
+          }
+        },
+        "required": [
+          "client_id",
+          "portfolio"
+        ],
+        "title": "PortfolioReportRequest",
+        "type": "object"
+      },
+      "PortfolioRuleId": {
+        "description": "Every rule the code applies. The YAML must define exactly these.",
+        "enum": [
+          "PF-DIV",
+          "PF-DIV-MAX",
+          "PF-RISK",
+          "ALR-IDX",
+          "ALR-CORR",
+          "ALR-HLD",
+          "ALR-REG",
+          "ALR-SEC",
+          "ALR-CONC",
+          "ALR-TER"
+        ],
+        "title": "PortfolioRuleId",
+        "type": "string"
+      },
+      "Position": {
+        "additionalProperties": false,
+        "properties": {
+          "isin": {
+            "title": "Isin",
+            "type": "string"
+          },
+          "lots": {
+            "description": "In purchase order, oldest first",
+            "items": {
+              "$ref": "#/components/schemas/Lot"
+            },
+            "minItems": 1,
+            "title": "Lots",
+            "type": "array"
+          }
+        },
+        "required": [
+          "isin",
+          "lots"
+        ],
+        "title": "Position",
+        "type": "object"
+      },
+      "PriceHistory": {
+        "additionalProperties": false,
+        "description": "Values at consecutive month ends, oldest first.",
+        "properties": {
+          "dates": {
+            "items": {
+              "format": "date",
+              "type": "string"
+            },
+            "minItems": 2,
+            "title": "Dates",
+            "type": "array"
+          },
+          "name": {
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "values": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Values",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "dates",
+          "values"
+        ],
+        "title": "PriceHistory",
+        "type": "object"
+      },
+      "Problem": {
+        "description": "Problem details object (RFC 9457).",
+        "properties": {
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "disclaimer": {
+            "title": "Disclaimer",
+            "type": "string"
+          },
+          "errors": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ValidationIssue"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The fields that failed validation, if any",
+            "title": "Errors"
+          },
+          "instance": {
+            "description": "The request path",
+            "title": "Instance",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "type": {
+            "description": "URI that identifies the problem type",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail",
+          "instance",
+          "disclaimer"
+        ],
+        "title": "Problem",
+        "type": "object"
+      },
+      "ProblemKind": {
+        "enum": [
+          "malformed",
+          "modified",
+          "missing",
+          "out_of_order",
+          "duplicate",
+          "broken_link",
+          "truncated",
+          "anchor_missing",
+          "anchor_mismatch"
+        ],
+        "title": "ProblemKind",
+        "type": "string"
+      },
+      "Product": {
+        "additionalProperties": false,
+        "properties": {
+          "complex": {
+            "title": "Complex",
+            "type": "boolean"
+          },
+          "isin": {
+            "title": "Isin",
+            "type": "string"
+          },
+          "name": {
+            "$ref": "#/components/schemas/LocalizedText"
+          },
+          "pai_environment": {
+            "description": "Considers climate and environment PAI",
+            "title": "Pai Environment",
+            "type": "boolean"
+          },
+          "pai_social": {
+            "description": "Considers social, employee, human rights and anti-corruption PAI",
+            "title": "Pai Social",
+            "type": "boolean"
+          },
+          "product_type": {
+            "$ref": "#/components/schemas/ProductType"
+          },
+          "recommended_holding_years": {
+            "maximum": 30.0,
+            "minimum": 0.0,
+            "title": "Recommended Holding Years",
+            "type": "integer"
+          },
+          "sfdr_article": {
+            "$ref": "#/components/schemas/SfdrArticle"
+          },
+          "sri": {
+            "description": "PRIIPs summary risk indicator",
+            "maximum": 7.0,
+            "minimum": 1.0,
+            "title": "Sri",
+            "type": "integer"
+          },
+          "sustainable_pct": {
+            "description": "Minimum proportion of SFDR sustainable investments",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Sustainable Pct",
+            "type": "integer"
+          },
+          "target_market": {
+            "$ref": "#/components/schemas/TargetMarket"
+          },
+          "taxonomy_pct": {
+            "description": "Minimum proportion of taxonomy-aligned investments",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Taxonomy Pct",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "isin",
+          "name",
+          "product_type",
+          "sri",
+          "complex",
+          "recommended_holding_years",
+          "sfdr_article",
+          "taxonomy_pct",
+          "sustainable_pct",
+          "pai_environment",
+          "pai_social",
+          "target_market"
+        ],
+        "title": "Product",
+        "type": "object"
+      },
+      "ProductType": {
+        "enum": [
+          "money_market_fund",
+          "bond_fund",
+          "mixed_fund",
+          "equity_fund",
+          "etf",
+          "structured_product",
+          "leveraged_etp"
+        ],
+        "title": "ProductType",
+        "type": "string"
+      },
+      "ProfileResponse": {
+        "properties": {
+          "assessment": {
+            "$ref": "#/components/schemas/SuitabilityAssessment"
+          },
+          "disclaimer": {
+            "description": "The legal notice, in the language requested",
+            "title": "Disclaimer",
+            "type": "string"
+          },
+          "inconsistencies": {
+            "items": {
+              "$ref": "#/components/schemas/InconsistencyView"
+            },
+            "title": "Inconsistencies",
+            "type": "array"
+          },
+          "profile_label": {
+            "description": "For example \"1 · Conservador\"",
+            "title": "Profile Label",
+            "type": "string"
+          },
+          "status_text": {
+            "title": "Status Text",
+            "type": "string"
+          },
+          "versions": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Version of each configuration file used, by name",
+            "title": "Versions",
+            "type": "object"
+          }
+        },
+        "required": [
+          "disclaimer",
+          "versions",
+          "assessment",
+          "profile_label",
+          "status_text",
+          "inconsistencies"
+        ],
+        "title": "ProfileResponse",
+        "type": "object"
+      },
+      "QuestionView": {
+        "properties": {
+          "dimension": {
+            "$ref": "#/components/schemas/Dimension"
+          },
+          "field": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SustainabilityField"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The sustainability preference it sets, if any"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "only_if": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Condition"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Asked only when another answer is one of these options"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/OptionView"
+            },
+            "title": "Options",
+            "type": "array"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "dimension",
+          "text",
+          "options"
+        ],
+        "title": "QuestionView",
+        "type": "object"
+      },
+      "QuestionnaireResponse": {
+        "properties": {
+          "blocks": {
+            "items": {
+              "$ref": "#/components/schemas/BlockView"
+            },
+            "title": "Blocks",
+            "type": "array"
+          },
+          "disclaimer": {
+            "description": "The legal notice, in the language requested",
+            "title": "Disclaimer",
+            "type": "string"
+          },
+          "version": {
+            "description": "Send it back with the answers",
+            "title": "Version",
+            "type": "string"
+          },
+          "versions": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Version of each configuration file used, by name",
+            "title": "Versions",
+            "type": "object"
+          }
+        },
+        "required": [
+          "disclaimer",
+          "versions",
+          "version",
+          "blocks"
+        ],
+        "title": "QuestionnaireResponse",
+        "type": "object"
+      },
+      "Region": {
+        "enum": [
+          "north_america",
+          "europe",
+          "japan",
+          "pacific_ex_japan",
+          "emerging_markets"
+        ],
+        "title": "Region",
+        "type": "string"
+      },
+      "RepeatedHolding": {
+        "additionalProperties": false,
+        "description": "A security in the top 10 of several funds, with its weight in the whole portfolio.",
+        "properties": {
+          "isins": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Isins",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "portfolio_pct": {
+            "title": "Portfolio Pct",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "isins",
+          "portfolio_pct"
+        ],
+        "title": "RepeatedHolding",
+        "type": "object"
+      },
+      "ReturnProfile": {
+        "description": "What the product is designed to deliver: the \"objectives\" of its target market.\n\nModelled on the return profile of the European MiFID Template (EMT); hedging and\n\"other\" are left out because no example product needs them. # TODO-VERIFY field\nnames and values against the EMT if a real data source is ever connected.",
+        "enum": [
+          "preservation",
+          "income",
+          "growth",
+          "speculation"
+        ],
+        "title": "ReturnProfile",
+        "type": "string"
+      },
+      "RiskBasis": {
+        "enum": [
+          "volatility",
+          "max_fund_sri"
+        ],
+        "title": "RiskBasis",
+        "type": "string"
+      },
+      "RiskProfile": {
+        "additionalProperties": false,
+        "properties": {
+          "applied_rules": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Applied Rules",
+            "type": "array"
+          },
+          "capacity_level": {
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Capacity Level",
+            "type": "integer"
+          },
+          "complex_products_allowed": {
+            "title": "Complex Products Allowed",
+            "type": "boolean"
+          },
+          "horizon_level": {
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Horizon Level",
+            "type": "integer"
+          },
+          "knowledge_level": {
+            "description": "1 basic … 3 advanced",
+            "maximum": 3.0,
+            "minimum": 1.0,
+            "title": "Knowledge Level",
+            "type": "integer"
+          },
+          "level": {
+            "description": "1 conservative … 5 aggressive",
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Level",
+            "type": "integer"
+          },
+          "limiting_dimensions": {
+            "description": "Dimensions whose level equals the final profile (why it is not higher)",
+            "items": {
+              "$ref": "#/components/schemas/Dimension"
+            },
+            "title": "Limiting Dimensions",
+            "type": "array"
+          },
+          "objective": {
+            "description": "Option chosen in the objective question",
+            "title": "Objective",
+            "type": "string"
+          },
+          "points": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "propertyNames": {
+              "$ref": "#/components/schemas/Dimension"
+            },
+            "title": "Points",
+            "type": "object"
+          },
+          "questionnaire_version": {
+            "title": "Questionnaire Version",
+            "type": "string"
+          },
+          "sustainability": {
+            "$ref": "#/components/schemas/SustainabilityPreferences"
+          },
+          "tolerance_level": {
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Tolerance Level",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "questionnaire_version",
+          "level",
+          "tolerance_level",
+          "capacity_level",
+          "horizon_level",
+          "knowledge_level",
+          "objective",
+          "complex_products_allowed",
+          "limiting_dimensions",
+          "points",
+          "sustainability",
+          "applied_rules"
+        ],
+        "title": "RiskProfile",
+        "type": "object"
+      },
+      "RiskStats": {
+        "additionalProperties": false,
+        "properties": {
+          "alpha": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alpha"
+          },
+          "beta": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Beta"
+          },
+          "information_ratio": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Information Ratio"
+          },
+          "max_drawdown": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Drawdown"
+          },
+          "months": {
+            "title": "Months",
+            "type": "integer"
+          },
+          "sharpe": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sharpe"
+          },
+          "tracking_error": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tracking Error"
+          },
+          "volatility": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Volatility"
+          }
+        },
+        "required": [
+          "months",
+          "volatility",
+          "max_drawdown",
+          "sharpe",
+          "alpha",
+          "beta",
+          "tracking_error",
+          "information_ratio"
+        ],
+        "title": "RiskStats",
+        "type": "object"
+      },
+      "RuleId": {
+        "description": "Every rule the code applies. The YAML must define exactly these.",
+        "enum": [
+          "FIT-PEND",
+          "TM-TYPE",
+          "TM-KNW",
+          "TM-CAP",
+          "TM-TOL",
+          "TM-OBJ",
+          "TM-HOR",
+          "POL-SRI",
+          "POL-CPX",
+          "SUS-TAX",
+          "SUS-SFDR",
+          "SUS-PAI-ENV",
+          "SUS-PAI-SOC"
+        ],
+        "title": "RuleId",
+        "type": "string"
+      },
+      "RuleMessage": {
+        "properties": {
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "rule_id": {
+            "$ref": "#/components/schemas/PortfolioRuleId"
+          }
+        },
+        "required": [
+          "rule_id",
+          "message"
+        ],
+        "title": "RuleMessage",
+        "type": "object"
+      },
+      "SavingsBracket": {
+        "additionalProperties": false,
+        "description": "A bracket of the savings scale: from `lower` euros up to the next bracket.",
+        "properties": {
+          "lower": {
+            "title": "Lower",
+            "type": "string"
+          },
+          "regional_pct": {
+            "title": "Regional Pct",
+            "type": "string"
+          },
+          "state_pct": {
+            "title": "State Pct",
+            "type": "string"
+          }
+        },
+        "required": [
+          "lower",
+          "state_pct",
+          "regional_pct"
+        ],
+        "title": "SavingsBracket",
+        "type": "object"
+      },
+      "SavingsPart": {
+        "enum": [
+          "capital_income",
+          "capital_gains"
+        ],
+        "title": "SavingsPart",
+        "type": "string"
+      },
+      "SavingsTaxRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "base": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "description": "Savings income to tax, in euros",
+            "title": "Base"
+          },
+          "other_savings_income": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "default": "0",
+            "description": "Other net savings base of the year, in euros",
+            "title": "Other Savings Income"
+          },
+          "savings_minimum": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "default": "0",
+            "description": "Part of the personal and family minimum that falls on the savings base",
+            "title": "Savings Minimum"
+          },
+          "tax_year": {
+            "title": "Tax Year",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "base",
+          "tax_year"
+        ],
+        "title": "SavingsTaxRequest",
+        "type": "object"
+      },
+      "SavingsTaxResponse": {
+        "properties": {
+          "disclaimer": {
+            "description": "The legal notice, in the language requested",
+            "title": "Disclaimer",
+            "type": "string"
+          },
+          "scale": {
+            "description": "The savings scale of the tax year",
+            "items": {
+              "$ref": "#/components/schemas/SavingsBracket"
+            },
+            "title": "Scale",
+            "type": "array"
+          },
+          "tax": {
+            "description": "Extra tax the base causes, on top of the other income",
+            "title": "Tax",
+            "type": "string"
+          },
+          "tax_text": {
+            "title": "Tax Text",
+            "type": "string"
+          },
+          "versions": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Version of each configuration file used, by name",
+            "title": "Versions",
+            "type": "object"
+          }
+        },
+        "required": [
+          "disclaimer",
+          "versions",
+          "tax",
+          "tax_text",
+          "scale"
+        ],
+        "title": "SavingsTaxResponse",
+        "type": "object"
+      },
+      "Scenario": {
+        "enum": [
+          "transfer",
+          "redemption"
+        ],
+        "title": "Scenario",
+        "type": "string"
+      },
+      "ScenarioResult": {
+        "additionalProperties": false,
+        "properties": {
+          "contributed": {
+            "title": "Contributed",
+            "type": "string"
+          },
+          "expired_losses": {
+            "items": {
+              "$ref": "#/components/schemas/PendingLoss-Output"
+            },
+            "title": "Expired Losses",
+            "type": "array"
+          },
+          "final_value_after_redemption": {
+            "title": "Final Value After Redemption",
+            "type": "string"
+          },
+          "final_value_before_redemption": {
+            "title": "Final Value Before Redemption",
+            "type": "string"
+          },
+          "pending_losses": {
+            "items": {
+              "$ref": "#/components/schemas/PendingLoss-Output"
+            },
+            "title": "Pending Losses",
+            "type": "array"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/YearRow"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "scenario": {
+            "$ref": "#/components/schemas/Scenario"
+          },
+          "total_tax": {
+            "readOnly": true,
+            "title": "Total Tax",
+            "type": "string"
+          }
+        },
+        "required": [
+          "scenario",
+          "rows",
+          "contributed",
+          "final_value_before_redemption",
+          "final_value_after_redemption",
+          "pending_losses",
+          "expired_losses",
+          "total_tax"
+        ],
+        "title": "ScenarioResult",
+        "type": "object"
+      },
+      "Sector": {
+        "description": "GICS sectors, plus government debt and cash for bond and money market funds.\n\nCorporate bonds are classified by the issuer's sector.",
+        "enum": [
+          "information_technology",
+          "financials",
+          "health_care",
+          "consumer_discretionary",
+          "communication_services",
+          "industrials",
+          "consumer_staples",
+          "energy",
+          "materials",
+          "utilities",
+          "real_estate",
+          "government",
+          "cash"
+        ],
+        "title": "Sector",
+        "type": "string"
+      },
+      "SeriesPerformance": {
+        "additionalProperties": false,
+        "description": "Returns and risk of one history: a fund, an index, the portfolio or its benchmark.",
+        "properties": {
+          "calendar_years": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Calendar Years",
+            "type": "object"
+          },
+          "end": {
+            "format": "date",
+            "title": "End",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "returns": {
+            "items": {
+              "$ref": "#/components/schemas/PeriodReturn"
+            },
+            "title": "Returns",
+            "type": "array"
+          },
+          "risk": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/RiskStats"
+            },
+            "title": "Risk",
+            "type": "object"
+          },
+          "start": {
+            "format": "date",
+            "title": "Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "start",
+          "end",
+          "returns",
+          "calendar_years",
+          "risk"
+        ],
+        "title": "SeriesPerformance",
+        "type": "object"
+      },
+      "SfdrArticle": {
+        "description": "Disclosure category under Regulation (EU) 2019/2088 (SFDR).",
+        "enum": [
+          6,
+          8,
+          9
+        ],
+        "title": "SfdrArticle",
+        "type": "integer"
+      },
+      "SimulationInput-Input": {
+        "additionalProperties": false,
+        "properties": {
+          "gross_return_pct": {
+            "anyOf": [
+              {
+                "maximum": 50.0,
+                "minimum": -50.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Gross Return Pct"
+          },
+          "initial_capital": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Initial Capital"
+          },
+          "other_savings_income": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "default": "0",
+            "title": "Other Savings Income"
+          },
+          "savings_minimum": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "default": "0",
+            "title": "Savings Minimum"
+          },
+          "switches": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Switches",
+            "type": "integer"
+          },
+          "tax_year": {
+            "title": "Tax Year",
+            "type": "integer"
+          },
+          "ter_pcts": {
+            "description": "Ongoing charges of each fund held, in order: switches + 1",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "minItems": 1,
+            "title": "Ter Pcts",
+            "type": "array"
+          },
+          "yearly_contribution": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "default": "0",
+            "title": "Yearly Contribution"
+          },
+          "years": {
+            "maximum": 60.0,
+            "minimum": 1.0,
+            "title": "Years",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "initial_capital",
+          "gross_return_pct",
+          "ter_pcts",
+          "years",
+          "tax_year"
+        ],
+        "title": "SimulationInput",
+        "type": "object"
+      },
+      "SimulationInput-Output": {
+        "additionalProperties": false,
+        "properties": {
+          "gross_return_pct": {
+            "title": "Gross Return Pct",
+            "type": "string"
+          },
+          "initial_capital": {
+            "title": "Initial Capital",
+            "type": "string"
+          },
+          "other_savings_income": {
+            "default": "0",
+            "title": "Other Savings Income",
+            "type": "string"
+          },
+          "savings_minimum": {
+            "default": "0",
+            "title": "Savings Minimum",
+            "type": "string"
+          },
+          "switches": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Switches",
+            "type": "integer"
+          },
+          "tax_year": {
+            "title": "Tax Year",
+            "type": "integer"
+          },
+          "ter_pcts": {
+            "description": "Ongoing charges of each fund held, in order: switches + 1",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Ter Pcts",
+            "type": "array"
+          },
+          "yearly_contribution": {
+            "default": "0",
+            "title": "Yearly Contribution",
+            "type": "string"
+          },
+          "years": {
+            "maximum": 60.0,
+            "minimum": 1.0,
+            "title": "Years",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "initial_capital",
+          "gross_return_pct",
+          "ter_pcts",
+          "years",
+          "tax_year"
+        ],
+        "title": "SimulationInput",
+        "type": "object"
+      },
+      "SimulationResponse": {
+        "properties": {
+          "conclusion": {
+            "description": "Which scenario leaves more, in words",
+            "title": "Conclusion",
+            "type": "string"
+          },
+          "disclaimer": {
+            "description": "The legal notice, in the language requested",
+            "title": "Disclaimer",
+            "type": "string"
+          },
+          "result": {
+            "$ref": "#/components/schemas/SimulationResult"
+          },
+          "versions": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Version of each configuration file used, by name",
+            "title": "Versions",
+            "type": "object"
+          }
+        },
+        "required": [
+          "disclaimer",
+          "versions",
+          "result",
+          "conclusion"
+        ],
+        "title": "SimulationResponse",
+        "type": "object"
+      },
+      "SimulationResult": {
+        "additionalProperties": false,
+        "properties": {
+          "deferred_tax": {
+            "description": "Tax B pays on the switches before the final year: what the switches (A) defer.",
+            "readOnly": true,
+            "title": "Deferred Tax",
+            "type": "string"
+          },
+          "difference": {
+            "description": "Final value after redemption of A minus that of B, in euros.",
+            "readOnly": true,
+            "title": "Difference",
+            "type": "string"
+          },
+          "difference_pct": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The difference as a percentage of B's final value; None if that is not positive.",
+            "readOnly": true,
+            "title": "Difference Pct"
+          },
+          "input": {
+            "$ref": "#/components/schemas/SimulationInput-Output"
+          },
+          "redemption": {
+            "$ref": "#/components/schemas/ScenarioResult"
+          },
+          "switch_years": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Switch Years",
+            "type": "array"
+          },
+          "transfer": {
+            "$ref": "#/components/schemas/ScenarioResult"
+          }
+        },
+        "required": [
+          "input",
+          "switch_years",
+          "transfer",
+          "redemption",
+          "difference",
+          "deferred_tax",
+          "difference_pct"
+        ],
+        "title": "SimulationResult",
+        "type": "object"
+      },
+      "SuitabilityAssessment": {
+        "additionalProperties": false,
+        "properties": {
+          "inconsistencies": {
+            "items": {
+              "$ref": "#/components/schemas/Inconsistency"
+            },
+            "title": "Inconsistencies",
+            "type": "array"
+          },
+          "profile": {
+            "$ref": "#/components/schemas/RiskProfile"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AssessmentStatus"
+          }
+        },
+        "required": [
+          "profile",
+          "inconsistencies",
+          "status"
+        ],
+        "title": "SuitabilityAssessment",
+        "type": "object"
+      },
+      "SuitabilityReportRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "answers": {
+            "$ref": "#/components/schemas/Answers"
+          },
+          "client_id": {
+            "description": "The client's pseudonym, never a real identifier",
+            "format": "uuid",
+            "title": "Client Id",
+            "type": "string"
+          },
+          "client_label": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A fictitious name or label for the cover",
+            "title": "Client Label"
+          }
+        },
+        "required": [
+          "client_id",
+          "answers"
+        ],
+        "title": "SuitabilityReportRequest",
+        "type": "object"
+      },
+      "SustainabilityField": {
+        "description": "Sustainability preference fields (Delegated Regulation (EU) 2017/565, art. 2(7)).\n\nThe principal adverse impacts (PAI) are split into the two groups of mandatory\nindicators of Delegated Regulation (EU) 2022/1288, Annex I, Table 1.",
+        "enum": [
+          "has_preferences",
+          "min_taxonomy_pct",
+          "min_sustainable_pct",
+          "pai_environment",
+          "pai_social"
+        ],
+        "title": "SustainabilityField",
+        "type": "string"
+      },
+      "SustainabilityPreferences": {
+        "additionalProperties": false,
+        "properties": {
+          "has_preferences": {
+            "default": false,
+            "title": "Has Preferences",
+            "type": "boolean"
+          },
+          "min_sustainable_pct": {
+            "default": 0,
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Min Sustainable Pct",
+            "type": "integer"
+          },
+          "min_taxonomy_pct": {
+            "default": 0,
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Min Taxonomy Pct",
+            "type": "integer"
+          },
+          "pai_environment": {
+            "default": false,
+            "description": "Climate and environment PAI",
+            "title": "Pai Environment",
+            "type": "boolean"
+          },
+          "pai_social": {
+            "default": false,
+            "description": "Social, employee, human rights and anti-corruption PAI",
+            "title": "Pai Social",
+            "type": "boolean"
+          }
+        },
+        "title": "SustainabilityPreferences",
+        "type": "object"
+      },
+      "TargetMarket": {
+        "additionalProperties": false,
+        "description": "Positive target market defined by the manufacturer (ESMA35-43-3448, para. 19).",
+        "properties": {
+          "client_types": {
+            "items": {
+              "$ref": "#/components/schemas/ClientType"
+            },
+            "minItems": 1,
+            "title": "Client Types",
+            "type": "array"
+          },
+          "min_capacity_level": {
+            "description": "Ability to bear losses",
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Min Capacity Level",
+            "type": "integer"
+          },
+          "min_knowledge_level": {
+            "maximum": 3.0,
+            "minimum": 1.0,
+            "title": "Min Knowledge Level",
+            "type": "integer"
+          },
+          "min_risk_tolerance_level": {
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Min Risk Tolerance Level",
+            "type": "integer"
+          },
+          "return_profiles": {
+            "description": "Objectives the product is designed for",
+            "items": {
+              "$ref": "#/components/schemas/ReturnProfile"
+            },
+            "minItems": 1,
+            "title": "Return Profiles",
+            "type": "array"
+          }
+        },
+        "required": [
+          "client_types",
+          "min_knowledge_level",
+          "min_capacity_level",
+          "min_risk_tolerance_level",
+          "return_profiles"
+        ],
+        "title": "TargetMarket",
+        "type": "object"
+      },
+      "TransferReason": {
+        "additionalProperties": false,
+        "description": "Why a fund cannot be switched under the deferral regime.",
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/TransferReasonCode"
+          },
+          "params": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "default": {},
+            "title": "Params",
+            "type": "object"
+          },
+          "rule_id": {
+            "title": "Rule Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "rule_id"
+        ],
+        "title": "TransferReason",
+        "type": "object"
+      },
+      "TransferReasonCode": {
+        "enum": [
+          "etf",
+          "outside_eu",
+          "not_registered",
+          "few_unitholders",
+          "unknown_unitholders"
+        ],
+        "title": "TransferReasonCode",
+        "type": "string"
+      },
+      "TransferReasonView": {
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/TransferReasonCode"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "rule_id": {
+            "title": "Rule Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "rule_id",
+          "message"
+        ],
+        "title": "TransferReasonView",
+        "type": "object"
+      },
+      "Transferability": {
+        "additionalProperties": false,
+        "properties": {
+          "isin": {
+            "title": "Isin",
+            "type": "string"
+          },
+          "reasons": {
+            "items": {
+              "$ref": "#/components/schemas/TransferReason"
+            },
+            "title": "Reasons",
+            "type": "array"
+          },
+          "transferable": {
+            "readOnly": true,
+            "title": "Transferable",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "isin",
+          "reasons",
+          "transferable"
+        ],
+        "title": "Transferability",
+        "type": "object"
+      },
+      "TransferabilityResponse": {
+        "properties": {
+          "disclaimer": {
+            "description": "The legal notice, in the language requested",
+            "title": "Disclaimer",
+            "type": "string"
+          },
+          "fund_name": {
+            "title": "Fund Name",
+            "type": "string"
+          },
+          "reasons": {
+            "items": {
+              "$ref": "#/components/schemas/TransferReasonView"
+            },
+            "title": "Reasons",
+            "type": "array"
+          },
+          "tax_year": {
+            "title": "Tax Year",
+            "type": "integer"
+          },
+          "transferability": {
+            "$ref": "#/components/schemas/Transferability"
+          },
+          "versions": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Version of each configuration file used, by name",
+            "title": "Versions",
+            "type": "object"
+          }
+        },
+        "required": [
+          "disclaimer",
+          "versions",
+          "transferability",
+          "fund_name",
+          "tax_year",
+          "reasons"
+        ],
+        "title": "TransferabilityResponse",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      },
+      "ValidationIssue": {
+        "description": "One field that failed validation (the message is the validator's, in English).",
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Loc",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Msg",
+            "type": "string"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationIssue",
+        "type": "object"
+      },
+      "VerificationProblemView": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/ProblemKind"
+          },
+          "line": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "seq": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seq"
+          }
+        },
+        "required": [
+          "kind",
+          "seq",
+          "line",
+          "message"
+        ],
+        "title": "VerificationProblemView",
+        "type": "object"
+      },
+      "VerificationResponse": {
+        "properties": {
+          "disclaimer": {
+            "description": "The legal notice, in the language requested",
+            "title": "Disclaimer",
+            "type": "string"
+          },
+          "entries": {
+            "title": "Entries",
+            "type": "integer"
+          },
+          "problems": {
+            "items": {
+              "$ref": "#/components/schemas/VerificationProblemView"
+            },
+            "title": "Problems",
+            "type": "array"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "valid": {
+            "title": "Valid",
+            "type": "boolean"
+          },
+          "versions": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Version of each configuration file used, by name",
+            "title": "Versions",
+            "type": "object"
+          }
+        },
+        "required": [
+          "disclaimer",
+          "versions",
+          "valid",
+          "entries",
+          "summary",
+          "problems"
+        ],
+        "title": "VerificationResponse",
+        "type": "object"
+      },
+      "YearRow": {
+        "additionalProperties": false,
+        "properties": {
+          "gain": {
+            "description": "Gain or loss realised this year",
+            "title": "Gain",
+            "type": "string"
+          },
+          "switch": {
+            "title": "Switch",
+            "type": "boolean"
+          },
+          "tax": {
+            "description": "Extra tax the fund causes this year (negative: saving)",
+            "title": "Tax",
+            "type": "string"
+          },
+          "tax_year": {
+            "title": "Tax Year",
+            "type": "integer"
+          },
+          "value": {
+            "description": "Value at the end of the year, before any redemption",
+            "title": "Value",
+            "type": "string"
+          },
+          "year": {
+            "title": "Year",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "year",
+          "tax_year",
+          "switch",
+          "value",
+          "gain",
+          "tax"
+        ],
+        "title": "YearRow",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "description": "MiFID II suitability, portfolio analysis and Spanish fund taxation engine. Demonstration tool. It does not constitute financial or tax advice.",
+    "title": "Suite del Asesor — API",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/v1/audit/verification": {
+      "get": {
+        "description": "Check every entry of the audit log, the links between them and the anchor.\n\nEach problem names the entry and the line it affects: a modified, missing, reordered\nor duplicated entry, or entries deleted from the end of the log.",
+        "operationId": "get_verification_v1_audit_verification_get",
+        "parameters": [
+          {
+            "description": "Language of the texts in the response (Spanish by default)",
+            "in": "query",
+            "name": "lang",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Language",
+              "default": "es",
+              "description": "Language of the texts in the response (Spanish by default)"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Problem details (RFC 9457)"
+          }
+        },
+        "summary": "Verify the audit log",
+        "tags": [
+          "audit"
+        ]
+      }
+    },
+    "/v1/funds/{isin}/transferability": {
+      "get": {
+        "description": "Whether the fund qualifies for the switch regime (Ley 35/2006, art. 94), as origin\nor destination, with every reason it does not and the rule behind it.",
+        "operationId": "get_transferability_v1_funds__isin__transferability_get",
+        "parameters": [
+          {
+            "description": "ISIN of an example fund",
+            "in": "path",
+            "name": "isin",
+            "required": true,
+            "schema": {
+              "description": "ISIN of an example fund",
+              "examples": [
+                "ZZFND0000047"
+              ],
+              "title": "Isin",
+              "type": "string"
+            }
+          },
+          {
+            "description": "By default, the latest year with tax parameters",
+            "in": "query",
+            "name": "tax_year",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "By default, the latest year with tax parameters",
+              "title": "Tax Year"
+            }
+          },
+          {
+            "description": "Language of the texts in the response (Spanish by default)",
+            "in": "query",
+            "name": "lang",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Language",
+              "default": "es",
+              "description": "Language of the texts in the response (Spanish by default)"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransferabilityResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Problem details (RFC 9457)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Problem details (RFC 9457)"
+          }
+        },
+        "summary": "Can the fund be switched?",
+        "tags": [
+          "funds"
+        ]
+      }
+    },
+    "/v1/health": {
+      "get": {
+        "description": "Report that the API is up and which version is running.",
+        "operationId": "health_v1_health_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "lang",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Language",
+              "default": "es"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "API health",
+        "tags": [
+          "system"
+        ]
+      }
+    },
+    "/v1/portfolio/analysis": {
+      "post": {
+        "description": "Value and weights, ongoing charges and their cost over time, exposure, repeated\nholdings, performance and risk, the indicative risk class and the alerts.\n\nWith the client's `answers`, also the fit of the portfolio with their profile: each\nfund's target market, the diversification allowance and the risk class limit.",
+        "operationId": "post_analysis_v1_portfolio_analysis_post",
+        "parameters": [
+          {
+            "description": "Language of the texts in the response (Spanish by default)",
+            "in": "query",
+            "name": "lang",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Language",
+              "default": "es",
+              "description": "Language of the texts in the response (Spanish by default)"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "examples": {
+                "case_1_lots": {
+                  "summary": "Case 1 · Conservative investor close to retirement · tax lots and answers",
+                  "value": {
+                    "answers": {
+                      "choices": {
+                        "c_debt": "low_or_none",
+                        "c_emergency_fund": "six_months_or_more",
+                        "c_income_stability": "stable",
+                        "c_loss_impact": "noticeable",
+                        "c_share_invested": "from_25_to_75",
+                        "h_horizon": "from_3_to_5",
+                        "k_derivatives": "never",
+                        "k_education": "none",
+                        "k_experience": "few",
+                        "k_quiz_bonds": "dont_know",
+                        "k_quiz_diversification": "lower_concentration_risk",
+                        "k_quiz_leverage": "dont_know",
+                        "o_purpose": "preserve_capital",
+                        "s_has_preferences": "no",
+                        "t_drop_reaction": "sell_all",
+                        "t_max_loss": "up_to_5",
+                        "t_portfolio_choice": "portfolio_a"
+                      },
+                      "questionnaire_version": "1"
+                    },
+                    "portfolio": {
+                      "positions": [
+                        {
+                          "isin": "ZZFND0000013",
+                          "lots": [
+                            {
+                              "purchase_date": "2015-06-10",
+                              "unit_price": "11.80",
+                              "units": "2500"
+                            },
+                            {
+                              "purchase_date": "2019-02-20",
+                              "unit_price": "12.95",
+                              "units": "1700"
+                            }
+                          ]
+                        },
+                        {
+                          "isin": "ZZFND0000021",
+                          "lots": [
+                            {
+                              "purchase_date": "2017-09-05",
+                              "unit_price": "101.30",
+                              "units": "300"
+                            },
+                            {
+                              "purchase_date": "2021-04-12",
+                              "unit_price": "110.75",
+                              "units": "160"
+                            }
+                          ]
+                        },
+                        {
+                          "isin": "ZZFND0000039",
+                          "lots": [
+                            {
+                              "purchase_date": "2018-11-02",
+                              "unit_price": "19.40",
+                              "units": "1000"
+                            },
+                            {
+                              "purchase_date": "2022-01-10",
+                              "unit_price": "27.90",
+                              "units": "500"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                },
+                "weights": {
+                  "summary": "Weights only, 50,000 €",
+                  "value": {
+                    "total_value": "50000",
+                    "weights": {
+                      "ZZFND0000047": "40",
+                      "ZZFND0000088": "35",
+                      "ZZFND0000104": "25"
+                    }
+                  }
+                }
+              },
+              "schema": {
+                "$ref": "#/components/schemas/PortfolioAnalysisRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortfolioAnalysisResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Problem details (RFC 9457)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Problem details (RFC 9457)"
+          }
+        },
+        "summary": "Analyse a portfolio",
+        "tags": [
+          "portfolio"
+        ]
+      }
+    },
+    "/v1/reports/migration-plan": {
+      "post": {
+        "description": "The current portfolio, the illustrative target, the moves, their tax and alerts.",
+        "operationId": "post_migration_report_v1_reports_migration_plan_post",
+        "parameters": [
+          {
+            "description": "Language of the texts in the response (Spanish by default)",
+            "in": "query",
+            "name": "lang",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Language",
+              "default": "es",
+              "description": "Language of the texts in the response (Spanish by default)"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "examples": {
+                "case_2": {
+                  "summary": "Case 2 · Moderate investor with index funds, an ETF and active bonds · illustrative target",
+                  "value": {
+                    "client_id": "83c77191-5b5f-45c2-8027-4bc04ebac89b",
+                    "client_label": "Case 2 · Moderate investor with index funds, an ETF and active bonds",
+                    "other_savings_income": "3000",
+                    "portfolio": {
+                      "positions": [
+                        {
+                          "isin": "ZZFND0000047",
+                          "lots": [
+                            {
+                              "purchase_date": "2018-05-14",
+                              "unit_price": "18.20",
+                              "units": "500"
+                            },
+                            {
+                              "purchase_date": "2019-05-13",
+                              "unit_price": "20.05",
+                              "units": "400"
+                            },
+                            {
+                              "purchase_date": "2021-05-17",
+                              "unit_price": "26.40",
+                              "units": "300"
+                            },
+                            {
+                              "purchase_date": "2023-05-15",
+                              "unit_price": "25.10",
+                              "units": "300"
+                            }
+                          ]
+                        },
+                        {
+                          "isin": "ZZFND0000054",
+                          "lots": [
+                            {
+                              "purchase_date": "2020-03-02",
+                              "unit_price": "10.15",
+                              "units": "1000"
+                            },
+                            {
+                              "purchase_date": "2021-02-15",
+                              "unit_price": "14.30",
+                              "units": "800"
+                            }
+                          ]
+                        },
+                        {
+                          "isin": "ZZFND0000062",
+                          "lots": [
+                            {
+                              "purchase_date": "2022-06-20",
+                              "unit_price": "76.10",
+                              "units": "80"
+                            },
+                            {
+                              "purchase_date": "2024-03-11",
+                              "unit_price": "92.40",
+                              "units": "60"
+                            }
+                          ]
+                        },
+                        {
+                          "isin": "ZZFND0000138",
+                          "lots": [
+                            {
+                              "purchase_date": "2021-10-04",
+                              "unit_price": "12.28",
+                              "units": "500"
+                            },
+                            {
+                              "purchase_date": "2022-10-24",
+                              "unit_price": "10.66",
+                              "units": "400"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    "target_weights": {
+                      "ZZFND0000047": "50",
+                      "ZZFND0000104": "30",
+                      "ZZFND0000138": "20"
+                    },
+                    "tax_year": 2026
+                  }
+                }
+              },
+              "schema": {
+                "$ref": "#/components/schemas/MigrationReportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "The report as a PDF file"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Problem details (RFC 9457)"
+          }
+        },
+        "summary": "Migration plan report (PDF)",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/v1/reports/portfolio": {
+      "post": {
+        "description": "The analysis of the portfolio and, with the client's answers, its fit.",
+        "operationId": "post_portfolio_report_v1_reports_portfolio_post",
+        "parameters": [
+          {
+            "description": "Language of the texts in the response (Spanish by default)",
+            "in": "query",
+            "name": "lang",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Language",
+              "default": "es",
+              "description": "Language of the texts in the response (Spanish by default)"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "examples": {
+                "case_1": {
+                  "summary": "Case 1 · Conservative investor close to retirement",
+                  "value": {
+                    "answers": {
+                      "choices": {
+                        "c_debt": "low_or_none",
+                        "c_emergency_fund": "six_months_or_more",
+                        "c_income_stability": "stable",
+                        "c_loss_impact": "noticeable",
+                        "c_share_invested": "from_25_to_75",
+                        "h_horizon": "from_3_to_5",
+                        "k_derivatives": "never",
+                        "k_education": "none",
+                        "k_experience": "few",
+                        "k_quiz_bonds": "dont_know",
+                        "k_quiz_diversification": "lower_concentration_risk",
+                        "k_quiz_leverage": "dont_know",
+                        "o_purpose": "preserve_capital",
+                        "s_has_preferences": "no",
+                        "t_drop_reaction": "sell_all",
+                        "t_max_loss": "up_to_5",
+                        "t_portfolio_choice": "portfolio_a"
+                      },
+                      "questionnaire_version": "1"
+                    },
+                    "client_id": "bc610d8b-48a4-4553-a2cc-75c97e859ed3",
+                    "client_label": "Case 1 · Conservative investor close to retirement",
+                    "portfolio": {
+                      "positions": [
+                        {
+                          "isin": "ZZFND0000013",
+                          "lots": [
+                            {
+                              "purchase_date": "2015-06-10",
+                              "unit_price": "11.80",
+                              "units": "2500"
+                            },
+                            {
+                              "purchase_date": "2019-02-20",
+                              "unit_price": "12.95",
+                              "units": "1700"
+                            }
+                          ]
+                        },
+                        {
+                          "isin": "ZZFND0000021",
+                          "lots": [
+                            {
+                              "purchase_date": "2017-09-05",
+                              "unit_price": "101.30",
+                              "units": "300"
+                            },
+                            {
+                              "purchase_date": "2021-04-12",
+                              "unit_price": "110.75",
+                              "units": "160"
+                            }
+                          ]
+                        },
+                        {
+                          "isin": "ZZFND0000039",
+                          "lots": [
+                            {
+                              "purchase_date": "2018-11-02",
+                              "unit_price": "19.40",
+                              "units": "1000"
+                            },
+                            {
+                              "purchase_date": "2022-01-10",
+                              "unit_price": "27.90",
+                              "units": "500"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                },
+                "case_2": {
+                  "summary": "Case 2 · Moderate investor with index funds, an ETF and active bonds",
+                  "value": {
+                    "answers": {
+                      "choices": {
+                        "c_debt": "moderate",
+                        "c_emergency_fund": "six_months_or_more",
+                        "c_income_stability": "stable",
+                        "c_loss_impact": "noticeable",
+                        "c_share_invested": "from_25_to_75",
+                        "h_horizon": "over_10",
+                        "k_derivatives": "never",
+                        "k_education": "none",
+                        "k_experience": "frequent",
+                        "k_quiz_bonds": "falls",
+                        "k_quiz_diversification": "lower_concentration_risk",
+                        "k_quiz_leverage": "dont_know",
+                        "o_purpose": "retirement",
+                        "s_has_preferences": "yes",
+                        "s_min_sustainable": "pct_10",
+                        "s_min_taxonomy": "pct_0",
+                        "s_pai_environment": "yes",
+                        "s_pai_social": "no",
+                        "t_drop_reaction": "hold",
+                        "t_max_loss": "up_to_10",
+                        "t_portfolio_choice": "portfolio_b"
+                      },
+                      "questionnaire_version": "1"
+                    },
+                    "client_id": "83c77191-5b5f-45c2-8027-4bc04ebac89b",
+                    "client_label": "Case 2 · Moderate investor with index funds, an ETF and active bonds",
+                    "portfolio": {
+                      "positions": [
+                        {
+                          "isin": "ZZFND0000047",
+                          "lots": [
+                            {
+                              "purchase_date": "2018-05-14",
+                              "unit_price": "18.20",
+                              "units": "500"
+                            },
+                            {
+                              "purchase_date": "2019-05-13",
+                              "unit_price": "20.05",
+                              "units": "400"
+                            },
+                            {
+                              "purchase_date": "2021-05-17",
+                              "unit_price": "26.40",
+                              "units": "300"
+                            },
+                            {
+                              "purchase_date": "2023-05-15",
+                              "unit_price": "25.10",
+                              "units": "300"
+                            }
+                          ]
+                        },
+                        {
+                          "isin": "ZZFND0000054",
+                          "lots": [
+                            {
+                              "purchase_date": "2020-03-02",
+                              "unit_price": "10.15",
+                              "units": "1000"
+                            },
+                            {
+                              "purchase_date": "2021-02-15",
+                              "unit_price": "14.30",
+                              "units": "800"
+                            }
+                          ]
+                        },
+                        {
+                          "isin": "ZZFND0000062",
+                          "lots": [
+                            {
+                              "purchase_date": "2022-06-20",
+                              "unit_price": "76.10",
+                              "units": "80"
+                            },
+                            {
+                              "purchase_date": "2024-03-11",
+                              "unit_price": "92.40",
+                              "units": "60"
+                            }
+                          ]
+                        },
+                        {
+                          "isin": "ZZFND0000138",
+                          "lots": [
+                            {
+                              "purchase_date": "2021-10-04",
+                              "unit_price": "12.28",
+                              "units": "500"
+                            },
+                            {
+                              "purchase_date": "2022-10-24",
+                              "unit_price": "10.66",
+                              "units": "400"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                },
+                "case_3": {
+                  "summary": "Case 3 · High tolerance, low capacity",
+                  "value": {
+                    "answers": {
+                      "choices": {
+                        "c_debt": "moderate",
+                        "c_emergency_fund": "none",
+                        "c_income_stability": "unstable",
+                        "c_loss_impact": "serious",
+                        "c_share_invested": "over_75",
+                        "h_horizon": "from_1_to_3",
+                        "k_derivatives": "often",
+                        "k_education": "none",
+                        "k_experience": "none",
+                        "k_quiz_bonds": "rises",
+                        "k_quiz_diversification": "guaranteed_return",
+                        "k_quiz_leverage": "lose_100",
+                        "o_purpose": "short_term_speculation",
+                        "s_has_preferences": "no",
+                        "t_drop_reaction": "buy_more",
+                        "t_max_loss": "over_20",
+                        "t_portfolio_choice": "portfolio_c"
+                      },
+                      "questionnaire_version": "1"
+                    },
+                    "client_id": "fa8825eb-d7f3-459b-8b9a-e9aa35aa12bf",
+                    "client_label": "Case 3 · High tolerance, low capacity",
+                    "portfolio": {
+                      "positions": [
+                        {
+                          "isin": "ZZFND0000120",
+                          "lots": [
+                            {
+                              "purchase_date": "2024-07-01",
+                              "unit_price": "38.50",
+                              "units": "90"
+                            }
+                          ]
+                        },
+                        {
+                          "isin": "ZZFND0000070",
+                          "lots": [
+                            {
+                              "purchase_date": "2025-02-03",
+                              "unit_price": "14.95",
+                              "units": "150"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                }
+              },
+              "schema": {
+                "$ref": "#/components/schemas/PortfolioReportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "The report as a PDF file"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Problem details (RFC 9457)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Problem details (RFC 9457)"
+          }
+        },
+        "summary": "Portfolio analysis report (PDF)",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/v1/reports/suitability": {
+      "post": {
+        "description": "The client's profile, the reasons behind it and the fit of every example product.",
+        "operationId": "post_suitability_report_v1_reports_suitability_post",
+        "parameters": [
+          {
+            "description": "Language of the texts in the response (Spanish by default)",
+            "in": "query",
+            "name": "lang",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Language",
+              "default": "es",
+              "description": "Language of the texts in the response (Spanish by default)"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "examples": {
+                "case_1": {
+                  "summary": "Case 1 · Conservative investor close to retirement",
+                  "value": {
+                    "answers": {
+                      "choices": {
+                        "c_debt": "low_or_none",
+                        "c_emergency_fund": "six_months_or_more",
+                        "c_income_stability": "stable",
+                        "c_loss_impact": "noticeable",
+                        "c_share_invested": "from_25_to_75",
+                        "h_horizon": "from_3_to_5",
+                        "k_derivatives": "never",
+                        "k_education": "none",
+                        "k_experience": "few",
+                        "k_quiz_bonds": "dont_know",
+                        "k_quiz_diversification": "lower_concentration_risk",
+                        "k_quiz_leverage": "dont_know",
+                        "o_purpose": "preserve_capital",
+                        "s_has_preferences": "no",
+                        "t_drop_reaction": "sell_all",
+                        "t_max_loss": "up_to_5",
+                        "t_portfolio_choice": "portfolio_a"
+                      },
+                      "questionnaire_version": "1"
+                    },
+                    "client_id": "bc610d8b-48a4-4553-a2cc-75c97e859ed3",
+                    "client_label": "Case 1 · Conservative investor close to retirement"
+                  }
+                },
+                "case_2": {
+                  "summary": "Case 2 · Moderate investor with index funds, an ETF and active bonds",
+                  "value": {
+                    "answers": {
+                      "choices": {
+                        "c_debt": "moderate",
+                        "c_emergency_fund": "six_months_or_more",
+                        "c_income_stability": "stable",
+                        "c_loss_impact": "noticeable",
+                        "c_share_invested": "from_25_to_75",
+                        "h_horizon": "over_10",
+                        "k_derivatives": "never",
+                        "k_education": "none",
+                        "k_experience": "frequent",
+                        "k_quiz_bonds": "falls",
+                        "k_quiz_diversification": "lower_concentration_risk",
+                        "k_quiz_leverage": "dont_know",
+                        "o_purpose": "retirement",
+                        "s_has_preferences": "yes",
+                        "s_min_sustainable": "pct_10",
+                        "s_min_taxonomy": "pct_0",
+                        "s_pai_environment": "yes",
+                        "s_pai_social": "no",
+                        "t_drop_reaction": "hold",
+                        "t_max_loss": "up_to_10",
+                        "t_portfolio_choice": "portfolio_b"
+                      },
+                      "questionnaire_version": "1"
+                    },
+                    "client_id": "83c77191-5b5f-45c2-8027-4bc04ebac89b",
+                    "client_label": "Case 2 · Moderate investor with index funds, an ETF and active bonds"
+                  }
+                },
+                "case_3": {
+                  "summary": "Case 3 · High tolerance, low capacity",
+                  "value": {
+                    "answers": {
+                      "choices": {
+                        "c_debt": "moderate",
+                        "c_emergency_fund": "none",
+                        "c_income_stability": "unstable",
+                        "c_loss_impact": "serious",
+                        "c_share_invested": "over_75",
+                        "h_horizon": "from_1_to_3",
+                        "k_derivatives": "often",
+                        "k_education": "none",
+                        "k_experience": "none",
+                        "k_quiz_bonds": "rises",
+                        "k_quiz_diversification": "guaranteed_return",
+                        "k_quiz_leverage": "lose_100",
+                        "o_purpose": "short_term_speculation",
+                        "s_has_preferences": "no",
+                        "t_drop_reaction": "buy_more",
+                        "t_max_loss": "over_20",
+                        "t_portfolio_choice": "portfolio_c"
+                      },
+                      "questionnaire_version": "1"
+                    },
+                    "client_id": "fa8825eb-d7f3-459b-8b9a-e9aa35aa12bf",
+                    "client_label": "Case 3 · High tolerance, low capacity"
+                  }
+                }
+              },
+              "schema": {
+                "$ref": "#/components/schemas/SuitabilityReportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "The report as a PDF file"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Problem details (RFC 9457)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Problem details (RFC 9457)"
+          }
+        },
+        "summary": "Suitability report (PDF)",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/v1/reports/transfer-simulation": {
+      "post": {
+        "description": "Switch against redemption and reinvestment, with the year-by-year detail.",
+        "operationId": "post_simulation_report_v1_reports_transfer_simulation_post",
+        "parameters": [
+          {
+            "description": "Language of the texts in the response (Spanish by default)",
+            "in": "query",
+            "name": "lang",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Language",
+              "default": "es",
+              "description": "Language of the texts in the response (Spanish by default)"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "examples": {
+                "redemption_wins": {
+                  "summary": "150,000 € at 3 % for 5 years, 4 changes: redeeming leaves more",
+                  "value": {
+                    "gross_return_pct": "3",
+                    "initial_capital": "150000",
+                    "switches": 4,
+                    "tax_year": 2026,
+                    "ter_pcts": [
+                      "0.5",
+                      "0.5",
+                      "0.5",
+                      "0.5",
+                      "0.5"
+                    ],
+                    "years": 5
+                  }
+                },
+                "two_switches": {
+                  "summary": "10,000 € at 7 % for 15 years, 2 changes of fund",
+                  "value": {
+                    "gross_return_pct": "7",
+                    "initial_capital": "10000",
+                    "other_savings_income": "3000",
+                    "switches": 2,
+                    "tax_year": 2026,
+                    "ter_pcts": [
+                      "0.5",
+                      "0.5",
+                      "0.5"
+                    ],
+                    "years": 15
+                  }
+                }
+              },
+              "schema": {
+                "$ref": "#/components/schemas/SimulationInput-Input"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "The report as a PDF file"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Problem details (RFC 9457)"
+          }
+        },
+        "summary": "Transfer simulation report (PDF)",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/v1/suitability/assessments": {
+      "post": {
+        "description": "Assess the answers and append the result to the tamper-evident audit log.\n\nThe answers themselves are not stored, only their HMAC. The response gives the hash\nof the new entry, which links it to the previous one.",
+        "operationId": "post_assessment_v1_suitability_assessments_post",
+        "parameters": [
+          {
+            "description": "Language of the texts in the response (Spanish by default)",
+            "in": "query",
+            "name": "lang",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Language",
+              "default": "es",
+              "description": "Language of the texts in the response (Spanish by default)"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "examples": {
+                "case_1": {
+                  "summary": "Case 1 · Conservative investor close to retirement",
+                  "value": {
+                    "answers": {
+                      "choices": {
+                        "c_debt": "low_or_none",
+                        "c_emergency_fund": "six_months_or_more",
+                        "c_income_stability": "stable",
+                        "c_loss_impact": "noticeable",
+                        "c_share_invested": "from_25_to_75",
+                        "h_horizon": "from_3_to_5",
+                        "k_derivatives": "never",
+                        "k_education": "none",
+                        "k_experience": "few",
+                        "k_quiz_bonds": "dont_know",
+                        "k_quiz_diversification": "lower_concentration_risk",
+                        "k_quiz_leverage": "dont_know",
+                        "o_purpose": "preserve_capital",
+                        "s_has_preferences": "no",
+                        "t_drop_reaction": "sell_all",
+                        "t_max_loss": "up_to_5",
+                        "t_portfolio_choice": "portfolio_a"
+                      },
+                      "questionnaire_version": "1"
+                    },
+                    "client_id": "bc610d8b-48a4-4553-a2cc-75c97e859ed3"
+                  }
+                },
+                "case_2": {
+                  "summary": "Case 2 · Moderate investor with index funds, an ETF and active bonds",
+                  "value": {
+                    "answers": {
+                      "choices": {
+                        "c_debt": "moderate",
+                        "c_emergency_fund": "six_months_or_more",
+                        "c_income_stability": "stable",
+                        "c_loss_impact": "noticeable",
+                        "c_share_invested": "from_25_to_75",
+                        "h_horizon": "over_10",
+                        "k_derivatives": "never",
+                        "k_education": "none",
+                        "k_experience": "frequent",
+                        "k_quiz_bonds": "falls",
+                        "k_quiz_diversification": "lower_concentration_risk",
+                        "k_quiz_leverage": "dont_know",
+                        "o_purpose": "retirement",
+                        "s_has_preferences": "yes",
+                        "s_min_sustainable": "pct_10",
+                        "s_min_taxonomy": "pct_0",
+                        "s_pai_environment": "yes",
+                        "s_pai_social": "no",
+                        "t_drop_reaction": "hold",
+                        "t_max_loss": "up_to_10",
+                        "t_portfolio_choice": "portfolio_b"
+                      },
+                      "questionnaire_version": "1"
+                    },
+                    "client_id": "83c77191-5b5f-45c2-8027-4bc04ebac89b"
+                  }
+                },
+                "case_3": {
+                  "summary": "Case 3 · High tolerance, low capacity",
+                  "value": {
+                    "answers": {
+                      "choices": {
+                        "c_debt": "moderate",
+                        "c_emergency_fund": "none",
+                        "c_income_stability": "unstable",
+                        "c_loss_impact": "serious",
+                        "c_share_invested": "over_75",
+                        "h_horizon": "from_1_to_3",
+                        "k_derivatives": "often",
+                        "k_education": "none",
+                        "k_experience": "none",
+                        "k_quiz_bonds": "rises",
+                        "k_quiz_diversification": "guaranteed_return",
+                        "k_quiz_leverage": "lose_100",
+                        "o_purpose": "short_term_speculation",
+                        "s_has_preferences": "no",
+                        "t_drop_reaction": "buy_more",
+                        "t_max_loss": "over_20",
+                        "t_portfolio_choice": "portfolio_c"
+                      },
+                      "questionnaire_version": "1"
+                    },
+                    "client_id": "fa8825eb-d7f3-459b-8b9a-e9aa35aa12bf"
+                  }
+                }
+              },
+              "schema": {
+                "$ref": "#/components/schemas/AssessmentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssessmentRecordResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Problem details (RFC 9457)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Problem details (RFC 9457)"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Problem details (RFC 9457)"
+          }
+        },
+        "summary": "Record an assessment in the audit log",
+        "tags": [
+          "suitability"
+        ]
+      }
+    },
+    "/v1/suitability/fit": {
+      "post": {
+        "description": "Whether a product fits the client: its target market, the firm's policy and the\nclient's sustainability preferences, with the rule behind every check.\n\nThe product is an example product or fund (`isin`) or one sent in full (`product`).",
+        "operationId": "post_fit_v1_suitability_fit_post",
+        "parameters": [
+          {
+            "description": "Language of the texts in the response (Spanish by default)",
+            "in": "query",
+            "name": "lang",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Language",
+              "default": "es",
+              "description": "Language of the texts in the response (Spanish by default)"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "examples": {
+                "case_1_money_market": {
+                  "summary": "Case 1 · Conservative investor close to retirement · a money market fund",
+                  "value": {
+                    "answers": {
+                      "choices": {
+                        "c_debt": "low_or_none",
+                        "c_emergency_fund": "six_months_or_more",
+                        "c_income_stability": "stable",
+                        "c_loss_impact": "noticeable",
+                        "c_share_invested": "from_25_to_75",
+                        "h_horizon": "from_3_to_5",
+                        "k_derivatives": "never",
+                        "k_education": "none",
+                        "k_experience": "few",
+                        "k_quiz_bonds": "dont_know",
+                        "k_quiz_diversification": "lower_concentration_risk",
+                        "k_quiz_leverage": "dont_know",
+                        "o_purpose": "preserve_capital",
+                        "s_has_preferences": "no",
+                        "t_drop_reaction": "sell_all",
+                        "t_max_loss": "up_to_5",
+                        "t_portfolio_choice": "portfolio_a"
+                      },
+                      "questionnaire_version": "1"
+                    },
+                    "isin": "ZZFND0000096"
+                  }
+                },
+                "case_1_technology": {
+                  "summary": "Case 1 · Conservative investor close to retirement · a technology fund",
+                  "value": {
+                    "answers": {
+                      "choices": {
+                        "c_debt": "low_or_none",
+                        "c_emergency_fund": "six_months_or_more",
+                        "c_income_stability": "stable",
+                        "c_loss_impact": "noticeable",
+                        "c_share_invested": "from_25_to_75",
+                        "h_horizon": "from_3_to_5",
+                        "k_derivatives": "never",
+                        "k_education": "none",
+                        "k_experience": "few",
+                        "k_quiz_bonds": "dont_know",
+                        "k_quiz_diversification": "lower_concentration_risk",
+                        "k_quiz_leverage": "dont_know",
+                        "o_purpose": "preserve_capital",
+                        "s_has_preferences": "no",
+                        "t_drop_reaction": "sell_all",
+                        "t_max_loss": "up_to_5",
+                        "t_portfolio_choice": "portfolio_a"
+                      },
+                      "questionnaire_version": "1"
+                    },
+                    "isin": "ZZFND0000120"
+                  }
+                }
+              },
+              "schema": {
+                "$ref": "#/components/schemas/FitRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FitResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Problem details (RFC 9457)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Problem details (RFC 9457)"
+          }
+        },
+        "summary": "Fit of a product with the client",
+        "tags": [
+          "suitability"
+        ]
+      }
+    },
+    "/v1/suitability/profile": {
+      "post": {
+        "description": "The risk profile and the contradictions found in the answers.\n\nThe profile is the lowest of risk tolerance, ability to bear losses and time horizon.\nAny contradiction leaves the assessment pending clarification.",
+        "operationId": "post_profile_v1_suitability_profile_post",
+        "parameters": [
+          {
+            "description": "Language of the texts in the response (Spanish by default)",
+            "in": "query",
+            "name": "lang",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Language",
+              "default": "es",
+              "description": "Language of the texts in the response (Spanish by default)"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "examples": {
+                "case_1": {
+                  "summary": "Case 1 · Conservative investor close to retirement",
+                  "value": {
+                    "choices": {
+                      "c_debt": "low_or_none",
+                      "c_emergency_fund": "six_months_or_more",
+                      "c_income_stability": "stable",
+                      "c_loss_impact": "noticeable",
+                      "c_share_invested": "from_25_to_75",
+                      "h_horizon": "from_3_to_5",
+                      "k_derivatives": "never",
+                      "k_education": "none",
+                      "k_experience": "few",
+                      "k_quiz_bonds": "dont_know",
+                      "k_quiz_diversification": "lower_concentration_risk",
+                      "k_quiz_leverage": "dont_know",
+                      "o_purpose": "preserve_capital",
+                      "s_has_preferences": "no",
+                      "t_drop_reaction": "sell_all",
+                      "t_max_loss": "up_to_5",
+                      "t_portfolio_choice": "portfolio_a"
+                    },
+                    "questionnaire_version": "1"
+                  }
+                },
+                "case_2": {
+                  "summary": "Case 2 · Moderate investor with index funds, an ETF and active bonds",
+                  "value": {
+                    "choices": {
+                      "c_debt": "moderate",
+                      "c_emergency_fund": "six_months_or_more",
+                      "c_income_stability": "stable",
+                      "c_loss_impact": "noticeable",
+                      "c_share_invested": "from_25_to_75",
+                      "h_horizon": "over_10",
+                      "k_derivatives": "never",
+                      "k_education": "none",
+                      "k_experience": "frequent",
+                      "k_quiz_bonds": "falls",
+                      "k_quiz_diversification": "lower_concentration_risk",
+                      "k_quiz_leverage": "dont_know",
+                      "o_purpose": "retirement",
+                      "s_has_preferences": "yes",
+                      "s_min_sustainable": "pct_10",
+                      "s_min_taxonomy": "pct_0",
+                      "s_pai_environment": "yes",
+                      "s_pai_social": "no",
+                      "t_drop_reaction": "hold",
+                      "t_max_loss": "up_to_10",
+                      "t_portfolio_choice": "portfolio_b"
+                    },
+                    "questionnaire_version": "1"
+                  }
+                },
+                "case_3": {
+                  "summary": "Case 3 · High tolerance, low capacity",
+                  "value": {
+                    "choices": {
+                      "c_debt": "moderate",
+                      "c_emergency_fund": "none",
+                      "c_income_stability": "unstable",
+                      "c_loss_impact": "serious",
+                      "c_share_invested": "over_75",
+                      "h_horizon": "from_1_to_3",
+                      "k_derivatives": "often",
+                      "k_education": "none",
+                      "k_experience": "none",
+                      "k_quiz_bonds": "rises",
+                      "k_quiz_diversification": "guaranteed_return",
+                      "k_quiz_leverage": "lose_100",
+                      "o_purpose": "short_term_speculation",
+                      "s_has_preferences": "no",
+                      "t_drop_reaction": "buy_more",
+                      "t_max_loss": "over_20",
+                      "t_portfolio_choice": "portfolio_c"
+                    },
+                    "questionnaire_version": "1"
+                  }
+                }
+              },
+              "schema": {
+                "$ref": "#/components/schemas/Answers"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Problem details (RFC 9457)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Problem details (RFC 9457)"
+          }
+        },
+        "summary": "Risk profile from the answers",
+        "tags": [
+          "suitability"
+        ]
+      }
+    },
+    "/v1/suitability/questionnaire": {
+      "get": {
+        "description": "The suitability questionnaire in force, with its version and its texts in `lang`.\n\nA question with `only_if` is asked only when the answer to another question is one of\nthe options listed; otherwise it is left unanswered.",
+        "operationId": "get_questionnaire_v1_suitability_questionnaire_get",
+        "parameters": [
+          {
+            "description": "Language of the texts in the response (Spanish by default)",
+            "in": "query",
+            "name": "lang",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Language",
+              "default": "es",
+              "description": "Language of the texts in the response (Spanish by default)"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuestionnaireResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "The questionnaire in force",
+        "tags": [
+          "suitability"
+        ]
+      }
+    },
+    "/v1/tax/migration-plan": {
+      "post": {
+        "description": "The moves from the current portfolio to an illustrative target, and their tax.\n\nEach fund keeps what the target gives it; the rest is switched where both funds allow\nit and sold otherwise, oldest units first. The response gives the tax of the plan, the\ntax if every move were a sale, the tax avoided and alerts with their rules. The target\nis an illustrative example, never a recommendation.",
+        "operationId": "post_migration_plan_v1_tax_migration_plan_post",
+        "parameters": [
+          {
+            "description": "Language of the texts in the response (Spanish by default)",
+            "in": "query",
+            "name": "lang",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Language",
+              "default": "es",
+              "description": "Language of the texts in the response (Spanish by default)"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "examples": {
+                "case_2": {
+                  "summary": "Case 2 · Moderate investor with index funds, an ETF and active bonds · illustrative target",
+                  "value": {
+                    "other_savings_income": "3000",
+                    "portfolio": {
+                      "positions": [
+                        {
+                          "isin": "ZZFND0000047",
+                          "lots": [
+                            {
+                              "purchase_date": "2018-05-14",
+                              "unit_price": "18.20",
+                              "units": "500"
+                            },
+                            {
+                              "purchase_date": "2019-05-13",
+                              "unit_price": "20.05",
+                              "units": "400"
+                            },
+                            {
+                              "purchase_date": "2021-05-17",
+                              "unit_price": "26.40",
+                              "units": "300"
+                            },
+                            {
+                              "purchase_date": "2023-05-15",
+                              "unit_price": "25.10",
+                              "units": "300"
+                            }
+                          ]
+                        },
+                        {
+                          "isin": "ZZFND0000054",
+                          "lots": [
+                            {
+                              "purchase_date": "2020-03-02",
+                              "unit_price": "10.15",
+                              "units": "1000"
+                            },
+                            {
+                              "purchase_date": "2021-02-15",
+                              "unit_price": "14.30",
+                              "units": "800"
+                            }
+                          ]
+                        },
+                        {
+                          "isin": "ZZFND0000062",
+                          "lots": [
+                            {
+                              "purchase_date": "2022-06-20",
+                              "unit_price": "76.10",
+                              "units": "80"
+                            },
+                            {
+                              "purchase_date": "2024-03-11",
+                              "unit_price": "92.40",
+                              "units": "60"
+                            }
+                          ]
+                        },
+                        {
+                          "isin": "ZZFND0000138",
+                          "lots": [
+                            {
+                              "purchase_date": "2021-10-04",
+                              "unit_price": "12.28",
+                              "units": "500"
+                            },
+                            {
+                              "purchase_date": "2022-10-24",
+                              "unit_price": "10.66",
+                              "units": "400"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    "target_weights": {
+                      "ZZFND0000047": "50",
+                      "ZZFND0000104": "30",
+                      "ZZFND0000138": "20"
+                    },
+                    "tax_year": 2026
+                  }
+                }
+              },
+              "schema": {
+                "$ref": "#/components/schemas/MigrationPlanRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MigrationPlanResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Problem details (RFC 9457)"
+          }
+        },
+        "summary": "Migration plan with its tax cost",
+        "tags": [
+          "tax"
+        ]
+      }
+    },
+    "/v1/tax/savings-tax": {
+      "post": {
+        "description": "The personal income tax (IRPF) on a savings base, at the scale of the tax year.\n\nThe tax is incremental: the base is stacked on top of the client's other savings\nincome, so it pays the rates of the brackets it falls in. A zero or negative base pays\nnothing.",
+        "operationId": "post_savings_tax_v1_tax_savings_tax_post",
+        "parameters": [
+          {
+            "description": "Language of the texts in the response (Spanish by default)",
+            "in": "query",
+            "name": "lang",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Language",
+              "default": "es",
+              "description": "Language of the texts in the response (Spanish by default)"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "examples": {
+                "gain_on_top": {
+                  "summary": "A 10,000 € gain on top of 3,000 € of other savings income",
+                  "value": {
+                    "base": "10000",
+                    "other_savings_income": "3000",
+                    "tax_year": 2026
+                  }
+                }
+              },
+              "schema": {
+                "$ref": "#/components/schemas/SavingsTaxRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavingsTaxResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Problem details (RFC 9457)"
+          }
+        },
+        "summary": "Savings income tax",
+        "tags": [
+          "tax"
+        ]
+      }
+    },
+    "/v1/tax/transfer-simulation": {
+      "post": {
+        "description": "Two scenarios with the same money and the same changes of fund over the years.\n\nA switches (no tax until the final redemption); B redeems and reinvests at each change,\npaying the tax that year. Both are given before and after the final redemption. An\nillustration with a constant return, not a forecast.",
+        "operationId": "post_transfer_simulation_v1_tax_transfer_simulation_post",
+        "parameters": [
+          {
+            "description": "Language of the texts in the response (Spanish by default)",
+            "in": "query",
+            "name": "lang",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Language",
+              "default": "es",
+              "description": "Language of the texts in the response (Spanish by default)"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "examples": {
+                "redemption_wins": {
+                  "summary": "150,000 € at 3 % for 5 years, 4 changes: redeeming leaves more",
+                  "value": {
+                    "gross_return_pct": "3",
+                    "initial_capital": "150000",
+                    "switches": 4,
+                    "tax_year": 2026,
+                    "ter_pcts": [
+                      "0.5",
+                      "0.5",
+                      "0.5",
+                      "0.5",
+                      "0.5"
+                    ],
+                    "years": 5
+                  }
+                },
+                "two_switches": {
+                  "summary": "10,000 € at 7 % for 15 years, 2 changes of fund",
+                  "value": {
+                    "gross_return_pct": "7",
+                    "initial_capital": "10000",
+                    "other_savings_income": "3000",
+                    "switches": 2,
+                    "tax_year": 2026,
+                    "ter_pcts": [
+                      "0.5",
+                      "0.5",
+                      "0.5"
+                    ],
+                    "years": 15
+                  }
+                }
+              },
+              "schema": {
+                "$ref": "#/components/schemas/SimulationInput-Input"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimulationResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Problem details (RFC 9457)"
+          }
+        },
+        "summary": "Switch against redemption and reinvestment",
+        "tags": [
+          "tax"
+        ]
+      }
+    }
+  },
+  "tags": [
+    {
+      "description": "Questionnaire, risk profile and product fit",
+      "name": "suitability"
+    },
+    {
+      "description": "Tamper-evident log of suitability assessments",
+      "name": "audit"
+    },
+    {
+      "description": "Analysis of a portfolio and its fit",
+      "name": "portfolio"
+    },
+    {
+      "description": "Savings income tax, fund switches and migration",
+      "name": "tax"
+    },
+    {
+      "description": "The example funds and their switch regime",
+      "name": "funds"
+    },
+    {
+      "description": "PDF reports of each step of a client case",
+      "name": "reports"
+    },
+    {
+      "description": "Health of the API",
+      "name": "system"
+    }
+  ]
+}

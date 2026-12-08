@@ -41,7 +41,7 @@ from decimal import Decimal
 from enum import StrEnum
 from typing import Self
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, computed_field, model_validator
 
 from asesor_core.portfolio.model import Lot
 from asesor_core.tax.fifo import redeem_fifo
@@ -109,6 +109,7 @@ class ScenarioResult(_Frozen):
     pending_losses: tuple[PendingLoss, ...]
     expired_losses: tuple[PendingLoss, ...]
 
+    @computed_field
     @property
     def total_tax(self) -> Decimal:
         return sum((row.tax for row in self.rows), _ZERO)
@@ -120,6 +121,7 @@ class SimulationResult(_Frozen):
     transfer: ScenarioResult
     redemption: ScenarioResult
 
+    @computed_field
     @property
     def difference(self) -> Decimal:
         """Final value after redemption of A minus that of B, in euros."""
@@ -128,12 +130,14 @@ class SimulationResult(_Frozen):
             - self.redemption.final_value_after_redemption
         )
 
+    @computed_field
     @property
     def deferred_tax(self) -> Decimal:
         """Tax B pays on the switches before the final year: what the switches (A) defer."""
         last = self.input.years
         return sum((row.tax for row in self.redemption.rows if row.year < last), _ZERO)
 
+    @computed_field
     @property
     def difference_pct(self) -> Decimal | None:
         """The difference as a percentage of B's final value; None if that is not positive."""

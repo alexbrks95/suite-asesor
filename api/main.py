@@ -11,7 +11,7 @@ from fastapi import APIRouter, FastAPI
 from pydantic import BaseModel
 
 from api.problems import install_problem_handlers
-from api.routes import audit, portfolio, suitability
+from api.routes import audit, funds, portfolio, reports, suitability, tax
 from asesor_core import __version__
 from asesor_core.common.i18n import DEFAULT_LANGUAGE, Language, translate
 from asesor_core.common.paths import PROJECT_ROOT
@@ -30,6 +30,9 @@ app = FastAPI(
         {"name": "suitability", "description": "Questionnaire, risk profile and product fit"},
         {"name": "audit", "description": "Tamper-evident log of suitability assessments"},
         {"name": "portfolio", "description": "Analysis of a portfolio and its fit"},
+        {"name": "tax", "description": "Savings income tax, fund switches and migration"},
+        {"name": "funds", "description": "The example funds and their switch regime"},
+        {"name": "reports", "description": "PDF reports of each step of a client case"},
         {"name": "system", "description": "Health of the API"},
     ],
 )
@@ -53,4 +56,7 @@ def health(lang: Language = DEFAULT_LANGUAGE) -> Health:
 v1.include_router(suitability.router)
 v1.include_router(audit.router)
 v1.include_router(portfolio.router)
+v1.include_router(tax.router)
+v1.include_router(funds.router)
+v1.include_router(reports.router)
 app.include_router(v1)

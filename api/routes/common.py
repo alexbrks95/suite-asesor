@@ -14,6 +14,7 @@ from asesor_core.suitability.profile import (
     assess_suitability,
 )
 from asesor_core.suitability.questionnaire import Questionnaire
+from asesor_core.tax.savings_tax import TaxRules, UnknownTaxYearError
 
 Lang = Annotated[
     Language,
@@ -24,6 +25,20 @@ DEFAULT_LANG = DEFAULT_LANGUAGE
 
 def disclaimer(lang: Language) -> str:
     return translate("disclaimer", lang)
+
+
+def unknown_tax_year(tax_year: int, rules: TaxRules) -> ProblemError:
+    """The problem for a tax year without parameters, naming the years there are."""
+    known = ", ".join(str(year) for year in sorted(rules.tax_years))
+    return ProblemError(ProblemType.UNKNOWN_TAX_YEAR, year=tax_year, known=known)
+
+
+def check_tax_year(tax_year: int, rules: TaxRules) -> None:
+    """Raise the problem for `tax_year` unless the tax parameters cover it."""
+    try:
+        rules.scale(tax_year)
+    except UnknownTaxYearError:
+        raise unknown_tax_year(tax_year, rules) from None
 
 
 def assess(
