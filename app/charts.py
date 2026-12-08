@@ -1,4 +1,4 @@
-"""Plotly figures for the Portfolio page. Presentation only: the data comes from asesor_core."""
+"""Plotly figures for the app pages. Presentation only: the data comes from asesor_core."""
 
 from collections.abc import Sequence
 
@@ -139,5 +139,41 @@ def fee_lines(
         hovermode="x unified",
         legend={"orientation": "h", "y": -0.2},
     )
+    figure.update_yaxes(tickformat=",.0f")
+    return figure
+
+
+def scenario_lines(
+    years: Sequence[int],
+    lines: Sequence[tuple[str, Sequence[float], float]],
+    x_title: str,
+    y_title: str,
+    final_label: str,
+    separators: str,
+) -> go.Figure:
+    """One line per scenario, (label, value at the end of each year, value after the final
+    redemption); the value after redemption is a marker on the last year."""
+    figure = go.Figure()
+    for (label, values, after), color in zip(lines, (ACCENT, REFERENCE), strict=False):
+        figure.add_scatter(
+            x=list(years), y=list(values), name=label, line={"color": color, "width": 3}
+        )
+        figure.add_scatter(
+            x=[years[-1]],
+            y=[after],
+            name=f"{label} · {final_label}",
+            mode="markers",
+            marker={"color": color, "size": 11, "symbol": "diamond"},
+        )
+    figure.update_layout(
+        margin=MARGINS,
+        height=400,
+        separators=separators,
+        xaxis_title=x_title,
+        yaxis_title=y_title,
+        hovermode="x unified",
+        legend={"orientation": "h", "y": -0.2},
+    )
+    figure.update_xaxes(dtick=1 if len(years) <= 20 else 5)
     figure.update_yaxes(tickformat=",.0f")
     return figure

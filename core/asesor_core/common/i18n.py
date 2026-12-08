@@ -49,6 +49,9 @@ class LocalizedText(BaseModel):
 def _flatten(tree: dict[str, Any], prefix: str = "") -> dict[str, str]:
     flat: dict[str, str] = {}
     for key, value in tree.items():
+        if not isinstance(key, str):
+            # YAML reads unquoted yes, no, on, off, true and false as booleans.
+            raise ValueError(f"Catalogue key {key!r} under {prefix!r} is not a text: quote it")
         full_key = f"{prefix}{key}"
         if isinstance(value, dict):
             flat.update(_flatten(value, f"{full_key}."))

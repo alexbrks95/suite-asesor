@@ -4,13 +4,13 @@ from datetime import date
 from decimal import Decimal
 
 import pytest
-from hypothesis import given, settings
+from hypothesis import example, given, settings
 from hypothesis import strategies as st
 
 from asesor_core.common.clients import load_clients
 from asesor_core.common.i18n import Language
 from asesor_core.portfolio.data import Fund, LocalFundDataProvider, UnknownFundError
-from asesor_core.portfolio.metrics import WeightsError, position_values
+from asesor_core.portfolio.metrics import WeightsError, portfolio_weights, position_values
 from asesor_core.portfolio.model import Lot, Portfolio, Position
 from asesor_core.tax.migration import (
     MigrationAlertCode,
@@ -187,6 +187,15 @@ def test_buying_an_etf_is_a_purchase_with_an_alert() -> None:
     assert (alert.isin, alert.rule_id) == (ETF, "TAX-TRF-ETF")
 
 
+@pytest.mark.parametrize("client", [CONSERVATIVE, MODERATE])
+def test_current_weights_as_target_move_nothing(client: Portfolio) -> None:
+    # The weights are computed from the values, so they carry rounding residues (1E-23 €).
+    plan = plan_migration(client, portfolio_weights(client, PROVIDER), PROVIDER, 2026)
+    assert {m.kind for m in plan.moves} == {MoveKind.KEEP}
+    assert plan.alerts == ()
+    assert plan.tax == 0
+
+
 def test_keeping_part_of_a_fund() -> None:
     plan = plan_migration(MODERATE, {WORLD_INDEX: D(100)}, PROVIDER, 2026)
     (keep,) = plan.moves_of(MoveKind.KEEP)
@@ -282,13 +291,16 @@ def test_alert_text_formats_dates_and_amounts() -> None:
 # --- Properties -----------------------------------------------------------------------------
 
 TARGET_FUNDS = [SPANISH_EQUITY, SPANISH_BONDS, WORLD_INDEX, GLOBAL_BONDS, ETF, SMALL_SICAV]
+CLIENT_PORTFOLIOS = [c.portfolio for c in CLIENTS if c.portfolio is not None]
 
 
 @settings(max_examples=40, deadline=None)
 @given(
-    client=st.sampled_from([c.portfolio for c in CLIENTS if c.portfolio is not None]),
+    client=st.sampled_from(CLIENT_PORTFOLIOS),
     weights=st.lists(st.integers(min_value=1, max_value=10), min_size=1, max_size=6),
 )
+# A switch whose amount / NAV rounds up to every unit held left a residue to sell from no lots.
+@example(client=CLIENT_PORTFOLIOS[0], weights=[8, 8, 10])
 def test_money_is_conserved(client: Portfolio, weights: list[int]) -> None:
     target = {
         isin: D(w) * 100 / sum(weights) for isin, w in zip(TARGET_FUNDS, weights, strict=False)

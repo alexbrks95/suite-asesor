@@ -209,6 +209,12 @@ class TaxRules(_Frozen):
     def rule_ids(self) -> tuple[str, ...]:
         return tuple(rule.id for rule in self.rules)
 
+    def rule(self, rule_id: str) -> TaxRule:
+        try:
+            return next(rule for rule in self.rules if rule.id == rule_id)
+        except StopIteration:
+            raise KeyError(rule_id) from None
+
 
 def load_tax_rules(path: Path = TAX_RULES_PATH) -> TaxRules:
     """Load and validate the tax parameters from their versioned YAML file.

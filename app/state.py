@@ -2,14 +2,15 @@
 
 Pages must not read or write `st.session_state` directly: they go through this module.
 The shared state is the language, the active client (pseudonym), their questionnaire
-answers, the current step of the questionnaire, the assessment, the last audit entry and
-the client's current portfolio (tax lots).
+answers, the current step of the questionnaire, the assessment, the last audit entry, the
+client's current portfolio (tax lots) and the target weights of the migration plan.
 
 Answers are kept in a plain dict, not only in the widgets: Streamlit drops the state of a
 widget that is not drawn in a run (another page, another step), so each radio button
 copies its value here when it changes (`store_answer`).
 """
 
+from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
@@ -36,6 +37,8 @@ _SELECTOR_WIDGET_PREFIX = "client_selector::"
 _ANSWER_WIDGET_PREFIX = "answer::"
 _PORTFOLIO = "portfolio"
 _PORTFOLIO_EDITOR_PREFIX = "portfolio_editor::"
+_TARGET = "target_weights"
+_TARGET_EDITOR_PREFIX = "target_editor::"
 
 
 # --- Language -------------------------------------------------------------------------------
@@ -70,6 +73,7 @@ def set_client(
     st.session_state[_CLIENT_ID] = client_id
     st.session_state[_CHOICES] = dict(choices)
     st.session_state[_PORTFOLIO] = portfolio
+    st.session_state.pop(_TARGET, None)
     st.session_state[_STEP] = 0
     st.session_state[_SELECTOR_VALUE] = selector_value
     st.session_state.pop(MANUAL_PROFILE_KEY, None)
@@ -77,7 +81,12 @@ def set_client(
     # New widget keys for the new answers. Deleting the old keys is not enough: the
     # browser still holds the old radios' values and sends them back with the next
     # click, which would overwrite the new client's answers.
-    widget_prefixes = (_ANSWER_WIDGET_PREFIX, _SELECTOR_WIDGET_PREFIX, _PORTFOLIO_EDITOR_PREFIX)
+    widget_prefixes = (
+        _ANSWER_WIDGET_PREFIX,
+        _SELECTOR_WIDGET_PREFIX,
+        _PORTFOLIO_EDITOR_PREFIX,
+        _TARGET_EDITOR_PREFIX,
+    )
     for key in [k for k in st.session_state if str(k).startswith(widget_prefixes)]:
         del st.session_state[key]
     st.session_state[_GENERATION] = st.session_state.get(_GENERATION, 0) + 1
@@ -163,14 +172,40 @@ def get_portfolio() -> Portfolio | None:
 def set_portfolio(portfolio: Portfolio | None) -> None:
     """Replace the portfolio and start a fresh editor (call it from a widget callback)."""
     st.session_state[_PORTFOLIO] = portfolio
-    for key in [k for k in st.session_state if str(k).startswith(_PORTFOLIO_EDITOR_PREFIX)]:
-        del st.session_state[key]
-    st.session_state[_GENERATION] = st.session_state.get(_GENERATION, 0) + 1
+    st.session_state.pop(_TARGET, None)
+    _drop_widgets(_PORTFOLIO_EDITOR_PREFIX, _TARGET_EDITOR_PREFIX)
 
 
 def portfolio_editor_key() -> str:
     """Widget key of the lots editor; it changes whenever the portfolio is replaced."""
     return f"{_PORTFOLIO_EDITOR_PREFIX}{st.session_state.get(_GENERATION, 0)}"
+
+
+def _drop_widgets(*prefixes: str) -> None:
+    """Forget the widgets with these key prefixes and move to new keys."""
+    for key in [k for k in st.session_state if str(k).startswith(prefixes)]:
+        del st.session_state[key]
+    st.session_state[_GENERATION] = st.session_state.get(_GENERATION, 0) + 1
+
+
+# --- Target portfolio of the migration plan -------------------------------------------------
+
+
+def get_target() -> dict[str, Decimal] | None:
+    """Target weights (%) chosen for the migration plan; None until one is applied."""
+    target = st.session_state.get(_TARGET)
+    return dict(target) if target is not None else None
+
+
+def set_target(weights: dict[str, Decimal] | None) -> None:
+    """Replace the target weights and start a fresh editor (call it from a widget callback)."""
+    st.session_state[_TARGET] = dict(weights) if weights is not None else None
+    _drop_widgets(_TARGET_EDITOR_PREFIX)
+
+
+def target_editor_key() -> str:
+    """Widget key of the target editor; it changes whenever the target is replaced."""
+    return f"{_TARGET_EDITOR_PREFIX}{st.session_state.get(_GENERATION, 0)}"
 
 
 # --- One-off messages -----------------------------------------------------------------------

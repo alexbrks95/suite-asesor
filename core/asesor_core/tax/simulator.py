@@ -129,6 +129,12 @@ class SimulationResult(_Frozen):
         )
 
     @property
+    def deferred_tax(self) -> Decimal:
+        """Tax B pays on the switches before the final year: what the switches (A) defer."""
+        last = self.input.years
+        return sum((row.tax for row in self.redemption.rows if row.year < last), _ZERO)
+
+    @property
     def difference_pct(self) -> Decimal | None:
         """The difference as a percentage of B's final value; None if that is not positive."""
         base = self.redemption.final_value_after_redemption

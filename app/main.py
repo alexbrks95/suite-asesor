@@ -110,9 +110,15 @@ def home() -> None:
     st.title(t("app.title"))
     st.write(t("app.intro"))
     st.subheader(t("app.start_title"))
-    steps = ("step_client", "step_suitability", "step_record", "step_portfolio", "step_case")
+    steps = (
+        "step_client",
+        "step_suitability",
+        "step_record",
+        "step_portfolio",
+        "step_tax",
+        "step_case",
+    )
     st.markdown("\n".join(f"{n}. {t(f'app.{step}')}" for n, step in enumerate(steps, start=1)))
-    st.info(t("app.coming_soon"))
     st.caption(t("app.version", version=__version__))
 
 

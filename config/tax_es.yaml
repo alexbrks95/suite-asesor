@@ -74,8 +74,8 @@ rules:
   - id: TAX-TRF
     source: "Ley 35/2006, art. 94.1.a) and 94.2.a)"
     description:
-      es: "Un traspaso entre fondos no tributa y el nuevo fondo conserva el valor y la fecha de adquisición si los dos son fondos españoles, o IIC armonizadas de otro país de la UE registradas en la CNMV con más de 500 partícipes, y el dinero no pasa por las manos del cliente."
-      en: "A switch between funds is not taxed and the new fund keeps the acquisition value and date if both are Spanish investment funds, or UCITS from another EU country registered with the CNMV with more than 500 unitholders, and the money never reaches the client."
+      es: "Un traspaso entre fondos no tributa y el nuevo fondo conserva el valor y la fecha de adquisición si los dos lo admiten y el dinero no pasa por las manos del cliente. Lo admiten los fondos de inversión, con cualquier número de partícipes, y las sociedades de inversión (SICAV, ICAV, plc) con más de 500 accionistas, contados por compartimento; si son extranjeros, han de ser IIC armonizadas de otro país de la UE registradas en la CNMV."
+      en: "A switch between funds is not taxed and the new fund keeps the acquisition value and date if both qualify and the money never reaches the client. Investment funds qualify with any number of unitholders, and investment companies (SICAV, ICAV, plc) with more than 500 shareholders, counted per sub-fund; foreign ones must be UCITS from another EU country registered with the CNMV."
   - id: TAX-TRF-ETF
     source: "Ley 35/2006, art. 94.1.a), last paragraph, and 94.2.a).3.º"
     description:

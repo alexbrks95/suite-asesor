@@ -29,7 +29,7 @@ sentences.
 
 from collections.abc import Mapping, Sequence
 from datetime import date
-from decimal import Decimal
+from decimal import ROUND_DOWN, Decimal
 from enum import StrEnum
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -38,6 +38,8 @@ from asesor_core.common.i18n import Language, format_amount, format_date, transl
 from asesor_core.portfolio.data import Fund, FundDataProvider
 from asesor_core.portfolio.metrics import validate_weights
 from asesor_core.portfolio.model import Lot, Portfolio
+from asesor_core.suitability.fit import FitOutcome, FitRules, assess_fit
+from asesor_core.suitability.profile import SuitabilityAssessment
 from asesor_core.tax.fifo import redeem_fifo
 from asesor_core.tax.savings_base import PendingLoss, savings_base
 from asesor_core.tax.savings_tax import (
@@ -52,6 +54,8 @@ from asesor_core.tax.savings_tax import (
 from asesor_core.tax.transfers import TransferReason, TransferReasonCode, is_transferable
 
 _ZERO = Decimal(0)
+_HUNDRED = Decimal(100)
+_NEGLIGIBLE = Decimal("0.005")  # euros: half a cent
 
 
 class MoveKind(StrEnum):
@@ -216,6 +220,14 @@ def plan_migration(
     total = sum(values.values(), _ZERO)
     weight_total = sum(target_weights.values(), _ZERO)
     target = {isin: total * weight / weight_total for isin, weight in target_weights.items()}
+    # A target within half a cent of what a fund already holds is that holding: the gap is
+    # rounding (e.g. weights computed from the current values), not a move.
+    target = {
+        isin: values[isin]
+        if isin in values and abs(amount - values[isin]) < _NEGLIGIBLE
+        else amount
+        for isin, amount in target.items()
+    }
     reasons = {isin: is_transferable(fund, tax_year, rules).reasons for isin, fund in funds.items()}
     transferable = {isin: not found for isin, found in reasons.items()}
 
@@ -237,7 +249,8 @@ def plan_migration(
         units = held if whole else min(held, amount / funds[isin].nav)
         redemption = redeem_fifo(lots[isin], units, funds[isin].nav)
         lots[isin] = list(redemption.remaining)
-        released[isin] -= amount
+        # amount / nav can round up to every unit held: what is left released is a residue.
+        released[isin] = released[isin] - amount if lots[isin] else _ZERO
         return units, redemption.cost
 
     # 2. Switches, between funds that qualify.
@@ -392,3 +405,66 @@ def migration_alert_text(alert: MigrationAlert, provider: FundDataProvider, lang
         else:
             params[name] = value
     return translate(f"tax.migration_alert.{alert.code.value}", lang, **params)
+
+
+def illustrative_target(
+    assessment: SuitabilityAssessment,
+    provider: FundDataProvider,
+    fit_rules: FitRules,
+    tax_year: int,
+    include_if_preferences_adapted: bool = False,
+    rules: TaxRules | None = None,
+) -> dict[str, Decimal]:
+    """An illustrative target portfolio, never a recommendation: equal weights (%) across the
+    funds that fit the client and can be switched to, in the provider's order.
+
+    Funds suitable only if the client adapts their sustainability preferences are left out
+    unless `include_if_preferences_adapted`. Empty when no fund qualifies (for example, while
+    the assessment has contradictions to clarify). Weights have two decimals and add up to
+    exactly 100: the first fund takes the remainder.
+    """
+    outcomes = {FitOutcome.SUITABLE}
+    if include_if_preferences_adapted:
+        outcomes.add(FitOutcome.SUITABLE_IF_PREFERENCES_ADAPTED)
+    isins = [
+        fund.isin
+        for fund in provider.list_funds()
+        if assess_fit(assessment, fund, fit_rules).outcome in outcomes
+        and is_transferable(fund, tax_year, rules).transferable
+    ]
+    if not isins:
+        return {}
+    share = (_HUNDRED / len(isins)).quantize(Decimal("0.01"), rounding=ROUND_DOWN)
+    weights = dict.fromkeys(isins, share)
+    weights[isins[0]] += _HUNDRED - share * len(isins)
+    return weights
+
+
+class TargetRowError(ValueError):
+    """A row of the target table is incomplete or repeats a fund."""
+
+    def __init__(self, code: str) -> None:
+        super().__init__(code)
+        self.code = code  # "incomplete" or "duplicate"; the app translates it
+
+
+TargetRow = tuple[str | None, Decimal | float | int | None]
+
+
+def target_from_rows(rows: Sequence[TargetRow]) -> dict[str, Decimal]:
+    """Target weights (%) from table rows of (ISIN, weight); blank rows are skipped.
+
+    Raises `TargetRowError` for a row with only one of the two values or a fund listed twice,
+    and `WeightsError` unless the weights are positive and add up to 100 %.
+    """
+    weights: dict[str, Decimal] = {}
+    for isin, weight in rows:
+        if isin is None and weight is None:
+            continue
+        if isin is None or weight is None:
+            raise TargetRowError("incomplete")
+        if isin in weights:
+            raise TargetRowError("duplicate")
+        weights[isin] = Decimal(str(weight))
+    validate_weights(weights)
+    return weights

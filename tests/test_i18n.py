@@ -3,11 +3,13 @@
 import re
 from datetime import date
 from decimal import Decimal
+from pathlib import Path
 from string import Formatter
 
 import pytest
 from pydantic import ValidationError
 
+from asesor_core.common import i18n
 from asesor_core.common.i18n import (
     DEFAULT_LANGUAGE,
     Language,
@@ -86,6 +88,18 @@ def test_translate_uses_default_language() -> None:
 def test_unknown_key_raises() -> None:
     with pytest.raises(MissingTranslationError, match=re.escape("nav.does_not_exist")):
         translate("nav.does_not_exist", Language.EN)
+
+
+def test_catalogue_keys_must_be_texts(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    # Unquoted yes, no or on would become booleans and the key would be lost silently.
+    (tmp_path / "es.yaml").write_text("common:\n  yes: Sí\n", encoding="utf-8")
+    monkeypatch.setattr(i18n, "LOCALES_DIR", tmp_path)
+    i18n.load_catalog.cache_clear()
+    try:
+        with pytest.raises(ValueError, match="quote it"):
+            load_catalog(Language.ES)
+    finally:
+        i18n.load_catalog.cache_clear()
 
 
 def test_language_parses_from_string() -> None:
