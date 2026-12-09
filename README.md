@@ -1,6 +1,8 @@
 # Suite del Asesor
 
-[![CI](https://github.com/alexbrks95/suite-asesor/actions/workflows/ci.yml/badge.svg)](https://github.com/alexbrks95/suite-asesor/actions/workflows/ci.yml)
+**English** · [Español](README.es.md)
+
+[![CI](https://github.com/alexbrks95/suite-asesor/actions/workflows/ci.yml/badge.svg)](https://github.com/alexbrks95/suite-asesor/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 A tool for financial advisers in Spain that follows one client case from start to finish: the **MiFID II suitability assessment**, the **analysis of their current portfolio** and a **migration plan** to a target portfolio with its **tax cost** under Spanish income tax (fund switches and savings income). It is built as software for a regulated firm: every rule it applies has an id and the article or guideline behind it, every regulatory and tax parameter lives in a versioned YAML file with its source, recorded assessments go into a tamper-evident audit log, and the same tested engine serves both a bilingual Streamlit app (Spanish and English) and a REST API.
 
@@ -9,6 +11,12 @@ A tool for financial advisers in Spain that follows one client case from start t
 **Live demo: <https://suite-asesor.streamlit.app>** (it may take a minute to wake up if nobody has opened it for a while).
 
 ![Walkthrough of a client case: suitability test, audit log, portfolio analysis, fund switch simulator, migration plan and reports](docs/images/walkthrough.gif)
+
+### What it demonstrates
+
+- **MiFID II applied.** A suitability test whose profile never exceeds what the client can bear, product fit against each product's target market and the client's sustainability preferences, and a tamper-evident record of every assessment. Each rule cites its article or ESMA guideline.
+- **Spanish fund taxation.** Fund switches without tax (Ley 35/2006, art. 94) against selling, FIFO gains and losses, the progressive savings income scale and the loss rules on units bought back, in a migration plan with its tax cost.
+- **Engineering for a regulated firm.** Business logic in one tested package (850+ tests, 99% coverage), parameters in versioned files with their source, `Decimal` for money, a keyed audit chain, and a bilingual app and REST API on the same engine.
 
 ## The full case
 
@@ -123,6 +131,16 @@ The public demo runs on [Streamlit Community Cloud](https://streamlit.io/cloud),
 
 Community Cloud hosts Streamlit apps only, so the public demo does not include the REST API.
 
-The working plan and its progress are in [PLAN.md](PLAN.md) and [PROGRESS.md](PROGRESS.md) (in Spanish).
+## How it was built
 
-The PDF reports embed the Lato font, under the SIL Open Font License 1.1 ([core/asesor_core/common/fonts/OFL.txt](core/asesor_core/common/fonts/OFL.txt)).
+I built it with [Claude Code](https://claude.com/claude-code), session by session, following a written plan. Each session ended at a checkpoint where I ran the tests, tried the change by hand and reviewed it before committing. The plan and its progress are in [PLAN.md](PLAN.md) and [PROGRESS.md](PROGRESS.md) (in Spanish).
+
+## Author
+
+**Alejandro Pazos**: software engineer (.NET, SecDevOps) with a background in cybersecurity, certified in MiFID II investment advice (UC3M, 2026), working at the meeting point of fintech and finance.
+
+[LinkedIn](https://www.linkedin.com/in/alejandro-p-0910211b7)
+
+## License
+
+[MIT](LICENSE). The PDF reports embed the Lato font, under the SIL Open Font License 1.1 ([core/asesor_core/common/fonts/OFL.txt](core/asesor_core/common/fonts/OFL.txt)).

@@ -25,7 +25,7 @@ El plan completo está en `PLAN.md`. Léelo antes de empezar cualquier sesión.
   - La lógica de negocio devuelve **claves de mensaje y parámetros** (p. ej. el id de una regla), nunca frases ya redactadas; la traducción se hace al presentar.
   - En YAML, las **claves van en inglés** y los textos visibles se escriben como `{es: ..., en: ...}`.
   - La API acepta `lang` (`es` por defecto) y devuelve los textos visibles en ese idioma.
-- **Documentación del repo** (`README.md`, `docs/`, ADR): en inglés. Las citas normativas conservan su nombre oficial (p. ej. "Ley 35/2006, art. 94").
+- **Documentación del repo** (`README.md`, `docs/`, ADR): en inglés. Excepción: `README.es.md`, traducción completa del README para quien llegue desde España; cualquier cambio en `README.md` se refleja también en él. Las citas normativas conservan su nombre oficial (p. ej. "Ley 35/2006, art. 94").
 - **Commits**: Conventional Commits en inglés: `feat(suitability): ...`, `test(core): ...`, `docs: ...`.
 - `PLAN.md`, `CLAUDE.md` y `PROGRESS.md` son documentos de trabajo y siguen en español. Los nombres de funciones que aparecen en el plan son descriptivos: impleméntalos con su equivalente en inglés (ver la tabla de nombres de `PLAN.md`).
 
